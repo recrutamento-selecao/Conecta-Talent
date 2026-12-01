@@ -60,12 +60,12 @@ const MENUS_POR_PERFIL = {
         {
             id: "relatorios", icone: "assets/icons/file-analytics-branco.svg", texto: "Relatórios",
             submenu: [
-                { texto: "Relatório de vagas", href: "#relatorio-vagas-empresa" },
-                { texto: "Relatório de contratações", href: "#relatorio-contratacoes" }
+                { texto: "Relatório de recrutador", href: "#relatorio-recrutador" },
+                { texto: "Relatório de vagas", href: "#relatorio-vagas" }
             ]
         },
         {
-            id: "configuracao", icone: "assets/icons/settings-branco.svg", texto: "Configuração",
+            id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
             submenu: [
                 { texto: "Meus dados", href: "#dados-empresa" },
                 { texto: "Alterar senha", href: "#alterar-senha-empresa" }
