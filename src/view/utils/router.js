@@ -7,6 +7,7 @@ import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
 import { renderGerenciarFiliais } from '../pages/filial.js';
 import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
 import { renderFilialCadastrada } from '../pages/filial-cadastrada.js';
+import { criarSidebar } from '../components/sidebar.js';
 // Certifique-se de importar o renderLogin se for usar a rota de login:
 // import { renderLogin } from '../pages/login.js';
 import { renderModalExcluirConta } from '../pages/modal-excluir-conta.js';
@@ -61,6 +62,14 @@ function trocarEstiloPagina(nomePagina) {
 export function iniciarRouter() {
     const app = document.getElementById('app');
 
+    function renderizarComSidebarEmpresa(pagina) {
+        const conteudo = document.createElement('main');
+        conteudo.className = 'conteudo-principal';
+        conteudo.appendChild(pagina);
+
+        app.append(criarSidebar('empresa', 'Teste UDA'), conteudo);
+    }
+
     function navegar() {
         const hash = window.location.hash;
         app.innerHTML = '';
@@ -77,7 +86,7 @@ export function iniciarRouter() {
             case '#gerenciar-filial':
             case '#filial':
                 trocarEstiloPagina('gerenciar-filial');
-                app.appendChild(renderGerenciarFiliais({
+                renderizarComSidebarEmpresa(renderGerenciarFiliais({
                     aoSalvar: async (registro, original) => {
                         console.log('Salvar filial:', { registro, original });
                         return registro;
@@ -89,7 +98,7 @@ export function iniciarRouter() {
                 break;
             case '#adicionar-filial':
                 trocarEstiloPagina('adicionar-filial');
-                app.appendChild(renderAdicionarFilial({
+                renderizarComSidebarEmpresa(renderAdicionarFilial({
                     rotaVoltar: '#filial-cadastrada',
                     aoCancelar: () => { window.location.hash = '#gerenciar-filial'; },
                     aoSalvar: async (dados, original) => {
@@ -101,7 +110,7 @@ export function iniciarRouter() {
                 break;
             case '#filial-cadastrada':
                 trocarEstiloPagina('filial-cadastrada');
-                app.appendChild(renderFilialCadastrada({
+                renderizarComSidebarEmpresa(renderFilialCadastrada({
                     rotaLista: '#gerenciar-filial',
                     rotaAdicionar: '#adicionar-filial'
                 }));

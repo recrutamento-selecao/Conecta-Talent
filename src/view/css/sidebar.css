@@ -60,7 +60,8 @@ body:has(.sidebar.fechada) .conteudo-principal {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.25rem 1rem;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--sidebar-border);
     flex-shrink: 0;
 }
@@ -68,54 +69,35 @@ body:has(.sidebar.fechada) .conteudo-principal {
 .campo-logo {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    min-width: 0;
     overflow: hidden;
 }
 
 .img-logo {
-    width: 32px;
-    height: 32px;
+    width: 136px;
+    max-width: 100%;
+    height: auto;
     object-fit: contain;
+    filter: brightness(0) invert(1);
 }
 
-.campo-texto {
-    display: flex;
-    align-items: center;
-    white-space: nowrap;
-}
-
-.primeiro-nome-logo {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 0;
-}
-
-.segundo-nome-logo {
-    font-size: 1.1rem;
-    font-weight: 400;
-    color: #93c5fd; 
-    margin-left: 0.25rem;
-}
-
-.btn-menu {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 0.4rem;
+.btn-menu-sidebar {
+    flex-shrink: 0;
+    padding: 0.35rem;
+    border: 0;
     border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background: transparent;
+    cursor: pointer;
 }
 
-.btn-menu:hover {
+.btn-menu-sidebar:hover {
     background-color: var(--sidebar-hover);
 }
 
 .icone-menu {
-    width: 20px;
-    height: 20px;
+    display: block;
+    width: 18px;
+    height: 18px;
 }
 
 /* Área Interna dos Links com Scroll Próprio */
@@ -136,6 +118,7 @@ body:has(.sidebar.fechada) .conteudo-principal {
 }
 
 .menu-sidebar {
+    flex: 1;
     padding: 0.5rem 0.75rem;
     display: flex;
     flex-direction: column;
@@ -289,7 +272,17 @@ body:has(.sidebar.fechada) .conteudo-principal {
     height: 18px;
 }
 
-.sidebar.fechada .campo-texto,
+.sidebar.fechada .campo-logo {
+    width: 28px;
+    height: 32px;
+    flex: 0 0 28px;
+}
+
+.sidebar.fechada .img-logo {
+    width: 136px;
+    max-width: none;
+}
+
 .sidebar.fechada .link-sidebar,
 .sidebar.fechada .seta-direita-menu,
 .sidebar.fechada .submenu,

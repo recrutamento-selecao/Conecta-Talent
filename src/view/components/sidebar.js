@@ -89,17 +89,23 @@ export function criarSidebar(tipoUsuario, nomeUsuario) {
 
     const botaoMenu = document.createElement('button');
     botaoMenu.type = 'button';
-    botaoMenu.classList.add('btn-menu');
+    botaoMenu.classList.add('btn-menu-sidebar');
+    botaoMenu.setAttribute('aria-label', 'Recolher menu lateral');
+    botaoMenu.setAttribute('aria-expanded', 'true');
 
     const iconeMenu = document.createElement('img');
     iconeMenu.classList.add('icone-menu');
     iconeMenu.src = 'assets/icons/menu-branco.svg';
-    iconeMenu.alt = 'Ícone menu';
+    iconeMenu.alt = '';
 
     botaoMenu.appendChild(iconeMenu);
-
     botaoMenu.addEventListener('click', () => {
-        sidebar.classList.toggle('fechada');
+        const fechada = sidebar.classList.toggle('fechada');
+        botaoMenu.setAttribute('aria-expanded', String(!fechada));
+        botaoMenu.setAttribute(
+            'aria-label',
+            fechada ? 'Expandir menu lateral' : 'Recolher menu lateral'
+        );
     });
 
     const campoLogo = document.createElement('div');
@@ -107,24 +113,11 @@ export function criarSidebar(tipoUsuario, nomeUsuario) {
 
     const imgLogo = document.createElement('img');
     imgLogo.classList.add('img-logo');
-    imgLogo.src = 'assets/images/icone-logo.png';
+    imgLogo.src = 'assets/images/logo.png';
     imgLogo.alt = 'Logo Conecta Talent';
 
-    const textoLogo = document.createElement('div');
-    textoLogo.classList.add('campo-texto');
-
-    const primeiroNomeLogo = document.createElement('h1');
-    primeiroNomeLogo.classList.add('primeiro-nome-logo');
-    primeiroNomeLogo.textContent = 'Conecta';
-
-    const segundoNomeLogo = document.createElement('p');
-    segundoNomeLogo.classList.add('segundo-nome-logo');
-    segundoNomeLogo.textContent = 'Talent';
-
-    textoLogo.append(primeiroNomeLogo, segundoNomeLogo);
-    campoLogo.append(imgLogo, textoLogo);
-
-    cabecalhoSidebar.append(botaoMenu, campoLogo);
+    campoLogo.appendChild(imgLogo);
+    cabecalhoSidebar.append(campoLogo, botaoMenu);
 
     const menuSidebar = document.createElement('nav');
     menuSidebar.classList.add('menu-sidebar');
@@ -182,7 +175,7 @@ export function criarSidebar(tipoUsuario, nomeUsuario) {
             menuSidebar.appendChild(
                 criarGrupoMenu(
                     'assets/icons/settings-branco.svg',
-                    'Configuração',
+                    'Configurações',
                     'Ícone Configuração',
                     [
                         { texto: 'Preferências', href: '#' },
@@ -250,7 +243,7 @@ export function criarSidebar(tipoUsuario, nomeUsuario) {
             menuSidebar.appendChild(
                 criarGrupoMenu(
                     'assets/icons/settings-branco.svg',
-                    'Configuração',
+                    'Configurações',
                     'Ícone Configuração',
                     [
                         { texto: 'Dados da empresa', href: '#' },
