@@ -2,6 +2,8 @@ import { criarSidebar } from '../components/sidebar.js';
 import { criarFormularioDinamico } from '../components/form.js';
 import { criarStepper, ETAPAS_CADASTRO } from '../components/stepper.js';
 
+const STORAGE_KEY_PERFIL = 'conecta_talent_perfil_candidato_v1';
+
 const LISTA_IDIOMAS = [
     'Português',
     'Inglês',
@@ -36,46 +38,100 @@ const LISTA_IDIOMAS = [
     'Libras'
 ];
 
+let timerAutosave = null;
+
+function criarEstadoInicial() {
+    return {
+        etapaAtual: 1,
+        cadastroConcluido: false,
+        dadosPessoais: {
+            nome: '', nascimento: '', genero: '', estadoCivil: '',
+            cpf: '', rg: '', email: '', celular: '', telefone: '',
+            linkedin: '', portfolio: '', fotoUrl: '',
+            cep: '', logradouro: '', numero: '', complemento: '',
+            bairro: '', cidade: '', estado: ''
+        },
+        formacoes: [],
+        experiencias: [],
+        cursos: [],
+        idiomas: [],
+        habilidades: [],
+        diversidade: {
+            raca: '',
+            genero: '',
+            pcd: '',
+            faixaEtaria: '',
+            orientacao: '',
+            pronomes: '',
+            acessibilidade: ''
+        }
+    };
+}
+
+function carregarEstadoSalvo() {
+    const base = criarEstadoInicial();
+    const atualMemoria = window.perfilCandidatoState || {};
+    let parsedStorage = {};
+
+    try {
+        const bruto = localStorage.getItem(STORAGE_KEY_PERFIL);
+        if (bruto) {
+            parsedStorage = JSON.parse(bruto) || {};
+        }
+    } catch (_) {
+        // Ignora falhas de storage em ambientes restritos
+    }
+
+    const mesclado = {
+        ...base,
+        ...parsedStorage,
+        ...atualMemoria,
+        dadosPessoais: {
+            ...base.dadosPessoais,
+            ...(parsedStorage.dadosPessoais || {}),
+            ...(atualMemoria.dadosPessoais || {})
+        },
+        diversidade: {
+            ...base.diversidade,
+            ...(parsedStorage.diversidade || {}),
+            ...(atualMemoria.diversidade || {})
+        },
+        formacoes: Array.isArray(atualMemoria.formacoes) && atualMemoria.formacoes.length
+            ? atualMemoria.formacoes
+            : (Array.isArray(parsedStorage.formacoes) ? parsedStorage.formacoes : []),
+        experiencias: Array.isArray(atualMemoria.experiencias) && atualMemoria.experiencias.length
+            ? atualMemoria.experiencias
+            : (Array.isArray(parsedStorage.experiencias) ? parsedStorage.experiencias : []),
+        cursos: Array.isArray(atualMemoria.cursos) && atualMemoria.cursos.length
+            ? atualMemoria.cursos
+            : (Array.isArray(parsedStorage.cursos) ? parsedStorage.cursos : []),
+        idiomas: Array.isArray(atualMemoria.idiomas) && atualMemoria.idiomas.length
+            ? atualMemoria.idiomas
+            : (Array.isArray(parsedStorage.idiomas) ? parsedStorage.idiomas : []),
+        habilidades: Array.isArray(atualMemoria.habilidades) && atualMemoria.habilidades.length
+            ? atualMemoria.habilidades
+            : (Array.isArray(parsedStorage.habilidades) ? parsedStorage.habilidades : [])
+    };
+
+    window.perfilCandidatoState = mesclado;
+    return window.perfilCandidatoState;
+}
+
+function persistirEstadoPerfil(state) {
+    window.perfilCandidatoState = state;
+    try {
+        localStorage.setItem(STORAGE_KEY_PERFIL, JSON.stringify(state));
+    } catch (_) {
+        // Ignora falhas de storage
+    }
+}
+
 export function renderMeusDados() {
     try {
-        if (!window.perfilCandidatoState) {
-            window.perfilCandidatoState = {
-                etapaAtual: 1,
-                dadosPessoais: {
-                    nome: '', nascimento: '', genero: '', estadoCivil: '',
-                    cpf: '', rg: '', email: '', celular: '', telefone: '',
-                    linkedin: '', portfolio: '', fotoUrl: '',
-                    cep: '', logradouro: '', numero: '', complemento: '',
-                    bairro: '', cidade: '', estado: ''
-                },
-                formacoes: [],
-                experiencias: [],
-                cursos: [],
-                idiomas: [],
-                habilidades: [],
-                diversidade: {
-                    raca: '',
-                    genero: '',
-                    pcd: '',
-                    faixaEtaria: '',
-                    orientacao: '',
-                    pronomes: '',
-                    acessibilidade: ''
-                }
-            };
-        }
+        const state = carregarEstadoSalvo();
 
-        const state = window.perfilCandidatoState;
         if (!state.diversidade) {
-            state.diversidade = {
-                raca: '',
-                genero: '',
-                pcd: '',
-                faixaEtaria: '',
-                orientacao: '',
-                pronomes: '',
-                acessibilidade: ''
-            };
+            state.diversidade = criarEstadoInicial().diversidade;
         }
 
         const containerPagina = document.createElement('div');
@@ -108,6 +164,54 @@ export function renderMeusDados() {
                 .replace(/(\d{2})(\d)/, '$1/$2')
                 .replace(/(\d{2})(\d)/, '$1/$2')
         };
+
+        function aplicarValorCampo(formEl, id, valor) {
+            if (!formEl || valor === undefined || valor === null) return;
+            const el = formEl.querySelector(`#${id}`);
+            if (!el) return;
+
+            const texto = String(valor);
+            if (el.tagName === 'SELECT') {
+                if (texto) {
+                    const existeOpcao = Array.from(el.options).some(
+                        opt => opt.value === texto || opt.textContent.trim() === texto
+                    );
+                    if (!existeOpcao) {
+                        const novaOp = document.createElement('option');
+                        novaOp.value = texto;
+                        novaOp.textContent = texto;
+                        el.appendChild(novaOp);
+                    }
+                    el.value = texto;
+                }
+            } else {
+                el.value = texto;
+            }
+        }
+
+        function hidratarCamposEtapa1(formEl) {
+            if (!formEl || state.etapaAtual !== 1) return;
+            const dp = state.dadosPessoais || {};
+
+            aplicarValorCampo(formEl, 'input-nome', dp.nome);
+            aplicarValorCampo(formEl, 'input-nascimento', dp.nascimento);
+            aplicarValorCampo(formEl, 'select-genero', dp.genero);
+            aplicarValorCampo(formEl, 'select-estado-civil', dp.estadoCivil);
+            aplicarValorCampo(formEl, 'input-cpf', dp.cpf);
+            aplicarValorCampo(formEl, 'input-rg', dp.rg);
+            aplicarValorCampo(formEl, 'input-email', dp.email);
+            aplicarValorCampo(formEl, 'input-celular', dp.celular);
+            aplicarValorCampo(formEl, 'input-telefone', dp.telefone);
+            aplicarValorCampo(formEl, 'input-linkedin', dp.linkedin);
+            aplicarValorCampo(formEl, 'input-portfolio', dp.portfolio);
+            aplicarValorCampo(formEl, 'input-cep', dp.cep);
+            aplicarValorCampo(formEl, 'input-logradouro', dp.logradouro);
+            aplicarValorCampo(formEl, 'input-numero', dp.numero);
+            aplicarValorCampo(formEl, 'input-complemento', dp.complemento);
+            aplicarValorCampo(formEl, 'select-bairro', dp.bairro);
+            aplicarValorCampo(formEl, 'select-cidade', dp.cidade);
+            aplicarValorCampo(formEl, 'select-estado', dp.estado);
+        }
 
         function abrirSeletorCalendario(inputData) {
             if (!inputData || inputData.disabled) return;
@@ -578,6 +682,7 @@ export function renderMeusDados() {
                 subtitulo: `${inst} • ${sit}${obs ? ` — ${obs}` : ''}`,
                 periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`
             });
+            persistirEstadoPerfil(state);
 
             if (instEl) instEl.value = '';
             if (cursoEl) cursoEl.value = '';
@@ -630,6 +735,7 @@ export function renderMeusDados() {
                 subtitulo: `${empresa}${loc ? ` • ${loc}` : ''}${obs ? ` — ${obs}` : ''}`,
                 periodo: `${ini} - ${atual ? 'Trabalho atual' : (fim || 'Não informada')}`
             });
+            persistirEstadoPerfil(state);
 
             if (cargoEl) cargoEl.value = '';
             if (empresaEl) empresaEl.value = '';
@@ -680,6 +786,7 @@ export function renderMeusDados() {
                 subtitulo: `${inst}${obs ? ` — ${obs}` : ''}`,
                 periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`
             });
+            persistirEstadoPerfil(state);
 
             if (nomeEl) nomeEl.value = '';
             if (instEl) instEl.value = '';
@@ -753,6 +860,7 @@ export function renderMeusDados() {
                 titulo: `<div class="item-idioma-conteudo">${bandeiraImg}<span>${idioma}</span></div>`,
                 subtitulo: `Nível: ${nivel}`
             });
+            persistirEstadoPerfil(state);
 
             if (idiomaEl) idiomaEl.value = '';
             if (nivelEl) nivelEl.value = '';
@@ -775,6 +883,7 @@ export function renderMeusDados() {
             state.habilidades.push({
                 titulo: hab
             });
+            persistirEstadoPerfil(state);
 
             if (habEl) habEl.value = '';
 
@@ -939,6 +1048,7 @@ export function renderMeusDados() {
                             if (dados.uf && selEstado) {
                                 selEstado.value = dados.uf;
                             }
+                            salvarDadosDaEtapaAtual(formEl);
                             if (inputNum) inputNum.focus();
                         } else {
                             if (inputLog) inputLog.value = '';
@@ -995,6 +1105,18 @@ export function renderMeusDados() {
                 if (pronomes) state.diversidade.pronomes = pronomes.value;
                 if (acessibilidade) state.diversidade.acessibilidade = acessibilidade.value.trim();
             }
+
+            persistirEstadoPerfil(state);
+        }
+
+        function agendarSalvamentoAutomatico(formEl, onSalvo) {
+            if (timerAutosave) clearTimeout(timerAutosave);
+            timerAutosave = setTimeout(() => {
+                salvarDadosDaEtapaAtual(formEl);
+                if (typeof onSalvo === 'function') {
+                    onSalvo();
+                }
+            }, 350);
         }
 
         const iconeCalendario = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
@@ -1013,7 +1135,10 @@ export function renderMeusDados() {
                             icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
                             comFoto: true,
                             fotoUrl: dp.fotoUrl,
-                            onFotoChange: (url) => { state.dadosPessoais.fotoUrl = url; },
+                            onFotoChange: (url) => {
+                                state.dadosPessoais.fotoUrl = url;
+                                persistirEstadoPerfil(state);
+                            },
                             linhas: [
                                 [
                                     { id: 'input-nome', label: 'Nome completo', placeholder: 'Digite seu nome completo', valor: dp.nome, obrigatorio: true },
@@ -1093,6 +1218,7 @@ export function renderMeusDados() {
                                 itens: state.formacoes,
                                 onRemover: (idx) => {
                                     state.formacoes.splice(idx, 1);
+                                    persistirEstadoPerfil(state);
                                     renderizarTelaAtual();
                                 }
                             }
@@ -1136,6 +1262,7 @@ export function renderMeusDados() {
                                 itens: state.experiencias,
                                 onRemover: (idx) => {
                                     state.experiencias.splice(idx, 1);
+                                    persistirEstadoPerfil(state);
                                     renderizarTelaAtual();
                                 }
                             }
@@ -1179,6 +1306,7 @@ export function renderMeusDados() {
                                 itens: state.cursos,
                                 onRemover: (idx) => {
                                     state.cursos.splice(idx, 1);
+                                    persistirEstadoPerfil(state);
                                     renderizarTelaAtual();
                                 }
                             }
@@ -1225,6 +1353,7 @@ export function renderMeusDados() {
                                 itens: state.idiomas,
                                 onRemover: (idx) => {
                                     state.idiomas.splice(idx, 1);
+                                    persistirEstadoPerfil(state);
                                     renderizarTelaAtual();
                                 }
                             }
@@ -1260,6 +1389,7 @@ export function renderMeusDados() {
                                 itens: state.habilidades,
                                 onRemover: (idx) => {
                                     state.habilidades.splice(idx, 1);
+                                    persistirEstadoPerfil(state);
                                     renderizarTelaAtual();
                                 }
                             }
@@ -1300,16 +1430,19 @@ export function renderMeusDados() {
             conteudoPrincipal.innerHTML = '';
 
             if (state.etapaAtual > 7) {
+                state.cadastroConcluido = true;
+                persistirEstadoPerfil(state);
+
                 conteudoPrincipal.innerHTML = `
                     <div class="card-sucesso-container">
                         <div class="sucesso-cabecalho">
                             <div class="sucesso-icone-check">✓</div>
                             <h2 class="sucesso-titulo">Cadastro concluído!</h2>
-                            <p class="sucesso-subtitulo">Suas informações foram salvas com sucesso. Agora seu perfil está pronto para ser encontrado pelos recrutadores.</p>
+                            <p class="sucesso-subtitulo">As suas informações foram guardadas com sucesso. Agora o seu perfil está pronto para candidaturas e para ser encontrado pelos recrutadores.</p>
                         </div>
 
                         <div class="sucesso-banner-status">
-                            Perfil atualizado com sucesso. Você pode alterar suas informações a qualquer momento.
+                            Perfil atualizado com sucesso. Pode alterar as suas informações a qualquer momento.
                         </div>
 
                         <div class="secao-resumo-perfil">
@@ -1319,42 +1452,42 @@ export function renderMeusDados() {
                                     <span class="card-opcao-check">✓</span>
                                     <div>
                                         <h4 class="card-opcao-titulo">Dados pessoais</h4>
-                                        <p class="card-opcao-desc">Informações básicas e contato</p>
+                                        <p class="card-opcao-desc">${state.dadosPessoais.nome ? `${state.dadosPessoais.nome} • ` : ''}Informações básicas e contacto</p>
                                     </div>
                                 </div>
                                 <div class="card-opcao-item">
                                     <span class="card-opcao-check">✓</span>
                                     <div>
-                                        <h4 class="card-opcao-titulo">Formação acadêmica</h4>
-                                        <p class="card-opcao-desc">${state.formacoes.length} formação(ões) cadastrada(s)</p>
+                                        <h4 class="card-opcao-titulo">Formação académica</h4>
+                                        <p class="card-opcao-desc">${state.formacoes.length} formação(ões) registada(s)</p>
                                     </div>
                                 </div>
                                 <div class="card-opcao-item">
                                     <span class="card-opcao-check">✓</span>
                                     <div>
                                         <h4 class="card-opcao-titulo">Experiência profissional</h4>
-                                        <p class="card-opcao-desc">${state.experiencias.length} experiência(s) cadastrada(s)</p>
+                                        <p class="card-opcao-desc">${state.experiencias.length} experiência(s) registada(s)</p>
                                     </div>
                                 </div>
                                 <div class="card-opcao-item">
                                     <span class="card-opcao-check">✓</span>
                                     <div>
                                         <h4 class="card-opcao-titulo">Cursos e certificados</h4>
-                                        <p class="card-opcao-desc">${state.cursos.length} curso(s) cadastrado(s)</p>
+                                        <p class="card-opcao-desc">${state.cursos.length} curso(s) registado(s)</p>
                                     </div>
                                 </div>
                                 <div class="card-opcao-item">
                                     <span class="card-opcao-check">✓</span>
                                     <div>
                                         <h4 class="card-opcao-titulo">Idiomas</h4>
-                                        <p class="card-opcao-desc">${state.idiomas.length} idioma(s) cadastrado(s)</p>
+                                        <p class="card-opcao-desc">${state.idiomas.length} idioma(s) registado(s)</p>
                                     </div>
                                 </div>
                                 <div class="card-opcao-item">
                                     <span class="card-opcao-check">✓</span>
                                     <div>
                                         <h4 class="card-opcao-titulo">Habilidades</h4>
-                                        <p class="card-opcao-desc">${state.habilidades.length} habilidade(s) cadastrada(s)</p>
+                                        <p class="card-opcao-desc">${state.habilidades.length} habilidade(s) registada(s)</p>
                                     </div>
                                 </div>
                                 <div class="card-opcao-item">
@@ -1375,7 +1508,7 @@ export function renderMeusDados() {
                         </div>
 
                         <div class="sucesso-dica-box">
-                            <strong>Dica:</strong> Mantenha seu perfil sempre atualizado para aumentar a relevância das oportunidades recomendadas para você.
+                            <strong>Dica:</strong> Mantenha o seu perfil sempre atualizado para aumentar a relevância das oportunidades recomendadas para si.
                         </div>
 
                         <div class="sucesso-acoes">
@@ -1393,6 +1526,7 @@ export function renderMeusDados() {
                 if (btnEditar) {
                     btnEditar.addEventListener('click', () => {
                         state.etapaAtual = 1;
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     });
                 }
@@ -1414,7 +1548,7 @@ export function renderMeusDados() {
 
             const pSub = document.createElement('p');
             pSub.className = 'subtitulo-pagina';
-            pSub.textContent = 'Gerencie suas informações pessoais e profissionais.';
+            pSub.textContent = 'Gerencie suas informações pessoais e profissionais. O seu progresso é guardado automaticamente.';
             conteudoPrincipal.appendChild(pSub);
 
             const stepperElement = criarStepper({
@@ -1422,6 +1556,7 @@ export function renderMeusDados() {
                 onChange: (idDestino) => {
                     salvarDadosDaEtapaAtual(formularioAtualEl);
                     state.etapaAtual = idDestino;
+                    persistirEstadoPerfil(state);
                     renderizarTelaAtual();
                 }
             });
@@ -1445,6 +1580,7 @@ export function renderMeusDados() {
             formularioAtualEl.insertBefore(alertaErroEl, formularioAtualEl.firstChild);
 
             aplicarMascarasNaTela(formularioAtualEl);
+            hidratarCamposEtapa1(formularioAtualEl);
 
             if (state.etapaAtual === 1) {
                 configurarViaCep(formularioAtualEl);
@@ -1478,6 +1614,7 @@ export function renderMeusDados() {
                     onAdicionar: adicionarFormacaoDoFormulario,
                     onRemover: (idx) => {
                         state.formacoes.splice(idx, 1);
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     }
                 });
@@ -1502,6 +1639,7 @@ export function renderMeusDados() {
                     onAdicionar: adicionarExperienciaDoFormulario,
                     onRemover: (idx) => {
                         state.experiencias.splice(idx, 1);
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     }
                 });
@@ -1526,6 +1664,7 @@ export function renderMeusDados() {
                     onAdicionar: adicionarCursoDoFormulario,
                     onRemover: (idx) => {
                         state.cursos.splice(idx, 1);
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     }
                 });
@@ -1541,6 +1680,7 @@ export function renderMeusDados() {
                     onAdicionar: adicionarIdiomaDoFormulario,
                     onRemover: (idx) => {
                         state.idiomas.splice(idx, 1);
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     }
                 });
@@ -1565,12 +1705,50 @@ export function renderMeusDados() {
                     onAdicionar: adicionarHabilidadeDoFormulario,
                     onRemover: (idx) => {
                         state.habilidades.splice(idx, 1);
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     }
                 });
             } else if (state.etapaAtual === 7) {
                 montarSecaoDiversidade(formularioAtualEl);
             }
+
+            const statusAutosaveEl = document.createElement('div');
+            statusAutosaveEl.className = 'status-autosave-rascunho';
+            statusAutosaveEl.style.cssText = 'font-size:12.5px;color:#475569;margin:8px 0 12px;display:flex;align-items:center;gap:8px;';
+            statusAutosaveEl.innerHTML = `<span style="color:#16a34a;">●</span><span id="texto-status-autosave">Salvamento automático ativo</span>`;
+
+            const atualizarIndicadorSalvo = () => {
+                const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const spanTexto = statusAutosaveEl.querySelector('#texto-status-autosave');
+                if (spanTexto) {
+                    spanTexto.textContent = `Rascunho guardado automaticamente às ${hora}`;
+                }
+            };
+
+            const barraAcoesForm = formularioAtualEl.querySelector('.acoes-formulario');
+            if (barraAcoesForm && !barraAcoesForm.querySelector('#btn-salvar-rascunho')) {
+                const btnSalvarRascunho = document.createElement('button');
+                btnSalvarRascunho.type = 'button';
+                btnSalvarRascunho.id = 'btn-salvar-rascunho';
+                btnSalvarRascunho.className = 'btn-resumo-secundario';
+                btnSalvarRascunho.textContent = 'Salvar agora';
+                btnSalvarRascunho.addEventListener('click', () => {
+                    salvarDadosDaEtapaAtual(formularioAtualEl);
+                    atualizarIndicadorSalvo();
+                });
+                barraAcoesForm.insertBefore(btnSalvarRascunho, barraAcoesForm.firstChild);
+            }
+
+            formularioAtualEl.insertBefore(statusAutosaveEl, barraAcoesForm || formularioAtualEl.lastChild);
+
+            formularioAtualEl.addEventListener('input', () => {
+                agendarSalvamentoAutomatico(formularioAtualEl, atualizarIndicadorSalvo);
+            });
+
+            formularioAtualEl.addEventListener('change', () => {
+                agendarSalvamentoAutomatico(formularioAtualEl, atualizarIndicadorSalvo);
+            });
 
             const btnContinuar = formularioAtualEl.querySelector('#btn-continuar');
             if (btnContinuar) {
@@ -1658,9 +1836,12 @@ export function renderMeusDados() {
                             exibirErro('Clique em "+ Adicionar habilidade" para incluir a habilidade digitada ou limpe o campo para continuar.');
                             return;
                         }
+                    } else if (state.etapaAtual === 7) {
+                        state.cadastroConcluido = true;
                     }
 
                     state.etapaAtual++;
+                    persistirEstadoPerfil(state);
                     renderizarTelaAtual();
                 });
             }
@@ -1671,6 +1852,7 @@ export function renderMeusDados() {
                     salvarDadosDaEtapaAtual(formularioAtualEl);
                     if (state.etapaAtual > 1) {
                         state.etapaAtual--;
+                        persistirEstadoPerfil(state);
                         renderizarTelaAtual();
                     }
                 });
@@ -1679,12 +1861,23 @@ export function renderMeusDados() {
             const btnCancelar = formularioAtualEl.querySelector('#btn-cancelar');
             if (btnCancelar) {
                 btnCancelar.addEventListener('click', () => {
+                    salvarDadosDaEtapaAtual(formularioAtualEl);
                     window.location.hash = '#dashboard-candidato';
                 });
             }
 
             conteudoPrincipal.appendChild(formularioAtualEl);
         }
+
+        const salvarAoSair = () => {
+            if (formularioAtualEl) {
+                salvarDadosDaEtapaAtual(formularioAtualEl);
+            }
+            persistirEstadoPerfil(state);
+        };
+
+        window.addEventListener('beforeunload', salvarAoSair);
+        window.addEventListener('pagehide', salvarAoSair);
 
         renderizarTelaAtual();
         containerPagina.appendChild(conteudoPrincipal);

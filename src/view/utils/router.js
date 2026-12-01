@@ -12,6 +12,7 @@ import { renderDashboardRecrutador } from '../pages/dashboard-recrutador.js';
 import { renderDashboardAdministrador } from '../pages/dashboard-administrador.js';
 import { renderCandidatoVagas } from '../pages/candidato-vagas.js';
 import { renderVagasFavoritasCandidato } from '../pages/vagas-favoritas-candidato.js';
+import { renderMinhasCandidaturas } from '../pages/minhas-candidaturas.js';
 import { renderCurriculoCandidato } from '../pages/curriculo-candidato.js';
 import { abrirModalCandidatura } from '../pages/modal-candidatura.js';
 import { renderMeusDados } from '../pages/meus-dados-candidato.js';
@@ -33,6 +34,10 @@ import { renderBancoTalentos } from '../pages/banco-talentos.js';
 import { renderCandidatosFavoritados } from '../pages/candidatos-favoritados.js';
 import { renderCandidaturasRecebidasEmpresa } from '../pages/candidaturas-recebidas-empresa.js';
 import { renderCandidaturasRecebidasRecrutador } from '../pages/candidaturas-recebidas-recrutador.js';
+import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
+import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
+
+
 
 function garantirCssModal() {
     if (!document.getElementById('estilo-modal-global')) {
@@ -62,6 +67,7 @@ function trocarEstiloPagina(nomePagina) {
         'login': './view/css/login.css',
         'candidato-vagas': './view/css/candidato-vagas.css',
         'vagas-favoritas-candidato': './view/css/vagas-favoritas-candidato.css',
+        'minhas-candidaturas': './view/css/banco-talentos.css',
         'curriculo-candidato': './view/css/curriculo-candidato.css',
         'meus-dados': './view/css/meus-dados.css',
         'meus-dados-recrutador': './view/css/meus-dados.css',
@@ -203,6 +209,10 @@ export function iniciarRouter() {
                 trocarEstiloPagina('vagas-favoritas-candidato');
                 app.appendChild(renderVagasFavoritasCandidato());
                 break;
+            case '#minhas-candidaturas':
+                trocarEstiloPagina('minhas-candidaturas');
+                app.appendChild(renderMinhasCandidaturas());
+                break;
             case '#curriculo':
             case '#curriculo-candidato':
                 trocarEstiloPagina('curriculo-candidato');
@@ -316,6 +326,14 @@ export function iniciarRouter() {
             case '#candidatos-favoritos':
                 trocarEstiloPagina('candidatos-favoritados');
                 app.appendChild(renderCandidatosFavoritados());
+                break;
+            case '#relatorio-vagas':
+                trocarEstiloPagina('relatorio-vagas');
+                app.appendChild(renderRelatorioVagas());
+                break;
+            case '#relatorio-recrutador':
+                trocarEstiloPagina('relatorio-recrutador');
+                app.appendChild(renderRelatorioRecrutadores());
                 break;
             case '#home':
             default:
