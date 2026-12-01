@@ -26,6 +26,7 @@ import { renderPagamentosAdm, renderVisualizarPagamento } from '../pages/pagamen
 import { renderRelatorioUsuariosAdm } from '../pages/relatorio-usuarios-adm.js';
 import { renderRelatorioAssinaturasAdm } from '../pages/relatorio-assinaturas-adm.js';
 import { renderRelatorioFinanceiroAdm } from '../pages/relatorio-financeiro-adm.js';
+import { renderRecuperarSenha } from '../pages/recuperar-senha.js';
 
 
 function garantirCssModal() {
@@ -244,6 +245,16 @@ case '#pagamentos': {
     app.append(layout);
     break;
 }
+case '#/esqueci-senha':
+case '#esqueci-senha':
+case '#/recuperar-senha':
+case '#recuperar-senha': {
+    trocarEstiloPagina('login');
+    app.append(renderRecuperarSenha());
+    break;
+}
+
+
             case '#sobre-nos':
             case '#sobre':
                 trocarEstiloPagina('sobre-nos');
