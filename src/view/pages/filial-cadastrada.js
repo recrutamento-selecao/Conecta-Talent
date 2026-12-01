@@ -102,16 +102,6 @@ export function renderFilialCadastrada({
     const raiz = document.createElement('section');
     raiz.className = 'fc';
     raiz.innerHTML = `
-        <nav class="fc-breadcrumb" aria-label="Você está em">
-            <a href="${escapar(rotaLista)}">Filiais</a>
-            <span>›</span>
-            <a href="${escapar(rotaLista)}">Gerenciar filial</a>
-            <span>›</span>
-            <a href="${escapar(rotaAdicionar)}">Adicionar filial</a>
-            <span>›</span>
-            <span class="fc-breadcrumb-atual">Concluído</span>
-        </nav>
-
         <div class="fc-card">
             <div class="fc-icone-sucesso" aria-hidden="true">${ICONES.check}</div>
 

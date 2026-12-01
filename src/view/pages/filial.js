@@ -133,10 +133,6 @@ export function renderGerenciarFiliais({
     const raiz = document.createElement('section');
     raiz.className = 'gf';
     raiz.innerHTML = `
-        <nav class="gf-breadcrumb" aria-label="Você está em">
-            <span>Filiais</span><span class="gf-breadcrumb-sep">›</span><span class="gf-breadcrumb-atual">Gerenciar filial</span>
-        </nav>
-
         <header class="gf-topo">
             <div>
                 <h1 class="gf-titulo">Gerenciar Filiais</h1>

@@ -17,17 +17,6 @@
 }
 
 /* ---------- Cabeçalho ---------- */
-.gf-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.95rem;
-    color: #475569;
-}
-
-.gf-breadcrumb-atual {
-    color: #64748b;
-}
 
 .gf-topo {
     display: flex;
@@ -483,4 +472,3 @@
     gap: 0.6rem;
     margin-top: 0.25rem;
 }
-

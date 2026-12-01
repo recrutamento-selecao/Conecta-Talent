@@ -119,14 +119,6 @@ export function renderAdicionarFilial({
     const raiz = document.createElement('section');
     raiz.className = 'af';
     raiz.innerHTML = `
-        <nav class="af-breadcrumb" aria-label="Você está em">
-            <a href="${escapar(rotaVoltar)}">Filiais</a>
-            <span>›</span>
-            <a href="${escapar(rotaVoltar)}">Gerenciar filial</a>
-            <span>›</span>
-            <span class="af-breadcrumb-atual">${editando ? 'Editar filial' : 'Adicionar filial'}</span>
-        </nav>
-
         <header class="af-topo">
             <h1 class="af-titulo">${editando ? 'Editar filial' : 'Adicionar filial'}</h1>
             <p class="af-subtitulo">${
