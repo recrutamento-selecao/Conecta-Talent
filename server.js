@@ -2,7 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from './src/config/supabase.js';
+import candidatoRoutes from './src/routes/candidatoRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,8 +19,7 @@ app.use('/view', express.static(path.join(__dirname, 'src', 'view'))); // Garant
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
-// Inicializa o cliente do Supabase no backend
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY);
+app.use('/api/candidatos', candidatoRoutes);
 
 // --- ROTA RAIZ ---
 app.get('/', (req, res) => {

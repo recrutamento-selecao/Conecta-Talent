@@ -13,9 +13,10 @@
     "type":  "module",
     "main":  "server.js",
     "scripts":  {
-                    "dev":  "node server-local.js",
-                    "start":  "node server-local.js",
-                    "test":  "node scripts/verificar-atividade.mjs"
+                    "dev":  "node server.js",
+                    "start":  "node server.js",
+                    "test":  "node scripts/verificar-atividade.mjs \u0026\u0026 node scripts/test-candidato-backend.mjs \u0026\u0026 node scripts/test-cadastro-candidato-backend.mjs",
+                    "dev:static":  "node server-local.js"
                 },
     "dependencies":  {
                          "@supabase/server":  "^1.9.2",

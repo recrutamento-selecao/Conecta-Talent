@@ -1,17 +1,32 @@
-
-import 'dotenv/config'; //esse teve mudança antes era "import dotenv from 'dotenv/config";
+import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 
-//aqui mudou também.
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 
-// Validação de segurança para garantir que as variáveis existem
-if (!supabaseUrl) {
-  console.error("❌ ERRO: A SUPABASE_URL veio vazia! O .env não foi lido.");
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error('Defina SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no arquivo .env.');
 }
 
-// O createClient espera receber a URL e a Key separadas por vírgula, e não um objeto!
-export const supabase = createClient(supabaseUrl, supabaseKey);
+const opcoesServidor = {
+  auth: {
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    persistSession: false
+  }
+};
+
+export const supabase = createClient(supabaseUrl, supabaseKey, opcoesServidor);
+
+export function criarClienteAutenticado(accessToken) {
+  return createClient(supabaseUrl, supabaseKey, {
+    ...opcoesServidor,
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      }
+    }
+  });
+}
 
 export default supabase;
