@@ -28,7 +28,8 @@ class AuthService {
         const { data, error } = await supabase.auth.signInWithOAuth({
             provider,
             options: {
-                redirectTo
+                redirectTo,
+                scopes: provider === "azure" ? "email profile openid" : undefined
             }
         });
 

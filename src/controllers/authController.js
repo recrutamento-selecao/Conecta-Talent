@@ -25,7 +25,8 @@ class AuthController {
         const { provider, redirectTo } = req.body;
         const provedoresPermitidos = {
             google: "google",
-            microsoft: "azure"
+            microsoft: "azure",
+            azure: "azure"
         };
 
         const providerSupabase = provedoresPermitidos[provider];
