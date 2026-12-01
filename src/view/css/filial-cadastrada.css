@@ -1,0 +1,259 @@
+/* Tela de conclusão "Filial cadastrada com sucesso". Prefixo fc- */
+
+.fc {
+    --fc-azul: #1a3bc2;
+    --fc-azul-hover: #152f9c;
+    --fc-verde: #16a34a;
+    --fc-verde-fundo: #dcfce7;
+    --fc-borda: #e2e8f0;
+    --fc-texto: #0f172a;
+    --fc-texto-suave: #64748b;
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 1.25rem 1.75rem 2rem;
+    background-color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    color: var(--fc-texto);
+    box-sizing: border-box;
+}
+
+.fc-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--fc-texto-suave);
+}
+
+.fc-breadcrumb a {
+    color: #475569;
+    text-decoration: none;
+}
+
+.fc-breadcrumb a:hover {
+    color: var(--fc-azul);
+}
+
+.fc-breadcrumb-atual {
+    color: var(--fc-texto);
+    font-weight: 600;
+}
+
+.fc-card {
+    background-color: #ffffff;
+    border: 1px solid var(--fc-borda);
+    border-radius: 14px;
+    padding: 2.75rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+    box-sizing: border-box;
+}
+
+.fc-icone-sucesso {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: var(--fc-verde-fundo);
+    color: var(--fc-verde);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fc-titulo {
+    margin: 0.25rem 0 0;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--fc-texto);
+}
+
+.fc-subtitulo {
+    margin: 0;
+    max-width: 560px;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--fc-texto-suave);
+}
+
+/* ---------- Resumo da filial ---------- */
+.fc-resumo {
+    width: 100%;
+    max-width: 680px;
+    margin-top: 0.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--fc-borda);
+    border-radius: 10px;
+    background-color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.fc-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: #dbeafe;
+    color: var(--fc-azul);
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fc-resumo-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.fc-resumo-nome {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--fc-texto);
+}
+
+.fc-resumo-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    font-size: 0.75rem;
+    color: var(--fc-texto-suave);
+}
+
+.fc-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.fc-badge {
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background-color: var(--fc-verde-fundo);
+    color: #15803d;
+    font-size: 0.7rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+/* ---------- Bloco próximos passos ---------- */
+.fc-aviso {
+    width: 100%;
+    max-width: 680px;
+    padding: 0.9rem 1.15rem;
+    border-radius: 10px;
+    background-color: #eff4ff;
+    border: 1px solid #dbeafe;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.fc-aviso-icone {
+    color: var(--fc-azul);
+    display: inline-flex;
+    margin-top: 0.1rem;
+    flex-shrink: 0;
+}
+
+.fc-aviso-texto strong {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--fc-azul);
+    margin-bottom: 0.2rem;
+}
+
+.fc-aviso-texto p {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: #334155;
+}
+
+/* ---------- Botões ---------- */
+.fc-acoes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.fc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    height: 40px;
+    padding: 0 1.25rem;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.2s;
+}
+
+.fc-btn--contorno {
+    background-color: #ffffff;
+    border: 1.5px solid var(--fc-azul);
+    color: var(--fc-azul);
+}
+
+.fc-btn--contorno:hover {
+    background-color: #eff3ff;
+}
+
+.fc-btn--primario {
+    background-color: var(--fc-azul);
+    border: 1px solid var(--fc-azul);
+    color: #ffffff;
+}
+
+.fc-btn--primario:hover {
+    background-color: var(--fc-azul-hover);
+}
+
+@media (max-width: 640px) {
+    .fc {
+        padding: 1rem;
+    }
+
+    .fc-card {
+        padding: 1.75rem 1.1rem;
+    }
+
+    .fc-resumo {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .fc-acoes {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .fc-btn {
+        width: 100%;
+    }
+}

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import conn from './src/config/database.js';
 import authRoutes from './src/routes/authRoutes.js';
 import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
+import filialRoutes from './src/routes/filialRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,6 +23,7 @@ app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 // --- ROTAS DA API ---
 app.use('/autenticacao', authRoutes);
 app.use('/recrutadores', recrutadorRoutes);
+app.use('/filiais', filialRoutes);
 
 // --- ROTA RAIZ ---
 app.get('/', (req, res) => {
@@ -91,6 +93,11 @@ app.post('/api/auth/verify-otp', async (req, res) => {
         console.error('Erro interno no servidor ao verificar OTP:', err);
         return res.status(500).json({ error: 'Erro interno no servidor.' });
     }
+});
+
+// --- FALLBACK SPA (DEPOIS DAS ROTAS DA API E ESTÁTICOS) ---
+app.get(/^\/(?!autenticacao|recrutadores|filiais|api|view|assets).*/, (req, res) => {
+    res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
 app.listen(PORT, () => {

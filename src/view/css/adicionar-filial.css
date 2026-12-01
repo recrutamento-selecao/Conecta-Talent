@@ -1,0 +1,242 @@
+/* Tela "Adicionar Filial". Todas as classes usam o prefixo af- */
+
+.af {
+    --af-azul: #1a3bc2;
+    --af-azul-hover: #152f9c;
+    --af-vermelho: #dc2626;
+    --af-borda: #e2e8f0;
+    --af-borda-campo: #cbd5e1;
+    --af-texto: #0f172a;
+    --af-texto-suave: #64748b;
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 1.25rem 1.75rem 2rem;
+    background-color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    color: var(--af-texto);
+    box-sizing: border-box;
+}
+
+/* ---------- Cabeçalho ---------- */
+.af-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.95rem;
+    color: #475569;
+}
+
+.af-breadcrumb a {
+    color: #475569;
+    text-decoration: none;
+}
+
+.af-breadcrumb a:hover {
+    color: var(--af-azul);
+}
+
+.af-breadcrumb-atual {
+    color: var(--af-texto-suave);
+}
+
+.af-topo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.3rem;
+}
+
+.af-titulo {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--af-texto);
+    text-align: left;
+}
+
+.af-subtitulo {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--af-texto-suave);
+    text-align: left;
+}
+
+/* ---------- Seções (Cards) ---------- */
+.af-secao {
+    background-color: #ffffff;
+    border: 1px solid var(--af-borda);
+    border-radius: 12px;
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    box-sizing: border-box;
+}
+
+.af-secao-cabecalho {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.af-secao-icone {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background-color: #dbeafe;
+    color: var(--af-azul);
+}
+
+.af-secao-titulo {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--af-texto);
+}
+
+.af-secao-desc {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: var(--af-texto-suave);
+}
+
+/* ---------- Grid e campos ---------- */
+.af-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (max-width: 768px) {
+    .af {
+        padding: 1rem;
+    }
+
+    .af-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .af-campo {
+        grid-column: span 1 !important;
+    }
+}
+
+.af-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.af-rotulo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--af-texto);
+    text-align: left;
+}
+
+.af-obrigatorio {
+    color: var(--af-vermelho);
+}
+
+.af-opcional {
+    font-weight: 400;
+    color: #94a3b8;
+}
+
+.af-input,
+.af-select {
+    width: 100%;
+    height: 38px;
+    box-sizing: border-box;
+    padding: 0 0.75rem;
+    border: 1px solid var(--af-borda-campo);
+    border-radius: 8px;
+    background-color: #ffffff;
+    font-family: inherit;
+    font-size: 0.78rem;
+    color: var(--af-texto);
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.af-input::placeholder {
+    color: #94a3b8;
+}
+
+.af-input:focus,
+.af-select:focus {
+    border-color: var(--af-azul);
+}
+
+.af-erro-campo {
+    display: none;
+    font-size: 0.7rem;
+    color: var(--af-vermelho);
+}
+
+.af-erro-geral {
+    display: none;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    font-size: 0.78rem;
+    color: var(--af-vermelho);
+}
+
+/* ---------- Botões e ações ---------- */
+.af-acoes {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.af-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 1.25rem;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.2s;
+}
+
+.af-btn--cancelar {
+    background-color: #ffffff;
+    border: 1.5px solid var(--af-azul);
+    color: var(--af-azul);
+}
+
+.af-btn--cancelar:hover {
+    background-color: #eff3ff;
+}
+
+.af-btn--salvar {
+    background-color: var(--af-azul);
+    border: 1px solid var(--af-azul);
+    color: #ffffff;
+}
+
+.af-btn--salvar:hover:not(:disabled) {
+    background-color: var(--af-azul-hover);
+}
+
+.af-btn--salvar:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}

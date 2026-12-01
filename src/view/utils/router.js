@@ -4,6 +4,9 @@ import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
+import { renderGerenciarFiliais } from '../pages/filial.js';
+import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
+import { renderFilialCadastrada } from '../pages/filial-cadastrada.js';
 // Certifique-se de importar o renderLogin se for usar a rota de login:
 // import { renderLogin } from '../pages/login.js';
 import { renderModalExcluirConta } from '../pages/modal-excluir-conta.js';
@@ -38,7 +41,10 @@ function trocarEstiloPagina(nomePagina) {
         'planos': './view/css/planos.css',
         'suporte': './view/css/suporte.css',
         'tipo-cadastro': './view/css/tipo-cadastro.css',
-        'login': './view/css/login.css'
+        'login': './view/css/login.css',
+        'gerenciar-filial': './css/gerenciar-filial.css',
+        'adicionar-filial': './css/adicionar-filial.css',
+        'filial-cadastrada': './css/filial-cadastrada.css'
     };
 
     const caminhoCss = estilosMap[nomePagina];
@@ -67,6 +73,38 @@ export function iniciarRouter() {
             case '#tipo-cadastro':
                 trocarEstiloPagina('tipo-cadastro');
                 app.appendChild(renderTipoCadastro());
+                break;
+            case '#gerenciar-filial':
+            case '#filial':
+                trocarEstiloPagina('gerenciar-filial');
+                app.appendChild(renderGerenciarFiliais({
+                    aoSalvar: async (registro, original) => {
+                        console.log('Salvar filial:', { registro, original });
+                        return registro;
+                    },
+                    aoExcluir: async (filial) => {
+                        console.log('Excluir filial:', filial);
+                    }
+                }));
+                break;
+            case '#adicionar-filial':
+                trocarEstiloPagina('adicionar-filial');
+                app.appendChild(renderAdicionarFilial({
+                    rotaVoltar: '#filial-cadastrada',
+                    aoCancelar: () => { window.location.hash = '#gerenciar-filial'; },
+                    aoSalvar: async (dados, original) => {
+                        console.log('Salvar nova filial:', { dados, original });
+                        sessionStorage.setItem('conecta_talent_nova_filial', JSON.stringify(dados));
+                        sessionStorage.setItem('conecta_talent_filial_cadastrada', JSON.stringify(dados));
+                    }
+                }));
+                break;
+            case '#filial-cadastrada':
+                trocarEstiloPagina('filial-cadastrada');
+                app.appendChild(renderFilialCadastrada({
+                    rotaLista: '#gerenciar-filial',
+                    rotaAdicionar: '#adicionar-filial'
+                }));
                 break;
             case '#sobre-nos':
                 trocarEstiloPagina('sobre-nos');
@@ -105,7 +143,6 @@ export function iniciarRouter() {
                 break;
             case '#bloquear-usuario':
                 app.appendChild(renderModalBloquearUsuario({
-                    // Motivos de exemplo, só para testar a rota. Troque pela lista real.
                     motivos: ['Violação dos termos de uso', 'Atividade suspeita', 'Outro'],
                     aoConfirmar: ({ motivo, observacoes }) => {
                         console.log('Bloqueio:', { motivo, observacoes });
@@ -116,7 +153,6 @@ export function iniciarRouter() {
                 break;
             case '#excluir-usuario':
                 app.appendChild(renderModalExcluirUsuario({
-                    // Motivos de exemplo, só para testar a rota. Troque pela lista real.
                     motivos: ['Solicitação do usuário', 'Violação dos termos de uso', 'Outro'],
                     aoConfirmar: ({ motivo }) => {
                         console.log('Exclusão:', { motivo });
@@ -127,7 +163,6 @@ export function iniciarRouter() {
                 break;
             case '#bloqueio-sucesso':
                 app.appendChild(renderModalBloqueioSucesso({
-                    // Dados de exemplo, só para testar a rota.
                     nome: 'BlueCore Sistemas',
                     tipo: 'Empresa',
                     motivo: 'Violação dos termos de uso',
@@ -137,7 +172,6 @@ export function iniciarRouter() {
                 break;
             case '#exclusao-sucesso':
                 app.appendChild(renderModalExclusaoSucesso({
-                    // Dados de exemplo, só para testar a rota.
                     nome: 'BlueCore Sistemas',
                     tipo: 'Empresa',
                     motivo: 'Solicitação do usuário',
@@ -147,7 +181,6 @@ export function iniciarRouter() {
                 break;
             case '#plano-criado':
                 app.appendChild(renderModalPlanoCriado({
-                    // Dados de exemplo, só para testar a rota.
                     plano: {
                         nome: 'Profissional',
                         precoMensal: 149.9,
@@ -157,13 +190,12 @@ export function iniciarRouter() {
                         candidatos: 1000,
                         status: 'Ativo'
                     },
-                    aoIrParaPlanos: () => { window.location.hash = '#home'; }, // trocar pela rota de Gerenciar Planos
+                    aoIrParaPlanos: () => { window.location.hash = '#home'; },
                     aoFechar: () => { window.location.hash = '#home'; }
                 }));
                 break;
             case '#confirmar-alteracoes':
                 app.appendChild(renderModalConfirmarAlteracoes({
-                    // Dados de exemplo, só para testar a rota.
                     nomePlano: 'Profissional',
                     alteracoes: [
                         { rotulo: 'Preço mensal', de: 149.9, para: 179.9, formato: 'moeda' },
@@ -178,7 +210,6 @@ export function iniciarRouter() {
                 break;
             case '#plano-atualizado':
                 app.appendChild(renderModalPlanoAtualizado({
-                    // Dados de exemplo, só para testar a rota.
                     plano: {
                         nome: 'Profissional',
                         precoMensal: 179.9,
@@ -188,13 +219,12 @@ export function iniciarRouter() {
                         candidatos: 2000,
                         status: 'Ativo'
                     },
-                    aoIrParaPlanos: () => { window.location.hash = '#home'; }, // trocar pela rota de Gerenciar Planos
+                    aoIrParaPlanos: () => { window.location.hash = '#home'; },
                     aoFechar: () => { window.location.hash = '#home'; }
                 }));
                 break;
             case '#etapa-adicionada':
                 app.appendChild(renderModalEtapaAdicionada({
-                    // Dados de exemplo, só para testar a rota.
                     etapa: {
                         nome: 'Teste técnico',
                         tipo: 'Teste',
@@ -202,14 +232,13 @@ export function iniciarRouter() {
                         duracao: 30,
                         notaMinima: 70
                     },
-                    aoAdicionarOutra: () => { window.location.hash = '#home'; }, // trocar pela rota de nova etapa
-                    aoVoltar: () => { window.location.hash = '#home'; }, // trocar pela rota do processo seletivo
+                    aoAdicionarOutra: () => { window.location.hash = '#home'; },
+                    aoVoltar: () => { window.location.hash = '#home'; },
                     aoFechar: () => { window.location.hash = '#home'; }
                 }));
                 break;
             case '#mover-candidato':
                 app.appendChild(renderModalMoverCandidato({
-                    // Dados de exemplo, só para testar a rota.
                     candidato: { nome: 'Ana Clara Silva', cargo: 'Analista de Dados', vaga: 'Analista de Dados Jr.' },
                     etapaAtual: { nome: 'Triagem', status: 'Em andamento' },
                     etapas: [
@@ -226,7 +255,6 @@ export function iniciarRouter() {
                 break;
             case '#candidato-movido':
                 app.appendChild(renderModalCandidatoMovido({
-                    // Dados de exemplo, só para testar a rota.
                     candidato: { nome: 'Ana Clara Silva', cargo: 'Analista de Dados' },
                     vaga: { titulo: 'Analista de Dados Jr.', empresa: 'Tech Soluções' },
                     etapaAnterior: 'Triagem',
@@ -234,13 +262,12 @@ export function iniciarRouter() {
                     dataMovimentacao: '12/09/2026 às 14:32',
                     movidoPor: { nome: 'Juliana Martins', cargo: 'Recrutadora' },
                     observacao: 'O candidato foi encaminhado para a próxima etapa.',
-                    aoVerCandidatura: () => { window.location.hash = '#home'; }, // trocar pela rota da candidatura
+                    aoVerCandidatura: () => { window.location.hash = '#home'; },
                     aoFechar: () => { window.location.hash = '#home'; }
                 }));
                 break;
             case '#agendar-entrevista':
                 app.appendChild(renderModalAgendarEntrevista({
-                    // Dados de exemplo, só para testar a rota.
                     candidato: {
                         nome: 'Ana Clara Silva',
                         cargo: 'Analista de Dados',
@@ -257,7 +284,7 @@ export function iniciarRouter() {
                     ],
                     entrevistadoresSelecionados: [1, 2],
                     dataInicial: new Date(2026, 8, 15),
-                    dataMinima: new Date(2026, 0, 1), // no uso real, omitir para bloquear datas passadas
+                    dataMinima: new Date(2026, 0, 1),
                     horarioInicial: '10:00',
                     linkInicial: 'https://meet.google.com/abc-defg-hij',
                     aoConfirmar: (dados) => {
@@ -269,7 +296,6 @@ export function iniciarRouter() {
                 break;
             case '#entrevista-agendada':
                 app.appendChild(renderModalEntrevistaAgendada({
-                    // Dados de exemplo, só para testar a rota.
                     candidato: { nome: 'Ana Clara Silva', cargo: 'Analista de Dados' },
                     vaga: { titulo: 'Analista de Dados Jr.', empresa: 'Tech Soluções' },
                     data: '2026-09-15',
@@ -284,7 +310,6 @@ export function iniciarRouter() {
                 break;
             case '#cancelar-assinatura':
                 app.appendChild(renderModalCancelarAssinatura({
-                    // Dados de exemplo, só para testar a rota.
                     dataFimPeriodo: '05/10/2026',
                     planoDestino: 'Gratuito',
                     diasRetencao: 90,
