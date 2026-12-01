@@ -1,298 +1,387 @@
 import { criarStepper } from "../components/stepper.js";
-import createForm from "../components/form.js";
 
-function renderCadastroEmpresaPage() {
+const ETAPAS_EMPRESA = [
+    { id: 1, titulo: "Dados pessoais" },
+    { id: 2, titulo: "Informações complementares" }
+];
+
+const renderCadastroEmpresaPage = () => {
+    let etapaAtual = 1;
+
+    const estadoEmpresa = {
+        dadosIniciais: {
+            nomeEmpresa: "",
+            email: "",
+            cnpj: "",
+            telefone: "",
+            senha: "",
+            confirmarSenha: ""
+        },
+        complementares: {
+            nomeFantasia: "",
+            porte: "",
+            tipo: "",
+            endereco: "",
+            numero: "",
+            complemento: "",
+            bairro: "",
+            cep: "",
+            estado: "",
+            cidade: ""
+        }
+    };
+
     const container = document.createElement("div");
     container.className = "cadastro-container";
 
-    const layout = document.createElement("div");
-    layout.className = "cadastro-layout";
-
     const painelEsquerdo = document.createElement("div");
-    painelEsquerdo.className = "painel-esquerdo";
+    painelEsquerdo.className = "cadastro-banner";
 
-    const imagemPainel = document.createElement("img");
-    imagemPainel.src = "/assets/images/banner-cadastro-empresa.png";
-    imagemPainel.alt = "ConectaTalent - Cadastro de Empresa";
-
-    painelEsquerdo.appendChild(imagemPainel);
+    const imagem = document.createElement("img");
+    imagem.src = "/assets/images/banner-cadastro-empresa.png";
+    imagem.alt = "ConectaTalent - Encontre os talentos certos para sua empresa";
+    imagem.onerror = () => {
+        imagem.src = "/assets/images/banner-cadastro.png";
+    };
+    painelEsquerdo.appendChild(imagem);
 
     const painelDireito = document.createElement("div");
-    painelDireito.className = "painel-direito";
+    painelDireito.className = "cadastro-painel";
 
-    const topo = document.createElement("div");
-    topo.className = "topo-cadastro";
+    const navegacao = document.createElement("div");
+    navegacao.className = "cadastro-navegacao";
 
-    const btnVoltar = document.createElement("a");
-    btnVoltar.href = "#login";
-    btnVoltar.className = "btn-voltar";
-    btnVoltar.textContent = "← Voltar";
-    btnVoltar.addEventListener("click", (event) => {
+    const voltar = document.createElement("a");
+    voltar.href = "#home";
+    voltar.textContent = "← Voltar";
+    voltar.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (etapaAtual === 2) {
+            etapaAtual = 1;
+            renderizarEtapa();
+        } else {
+            window.location.hash = "#home";
+        }
+    });
+
+    const entrar = document.createElement("div");
+    entrar.className = "cadastro-entrar";
+    entrar.innerHTML = 'Já tem uma conta? <a href="#login" class="linkNav">Entrar</a>';
+    entrar.querySelector("a").addEventListener("click", (event) => {
         event.preventDefault();
         window.location.hash = "#login";
     });
 
-    const linkLogin = document.createElement("p");
-    linkLogin.className = "link-cadastro-texto";
-    linkLogin.innerHTML = 'Já tem uma conta? <a href="#login" class="linkNav">Entrar</a>';
-    linkLogin.querySelector("a").addEventListener("click", (event) => {
-        event.preventDefault();
-        window.location.hash = "#login";
-    });
-
-    topo.append(btnVoltar, linkLogin);
+    navegacao.append(voltar, entrar);
 
     const card = document.createElement("div");
     card.className = "cadastro-card";
 
-    const titulo = document.createElement("h2");
-    titulo.className = "titulo-cadastro";
-    titulo.textContent = "Cadastro de empresa";
+    function renderizarEtapa() {
+        card.innerHTML = "";
 
-    const descricao = document.createElement("p");
-    descricao.className = "descricao-cadastro";
-    descricao.textContent = "Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.";
+        const titulo = document.createElement("h1");
+        titulo.textContent = "Cadastro de empresa";
 
-    const etapasEmpresa = [
-        { id: 1, titulo: "Dados pessoais" },
-        { id: 2, titulo: "Informações complementares" }
-    ];
+        const descricao = document.createElement("p");
+        descricao.className = "cadastro-descricao";
+        descricao.textContent = "Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.";
 
-    let stepper = criarStepper({
-        etapas: etapasEmpresa,
-        etapaAtual: 1
-    });
-
-    const secaoSubtitulo = document.createElement("div");
-    secaoSubtitulo.className = "secao-subtitulo";
-    secaoSubtitulo.innerHTML = `
-        <div class="secao-icone">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#203fbd" stroke-width="1.8">
-                <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
-            </svg>
-        </div>
-        <div>
-            <h3>Dados da empresa</h3>
-            <p>Informe os dados principais da sua empresa.</p>
-        </div>
-    `;
-
-    const dadosEmpresa = {
-        nomeEmpresa: "",
-        email: "",
-        cnpj: "",
-        telefone: "",
-        senha: "",
-        confirmarSenha: "",
-        nomeFantasia: "",
-        porte: "",
-        tipo: "",
-        endereco: "",
-        cep: "",
-        estado: "",
-        cidade: ""
-    };
-
-    const formEtapa1Container = createForm({
-        campos: [
-            { nome: "nomeEmpresa", label: "Nome da empresa *", tipo: "text", placeholder: "" },
-            { nome: "email", label: "E-mail corporativo *", tipo: "email", placeholder: "" },
-            { nome: "cnpj", label: "CNPJ *", tipo: "text", placeholder: "" },
-            { nome: "telefone", label: "Telefone *", tipo: "tel", placeholder: "" },
-            { nome: "senha", label: "Senha *", tipo: "password", placeholder: "" },
-            { nome: "confirmarSenha", label: "Confirmar senha *", tipo: "password", placeholder: "" }
-        ],
-        botoes: [
-            {
-                texto: "Continuar",
-                tipo: "submit",
-                className: "botao-enviar"
+        const stepperWrapper = document.createElement("div");
+        stepperWrapper.className = "cadastro-stepper-wrapper";
+        const stepper = criarStepper({
+            etapas: ETAPAS_EMPRESA,
+            etapaAtual: etapaAtual,
+            onChange: (novaEtapa) => {
+                etapaAtual = novaEtapa;
+                renderizarEtapa();
             }
-        ]
-    });
-
-    const formEtapa1 = formEtapa1Container.querySelector("form");
-    formEtapa1.className = "cadastro-form grade-dois-campos";
-
-    const formEtapa2Container = createForm({
-        campos: [
-            { nome: "nomeFantasia", label: "Nome fantasia *", tipo: "text", placeholder: "" },
-            { nome: "porte", label: "Porte empresa *", tipo: "text", placeholder: "" },
-            { nome: "tipo", label: "Tipo empresa *", tipo: "text", placeholder: "" },
-            { nome: "endereco", label: "Endereço *", tipo: "text", placeholder: "" },
-            { nome: "cep", label: "CEP *", tipo: "text", placeholder: "" },
-            { nome: "estado", label: "Estado", tipo: "text", placeholder: "" },
-            { nome: "cidade", label: "Cidade", tipo: "text", placeholder: "" }
-        ],
-        botoes: [
-            {
-                texto: "Voltar etapa",
-                tipo: "button",
-                className: "botao-secundario"
-            },
-            {
-                texto: "Finalizar cadastro",
-                tipo: "submit",
-                className: "botao-enviar"
-            }
-        ]
-    });
-
-    const formEtapa2 = formEtapa2Container.querySelector("form");
-    formEtapa2.className = "cadastro-form grade-dois-campos";
-    formEtapa2Container.style.display = "none";
-
-    const termosLabel = document.createElement("label");
-    termosLabel.className = "termos-cadastro";
-    termosLabel.innerHTML = `
-        <input type="checkbox" required>
-        <span>Li e concordo com os <a href="#">Termos de uso</a> e a <a href="#">Política de privacidade</a> do Conecta Talent</span>
-    `;
-    const primeiroBotaoEtapa2 = formEtapa2.querySelector("button");
-    formEtapa2.insertBefore(termosLabel, primeiroBotaoEtapa2);
-
-    Object.keys(dadosEmpresa).forEach((campo) => {
-        const input = formEtapa1.querySelector(`[name="${campo}"]`) || formEtapa2.querySelector(`[name="${campo}"]`);
-        if (input && dadosEmpresa[campo]) {
-            input.value = dadosEmpresa[campo];
-        }
-    });
-
-    function atualizarStepper(novaEtapa) {
-        const novoStepper = criarStepper({
-            etapas: etapasEmpresa,
-            etapaAtual: novaEtapa
         });
-        stepper.replaceWith(novoStepper);
-        stepper = novoStepper;
-    }
+        stepperWrapper.appendChild(stepper);
 
-    formEtapa1.addEventListener("submit", (event) => {
-        event.preventDefault();
+        const secaoHeader = document.createElement("div");
+        secaoHeader.className = "secao-subtitulo-box";
+        secaoHeader.innerHTML = `
+            <div class="secao-icone-circulo">
+                <img src="/assets/icons/building.svg" alt="" width="20" height="20">
+            </div>
+            <div>
+                <h2>Dados da empresa</h2>
+                <p>Informe os dados principais da sua empresa.</p>
+            </div>
+        `;
 
-        const nomeEmpresa = formEtapa1.querySelector('[name="nomeEmpresa"]').value.trim();
-        const email = formEtapa1.querySelector('[name="email"]').value.trim();
-        const cnpj = formEtapa1.querySelector('[name="cnpj"]').value.trim();
-        const telefone = formEtapa1.querySelector('[name="telefone"]').value.trim();
-        const senha = formEtapa1.querySelector('[name="senha"]').value.trim();
-        const confirmarSenha = formEtapa1.querySelector('[name="confirmarSenha"]').value.trim();
+        card.append(titulo, descricao, stepperWrapper, secaoHeader);
 
-        if (!nomeEmpresa || !email || !cnpj || !telefone || !senha || !confirmarSenha) {
-            alert("Preencha todos os campos da primeira etapa.");
-            return;
-        }
+        if (etapaAtual === 1) {
+            const form1 = document.createElement("form");
+            form1.innerHTML = `
+                <div class="cadastro-grid">
+                    <div class="campo-bloco">
+                        <label>Nome da empresa <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/person-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="nomeEmpresa" value="${estadoEmpresa.dadosIniciais.nomeEmpresa}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>E-mail corporativo <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/envelope-cinza.svg" alt="" width="16"></span>
+                            <input type="email" name="email" value="${estadoEmpresa.dadosIniciais.email}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>CNPJ <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/file-earmark-text-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="cnpj" value="${estadoEmpresa.dadosIniciais.cnpj}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Telefone <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/telephone-cinza.svg" alt="" width="16"></span>
+                            <input type="tel" name="telefone" value="${estadoEmpresa.dadosIniciais.telefone}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Senha <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/lock-cinza.svg" alt="" width="16"></span>
+                            <input type="password" name="senha" value="${estadoEmpresa.dadosIniciais.senha}" required>
+                            <button type="button" class="btn-olho-senha" data-alvo="senha">
+                                <img src="/assets/icons/eye-slash.svg" alt="" width="16">
+                            </button>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Confirmar senha <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/lock-cinza.svg" alt="" width="16"></span>
+                            <input type="password" name="confirmarSenha" value="${estadoEmpresa.dadosIniciais.confirmarSenha}" required>
+                            <button type="button" class="btn-olho-senha" data-alvo="confirmarSenha">
+                                <img src="/assets/icons/eye-slash.svg" alt="" width="16">
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
-        if (senha !== confirmarSenha) {
-            alert("As senhas não coincidem.");
-            return;
-        }
+                <div class="cadastro-rodape-botoes">
+                    <button type="submit" class="btn-primario-cadastro">Continuar</button>
+                </div>
+            `;
 
-        dadosEmpresa.nomeEmpresa = nomeEmpresa;
-        dadosEmpresa.email = email;
-        dadosEmpresa.cnpj = cnpj;
-        dadosEmpresa.telefone = telefone;
-        dadosEmpresa.senha = senha;
-        dadosEmpresa.confirmarSenha = confirmarSenha;
-
-        formEtapa1Container.style.display = "none";
-        formEtapa2Container.style.display = "block";
-        atualizarStepper(2);
-    });
-
-    const btnVoltarEtapa = formEtapa2.querySelector('button[type="button"]');
-    btnVoltarEtapa?.addEventListener("click", () => {
-        dadosEmpresa.nomeFantasia = formEtapa2.querySelector('[name="nomeFantasia"]').value.trim();
-        dadosEmpresa.porte = formEtapa2.querySelector('[name="porte"]').value.trim();
-        dadosEmpresa.tipo = formEtapa2.querySelector('[name="tipo"]').value.trim();
-        dadosEmpresa.endereco = formEtapa2.querySelector('[name="endereco"]').value.trim();
-        dadosEmpresa.cep = formEtapa2.querySelector('[name="cep"]').value.trim();
-        dadosEmpresa.estado = formEtapa2.querySelector('[name="estado"]').value.trim();
-        dadosEmpresa.cidade = formEtapa2.querySelector('[name="cidade"]').value.trim();
-
-        formEtapa2Container.style.display = "none";
-        formEtapa1Container.style.display = "block";
-        atualizarStepper(1);
-    });
-
-    formEtapa2.addEventListener("submit", async (event) => {
-        event.preventDefault();
-
-        dadosEmpresa.nomeFantasia = formEtapa2.querySelector('[name="nomeFantasia"]').value.trim();
-        dadosEmpresa.porte = formEtapa2.querySelector('[name="porte"]').value.trim();
-        dadosEmpresa.tipo = formEtapa2.querySelector('[name="tipo"]').value.trim();
-        dadosEmpresa.endereco = formEtapa2.querySelector('[name="endereco"]').value.trim();
-        dadosEmpresa.cep = formEtapa2.querySelector('[name="cep"]').value.trim();
-        dadosEmpresa.estado = formEtapa2.querySelector('[name="estado"]').value.trim();
-        dadosEmpresa.cidade = formEtapa2.querySelector('[name="cidade"]').value.trim();
-
-        try {
-            const response = await fetch("/autenticacao/cadastro/empresa", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(dadosEmpresa)
+            form1.querySelectorAll(".btn-olho-senha").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const input = form1.querySelector(`input[name="${btn.dataset.alvo}"]`);
+                    const icone = btn.querySelector("img");
+                    if (input.type === "password") {
+                        input.type = "text";
+                        icone.src = "/assets/icons/eye.svg";
+                    } else {
+                        input.type = "password";
+                        icone.src = "/assets/icons/eye-slash.svg";
+                    }
+                });
             });
 
-            const dados = await response.json();
+            form1.addEventListener("submit", (event) => {
+                event.preventDefault();
+                const dados = Object.fromEntries(new FormData(form1).entries());
 
-            if (!response.ok) {
-                alert(dados.erro || dados.error || "Não foi possível concluir o cadastro da empresa.");
-                return;
-            }
+                if (dados.senha !== dados.confirmarSenha) {
+                    alert("As senhas não coincidem!");
+                    return;
+                }
 
-            const tokenRecebido = dados.token || dados.session?.access_token;
-            if (tokenRecebido) {
-                localStorage.setItem("token", tokenRecebido);
-            }
+                estadoEmpresa.dadosIniciais = dados;
+                etapaAtual = 2;
+                renderizarEtapa();
+            });
 
-            const tokenAtivo = localStorage.getItem("token");
-            if (tokenAtivo) {
-                await fetch("/autenticacao/cadastro/empresa/dados", {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${tokenAtivo}`
-                    },
-                    body: JSON.stringify({
-                        nomeFantasia: dadosEmpresa.nomeFantasia,
-                        porte: dadosEmpresa.porte,
-                        tipo: dadosEmpresa.tipo,
-                        endereco: dadosEmpresa.endereco,
-                        cep: dadosEmpresa.cep,
-                        estado: dadosEmpresa.estado,
-                        cidade: dadosEmpresa.cidade
-                    })
-                });
-            }
+            card.appendChild(form1);
+        } else {
+            const form2 = document.createElement("form");
+            form2.innerHTML = `
+                <div class="cadastro-grid">
+                    <div class="campo-bloco">
+                        <label>Nome fantasia <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/buildings-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="nomeFantasia" value="${estadoEmpresa.complementares.nomeFantasia}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Porte empresa <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/buildings-cinza.svg" alt="" width="16"></span>
+                            <select name="porte" required>
+                                <option value="">Selecione</option>
+                                <option value="MEI" ${estadoEmpresa.complementares.porte === "MEI" ? "selected" : ""}>MEI</option>
+                                <option value="Pequena" ${estadoEmpresa.complementares.porte === "Pequena" ? "selected" : ""}>Pequena</option>
+                                <option value="Média" ${estadoEmpresa.complementares.porte === "Média" ? "selected" : ""}>Média</option>
+                                <option value="Grande" ${estadoEmpresa.complementares.porte === "Grande" ? "selected" : ""}>Grande</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="campo-bloco linha-inteira">
+                        <label>Tipo empresa <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/buildings-cinza.svg" alt="" width="16"></span>
+                            <select name="tipo" required>
+                                <option value="">Selecione</option>
+                                <option value="Privada" ${estadoEmpresa.complementares.tipo === "Privada" ? "selected" : ""}>Privada</option>
+                                <option value="Pública" ${estadoEmpresa.complementares.tipo === "Pública" ? "selected" : ""}>Pública</option>
+                                <option value="ONG" ${estadoEmpresa.complementares.tipo === "ONG" ? "selected" : ""}>ONG</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Endereço (Logradouro) <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="endereco" value="${estadoEmpresa.complementares.endereco}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Número <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="numero" value="${estadoEmpresa.complementares.numero}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Bairro <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="bairro" value="${estadoEmpresa.complementares.bairro}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>CEP <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/mailbox-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="cep" value="${estadoEmpresa.complementares.cep}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Estado <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="estado" value="${estadoEmpresa.complementares.estado}" required>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
+                        <label>Cidade <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="cidade" value="${estadoEmpresa.complementares.cidade}" required>
+                        </div>
+                    </div>
+                </div>
 
-            localStorage.setItem("perfilSelecionado", "empresa");
-            if (dados.user) {
-                localStorage.setItem("usuarioLogado", JSON.stringify(dados.user));
-            }
+                <label class="cadastro-termos">
+                    <input type="checkbox" name="termos" required>
+                    <span>Li e concordo com os <a href="#">Termos de uso</a> e a <a href="#">Política de privacidade</a> do Conecta Talent</span>
+                </label>
 
-            alert(dados.mensagem || "Empresa cadastrada com sucesso!");
-            window.location.hash = "#login";
-        } catch (erro) {
-            console.log("Erro ao cadastrar empresa:", erro);
-            alert("Erro ao conectar com o servidor!");
+                <div class="cadastro-rodape-botoes entre-extremos">
+                    <button type="button" id="btn-voltar-etapa1" class="btn-secundario-cadastro">Voltar</button>
+                    <button type="submit" class="btn-primario-cadastro">Finalizar cadastro</button>
+                </div>
+            `;
+
+            form2.querySelector("#btn-voltar-etapa1").addEventListener("click", () => {
+                estadoEmpresa.complementares = Object.fromEntries(new FormData(form2).entries());
+                etapaAtual = 1;
+                renderizarEtapa();
+            });
+
+            form2.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                estadoEmpresa.complementares = Object.fromEntries(new FormData(form2).entries());
+
+                try {
+                    let token = localStorage.getItem("token");
+
+                    if (!token) {
+                        const resAuth = await fetch("/autenticacao/cadastro/empresa", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                ...estadoEmpresa.dadosIniciais,
+                                ...estadoEmpresa.complementares
+                            })
+                        });
+
+                        const dadosAuth = await resAuth.json();
+
+                        if (!resAuth.ok) {
+                            alert(dadosAuth.erro || "Erro ao criar conta da empresa!");
+                            return;
+                        }
+
+                        token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
+                        if (token) {
+                            localStorage.setItem("token", token);
+                        }
+                    }
+
+                    if (token) {
+                        const payloadEmpresa = {
+                            razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
+                            tipo_empresa: estadoEmpresa.complementares.tipo,
+                            porte: estadoEmpresa.complementares.porte,
+                            unidade: {
+                                nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
+                                cnpj: estadoEmpresa.dadosIniciais.cnpj,
+                                endereco: {
+                                    logradouro: estadoEmpresa.complementares.endereco,
+                                    numero: estadoEmpresa.complementares.numero,
+                                    complemento: estadoEmpresa.complementares.complemento || null,
+                                    bairro: estadoEmpresa.complementares.bairro,
+                                    cidade: estadoEmpresa.complementares.cidade,
+                                    estado: estadoEmpresa.complementares.estado,
+                                    cep: estadoEmpresa.complementares.cep
+                                }
+                            }
+                        };
+
+                        const resPerfil = await fetch("/autenticacao/empresa/completar-perfil", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": `Bearer ${token}`
+                            },
+                            body: JSON.stringify(payloadEmpresa)
+                        });
+
+                        const dadosPerfil = await resPerfil.json();
+
+                        if (!resPerfil.ok) {
+                            alert(dadosPerfil.mensagem || "Erro ao salvar dados da empresa!");
+                            return;
+                        }
+                    }
+
+                    alert("Cadastro da empresa realizado com sucesso!");
+                    window.location.hash = "#login";
+                } catch (erro) {
+                    alert("Erro ao conectar com o servidor!");
+                }
+            });
+
+            card.appendChild(form2);
         }
-    });
+    }
 
-    card.append(
-        titulo,
-        descricao,
-        stepper,
-        secaoSubtitulo,
-        formEtapa1Container,
-        formEtapa2Container
-    );
+    renderizarEtapa();
 
-    painelDireito.append(topo, card);
-    layout.append(painelEsquerdo, painelDireito);
-    container.appendChild(layout);
+    painelDireito.append(navegacao, card);
+    container.append(painelEsquerdo, painelDireito);
 
     return container;
-}
+};
 
 export default renderCadastroEmpresaPage;

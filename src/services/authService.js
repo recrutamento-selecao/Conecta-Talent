@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { connAdmin } from "../config/database.js";
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -107,6 +108,13 @@ class AuthService {
             throw new Error(error.message);
         }
 
+        if (data?.user?.id) {
+            await connAdmin.from("usuario").upsert({
+                id_usuario: data.user.id,
+                perfil_usuario: "Empresa"
+            });
+        }
+
         return {
             token: data.session?.access_token || null,
             session: data.session,
@@ -130,6 +138,20 @@ class AuthService {
         return {
             user: data.user
         };
+    }
+
+    static async buscarPorIdUsuario(idUsuario) {
+        const { data, error } = await connAdmin
+            .from("usuario")
+            .select("*")
+            .eq("id_usuario", idUsuario)
+            .maybeSingle();
+
+        if (error) {
+            throw error;
+        }
+
+        return data;
     }
 }
 
