@@ -56,10 +56,14 @@ class AuthController {
       }
 
       const resultado = await AuthService.login(email, senha);
+      const dadosUsuario = await AuthService.buscarPorIdUsuario(
+        resultado.user?.id
+      );
 
       return res.status(200).json({
         mensagem: "Login feito com sucesso!",
-        usuario: resultado.user,
+        usuario: dadosUsuario ?? resultado.user,
+        auth: resultado.user,
         token: resultado.session?.access_token ?? null,
         session: resultado.session ?? null,
       });

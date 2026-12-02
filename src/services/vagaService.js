@@ -1,4 +1,4 @@
-
+import conn, { connAdmin } from "../config/database.js";
 import vagaModel from "../models/vagaModel.js";
 
 class VagaService {

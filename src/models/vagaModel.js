@@ -1,3 +1,4 @@
+import conn, { connAdmin } from "../config/database.js";
 
 class VagaModel {
     static async criar(dados) {
