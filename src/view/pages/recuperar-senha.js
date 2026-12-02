@@ -1,3 +1,8 @@
+export const IMAGENS_RECUPERAR_SENHA = {
+    etapaEmail: '',
+    etapaConfirmacao: ''
+};
+
 function escapar(texto = '') {
     return String(texto)
         .replace(/&/g, '&amp;')
@@ -20,102 +25,6 @@ export function mascararEmail(email = '') {
     const meio = '*'.repeat(Math.min(Math.max(usuario.length - 3, 4), 8));
     return `${inicio}${meio}${fim}@${dominio}`;
 }
-
-const SVG_LOGO_CONECTA = `
-    <span class="rec-logo">
-        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-            <circle cx="8" cy="9" r="3.4" fill="#ffffff"/>
-            <circle cx="17" cy="7" r="2.9" fill="#ffffff" fill-opacity="0.9"/>
-            <circle cx="8" cy="18" r="3.4" fill="#ffffff"/>
-            <circle cx="17" cy="19" r="3.4" fill="#ffffff"/>
-            <path d="M11 9.5L14.5 8M11 18L14.5 19" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-        <span>Conecta Talent</span>
-    </span>
-`;
-
-const SVG_CENA_NOTEBOOK = `
-    <div class="rec-cena-notebook" aria-hidden="true">
-        <div class="rec-nota-flutuante">Novas<br/>oportunidades<br/>sempre ao<br/>seu alcance</div>
-
-        <svg class="rec-svg-notebook" viewBox="0 0 360 230" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <linearGradient id="bgOfficeGrad" x1="0" y1="0" x2="360" y2="230" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#e8eef6" stop-opacity="0.92"/>
-                    <stop offset="55%" stop-color="#dbe5f2" stop-opacity="0.95"/>
-                    <stop offset="100%" stop-color="#c6d5ea" stop-opacity="0.98"/>
-                </linearGradient>
-                <linearGradient id="laptopLidGrad" x1="125" y1="22" x2="315" y2="155" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#cbd5e1"/>
-                    <stop offset="100%" stop-color="#94a3b8"/>
-                </linearGradient>
-                <linearGradient id="padlockBlueGrad" x1="115" y1="78" x2="182" y2="166" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#3b82f6"/>
-                    <stop offset="100%" stop-color="#1d4ed8"/>
-                </linearGradient>
-            </defs>
-
-            <!-- Fundo claro de mesa e escritório -->
-            <rect width="360" height="230" rx="8" fill="url(#bgOfficeGrad)"/>
-            <rect x="0" y="166" width="360" height="64" fill="#eef3f9"/>
-            <line x1="0" y1="166" x2="360" y2="166" stroke="#cbd5e1" stroke-width="1.5"/>
-
-            <!-- Planta decorativa suave ao fundo -->
-            <ellipse cx="322" cy="42" rx="18" ry="9" transform="rotate(-24 322 42)" fill="#94a3b8" fill-opacity="0.32"/>
-            <ellipse cx="342" cy="56" rx="20" ry="9" transform="rotate(18 342 56)" fill="#94a3b8" fill-opacity="0.28"/>
-            <path d="M326 85C326 62 332 45 338 30" stroke="#94a3b8" stroke-width="2" stroke-opacity="0.4"/>
-
-            <!-- Caderno e caneta na mesa à esquerda -->
-            <rect x="28" y="174" width="82" height="36" rx="3" fill="#ffffff" stroke="#cbd5e1"/>
-            <line x1="36" y1="184" x2="96" y2="184" stroke="#cbd5e1" stroke-width="1.5"/>
-            <line x1="36" y1="192" x2="88" y2="192" stroke="#cbd5e1" stroke-width="1.5"/>
-            <line x1="122" y1="196" x2="186" y2="184" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
-
-            <!-- Caneca à direita -->
-            <rect x="308" y="170" width="32" height="36" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-            <path d="M340 177H346C349 177 351 179 351 182V191C351 194 349 196 346 196H340" stroke="#cbd5e1" stroke-width="2.5"/>
-
-            <!-- Tampa e tela do notebook -->
-            <path d="M138 26C138 21.5817 141.582 18 146 18H302C306.418 18 310 21.5817 310 26V158H138V26Z" fill="url(#laptopLidGrad)"/>
-            <rect x="145" y="25" width="158" height="126" rx="3" fill="#f8fafc"/>
-
-            <!-- Mini interface na tela do notebook -->
-            <circle cx="255" cy="44" r="3.5" fill="#2563eb"/>
-            <circle cx="264" cy="42" r="3" fill="#3b82f6"/>
-            <circle cx="255" cy="53" r="3.5" fill="#1d4ed8"/>
-            <circle cx="264" cy="54" r="3.5" fill="#2563eb"/>
-            <rect x="160" y="68" width="96" height="14" rx="3" fill="#e2e8f0"/>
-            <circle cx="171" cy="75" r="2.2" fill="#2563eb"/>
-            <circle cx="179" cy="75" r="2.2" fill="#2563eb"/>
-            <circle cx="187" cy="75" r="2.2" fill="#2563eb"/>
-            <circle cx="195" cy="75" r="2.2" fill="#2563eb"/>
-            <circle cx="203" cy="75" r="2.2" fill="#2563eb"/>
-            <circle cx="211" cy="75" r="2.2" fill="#2563eb"/>
-            <rect x="160" y="90" width="76" height="14" rx="4" fill="#2563eb"/>
-
-            <!-- Base do notebook -->
-            <path d="M92 158H334L348 167H78L92 158Z" fill="#cbd5e1"/>
-            <rect x="195" y="159" width="54" height="3" rx="1.5" fill="#94a3b8"/>
-
-            <!-- Cadeado azul em destaque -->
-            <path d="M126 104V86C126 73.8497 135.85 64 148 64C160.15 64 170 73.8497 170 86V104" stroke="#60a5fa" stroke-width="8" stroke-linecap="round"/>
-            <rect x="112" y="102" width="72" height="62" rx="10" fill="url(#padlockBlueGrad)"/>
-            <circle cx="148" cy="127" r="6" fill="#eff6ff"/>
-            <path d="M145.5 131H150.5L152 143H144L145.5 131Z" fill="#eff6ff"/>
-        </svg>
-
-        <div class="rec-card-senha-rodape">
-            <div class="rec-card-senha-linha">
-                <span class="rec-card-cadeado-mini">🔒</span>
-                <div class="rec-card-campo-mini">
-                    <span class="rec-card-dots">•••••••</span>
-                    <span class="rec-card-refresh">↻</span>
-                </div>
-            </div>
-            <div class="rec-card-legenda">PESSOAS CONECTAM RESULTADOS</div>
-        </div>
-    </div>
-`;
 
 const SVG_ICONE_EMAIL_CHECK = `
     <div class="rec-icone-envelope" aria-hidden="true">
@@ -145,6 +54,9 @@ export function renderRecuperarSenha(callbacks = {}) {
     const container = document.createElement('section');
     container.className = 'pagina-recuperar-senha';
 
+    const srcEmail = callbacks.imagens?.etapaEmail || IMAGENS_RECUPERAR_SENHA.etapaEmail || '';
+    const srcConfirmacao = callbacks.imagens?.etapaConfirmacao || IMAGENS_RECUPERAR_SENHA.etapaConfirmacao || '';
+
     let etapa = 'form'; // 'form' | 'verifique' | 'reenviado'
     let emailDigitado = '';
     let emailMascarado = 'j********25@gmail.com';
@@ -157,66 +69,18 @@ export function renderRecuperarSenha(callbacks = {}) {
     function renderizar() {
         const ehEtapaForm = etapa === 'form';
         const ehVerifique = etapa === 'verifique';
+        const srcAtual = ehEtapaForm ? srcEmail : srcConfirmacao;
+        const altImagemAtual = ehEtapaForm
+            ? 'Seu acesso é importante — Conecta Talent'
+            : 'Encontre os talentos certos para sua empresa — Conecta Talent';
 
-        const painelEsquerdoHtml = ehEtapaForm
-            ? `
-            <aside class="rec-painel-esq">
-                <div class="rec-painel-esq-conteudo">
-                    ${SVG_LOGO_CONECTA}
-                    <h2 class="rec-esq-titulo">Seu acesso<br/>é importante</h2>
-                    <p class="rec-esq-sub">
-                        Recupere sua senha e continue sua jornada no Conecta Talent. Estamos aqui para manter você sempre conectado às oportunidades que movem o seu futuro.
-                    </p>
-                    <ul class="rec-beneficios">
-                        <li>
-                            <span class="rec-ben-icone">🔒</span>
-                            <span>Mais segurança<br/>para a sua conta</span>
-                        </li>
-                        <li>
-                            <span class="rec-ben-icone">📊</span>
-                            <span>Acesso rápido<br/>e descomplicado</span>
-                        </li>
-                        <li>
-                            <span class="rec-ben-icone">☆</span>
-                            <span>Continue explorando<br/>tudo o que o Conecta Talent<br/>tem para você</span>
-                        </li>
-                    </ul>
-                    <div class="rec-selo-caligrafico">Grandes<br/>conexões começam<br/>com você</div>
-                </div>
-                ${SVG_CENA_NOTEBOOK}
-            </aside>
-        `
-            : `
-            <aside class="rec-painel-esq">
-                <div class="rec-painel-esq-conteudo">
-                    ${SVG_LOGO_CONECTA}
-                    <h2 class="rec-esq-titulo">Encontre<br/>os talentos certos<br/>para sua empresa</h2>
-                    <p class="rec-esq-sub">
-                        Crie sua conta, publique suas vagas e conecte-se a profissionais qualificados de forma simples e eficiente.
-                    </p>
-                    <ul class="rec-beneficios">
-                        <li>
-                            <span class="rec-ben-icone">👥</span>
-                            <span>Publique vagas<br/>de forma rápida</span>
-                        </li>
-                        <li>
-                            <span class="rec-ben-icone">📊</span>
-                            <span>Acompanhe<br/>candidaturas em<br/>tempo real</span>
-                        </li>
-                        <li>
-                            <span class="rec-ben-icone">☆</span>
-                            <span>Construa um banco<br/>de talentos qualificados</span>
-                        </li>
-                    </ul>
-                    <div class="rec-selo-caligrafico">Grandes<br/>equipes constroem<br/>grandes resultados</div>
-                </div>
-                <div class="rec-foto-overlay" aria-hidden="true">
-                    <div class="rec-foto-badge">PESSOAS<br/>IMPULSIONAM<br/>RESULTADOS</div>
-                    <div class="rec-retrato-ilustrativo">
-                        <div class="rec-retrato-cabeca"></div>
-                        <div class="rec-retrato-blazer"></div>
-                    </div>
-                </div>
+        const painelEsquerdoHtml = `
+            <aside class="rec-painel-esq" id="rec-painel-esq">
+                ${
+                    srcAtual
+                        ? `<img src="${escapar(srcAtual)}" alt="${escapar(altImagemAtual)}" class="rec-banner-img" id="rec-banner-img" />`
+                        : ''
+                }
             </aside>
         `;
 
@@ -319,7 +183,7 @@ export function renderRecuperarSenha(callbacks = {}) {
                     width: 100%;
                     max-width: 1120px;
                     min-height: 620px;
-                    background: #ffffff;
+                    background: #f8fafc;
                     display: grid;
                     grid-template-columns: 42% 58%;
                     box-shadow: 0 24px 60px rgba(8, 28, 78, 0.32);
@@ -327,215 +191,18 @@ export function renderRecuperarSenha(callbacks = {}) {
                 }
                 .rec-painel-esq {
                     position: relative;
-                    background: linear-gradient(155deg, #1d56d8 0%, #103ea8 58%, #0c2f82 100%);
-                    color: #ffffff;
-                    padding: 1.8rem 2rem;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: space-between;
+                    background: #103ea8;
+                    width: 100%;
+                    height: 100%;
+                    min-height: 620px;
                     overflow: hidden;
                 }
-                .rec-painel-esq::after {
-                    content: "";
-                    position: absolute;
-                    top: -60px;
-                    right: -95px;
-                    width: 290px;
-                    height: 520px;
-                    background: radial-gradient(circle at 30% 45%, rgba(56, 132, 255, 0.55), rgba(20, 74, 196, 0.15) 70%);
-                    border-radius: 50%;
-                    pointer-events: none;
-                }
-                .rec-painel-esq-conteudo {
-                    position: relative;
-                    z-index: 2;
-                }
-                .rec-logo {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 0.55rem;
-                    font-size: 1.12rem;
-                    font-weight: 700;
-                    color: #ffffff;
-                    letter-spacing: -0.01em;
-                    margin-bottom: 1.35rem;
-                }
-                .rec-esq-titulo {
-                    margin: 0 0 0.65rem;
-                    font-size: 1.9rem;
-                    line-height: 1.12;
-                    font-weight: 800;
-                    color: #ffffff;
-                }
-                .rec-esq-sub {
-                    margin: 0 0 1.2rem;
-                    font-size: 0.76rem;
-                    line-height: 1.48;
-                    color: rgba(255, 255, 255, 0.88);
-                    max-width: 280px;
-                }
-                .rec-beneficios {
-                    list-style: none;
-                    margin: 0 0 1rem;
-                    padding: 0;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.75rem;
-                }
-                .rec-beneficios li {
-                    display: flex;
-                    align-items: center;
-                    gap: 0.65rem;
-                    font-size: 0.73rem;
-                    line-height: 1.32;
-                    color: rgba(255, 255, 255, 0.92);
-                }
-                .rec-ben-icone {
-                    width: 28px;
-                    height: 28px;
-                    border-radius: 50%;
-                    background: rgba(255, 255, 255, 0.16);
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 0.82rem;
-                    flex-shrink: 0;
-                }
-                .rec-selo-caligrafico {
-                    font-family: "Segoe Script", "Comic Sans MS", cursive;
-                    font-size: 0.85rem;
-                    line-height: 1.22;
-                    color: rgba(255, 255, 255, 0.95);
-                    transform: rotate(-4deg);
-                    margin-top: 0.35rem;
-                }
-                .rec-cena-notebook {
-                    position: relative;
-                    z-index: 2;
-                    margin-top: 0.85rem;
-                    background: rgba(255, 255, 255, 0.96);
-                    border-radius: 10px;
-                    padding: 0.65rem 0.75rem 0.7rem;
-                    color: #0f172a;
-                    box-shadow: 0 12px 26px rgba(7, 22, 62, 0.28);
-                }
-                .rec-nota-flutuante {
-                    position: absolute;
-                    top: -64px;
-                    right: 6px;
-                    background: rgba(255, 255, 255, 0.96);
-                    color: #163a8a;
-                    font-family: "Segoe Script", "Comic Sans MS", cursive;
-                    font-size: 0.7rem;
-                    line-height: 1.18;
-                    padding: 0.42rem 0.6rem;
-                    border-radius: 8px;
-                    transform: rotate(6deg);
-                    box-shadow: 0 6px 14px rgba(10, 30, 80, 0.22);
-                    z-index: 3;
-                }
-                .rec-svg-notebook {
+                .rec-banner-img {
                     display: block;
                     width: 100%;
-                    height: auto;
-                    max-height: 155px;
-                    border-radius: 6px;
-                }
-                .rec-card-senha-rodape {
-                    margin-top: 0.55rem;
-                    padding-top: 0.45rem;
-                    border-top: 1px solid #e2e8f0;
-                }
-                .rec-card-senha-linha {
-                    display: flex;
-                    align-items: center;
-                    gap: 0.55rem;
-                }
-                .rec-card-cadeado-mini {
-                    width: 34px;
-                    height: 36px;
-                    border-radius: 6px;
-                    background: #2563eb;
-                    color: #ffffff;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 0.95rem;
-                    flex-shrink: 0;
-                }
-                .rec-card-campo-mini {
-                    flex: 1;
-                    background: #ffffff;
-                    border: 1px solid #cbd5e1;
-                    border-radius: 6px;
-                    padding: 0.35rem 0.55rem;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                }
-                .rec-card-dots {
-                    color: #1d4ed8;
-                    font-size: 0.8rem;
-                    letter-spacing: 0.14em;
-                    font-weight: 700;
-                }
-                .rec-card-refresh {
-                    width: 22px;
-                    height: 22px;
-                    border-radius: 50%;
-                    background: #2563eb;
-                    color: #ffffff;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 0.8rem;
-                    font-weight: 700;
-                }
-                .rec-card-legenda {
-                    margin-top: 0.35rem;
-                    font-size: 0.6rem;
-                    font-weight: 700;
-                    letter-spacing: 0.08em;
-                    color: #64748b;
-                }
-                .rec-foto-overlay {
-                    position: relative;
-                    z-index: 2;
-                    margin-top: 1rem;
-                    background: linear-gradient(135deg, rgba(226, 232, 240, 0.25), rgba(148, 163, 184, 0.2));
-                    border: 1px solid rgba(255, 255, 255, 0.22);
-                    border-radius: 10px;
-                    padding: 0.85rem 1rem;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 0.75rem;
-                }
-                .rec-foto-badge {
-                    font-size: 0.64rem;
-                    font-weight: 700;
-                    letter-spacing: 0.06em;
-                    line-height: 1.3;
-                    color: rgba(255, 255, 255, 0.85);
-                }
-                .rec-retrato-ilustrativo {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                }
-                .rec-retrato-cabeca {
-                    width: 26px;
-                    height: 26px;
-                    border-radius: 50%;
-                    background: #fde68a;
-                    border: 2px solid #ffffff;
-                }
-                .rec-retrato-blazer {
-                    width: 44px;
-                    height: 22px;
-                    background: #1e293b;
-                    border-radius: 10px 10px 4px 4px;
-                    margin-top: 2px;
+                    height: 100%;
+                    object-fit: cover;
+                    object-position: center;
                 }
                 .rec-painel-dir {
                     background: #f8fafc;
@@ -699,6 +366,9 @@ export function renderRecuperarSenha(callbacks = {}) {
                 @media (max-width: 900px) {
                     .rec-card-principal {
                         grid-template-columns: 1fr;
+                    }
+                    .rec-painel-esq {
+                        min-height: 360px;
                     }
                     .rec-painel-dir {
                         padding: 2rem 1.5rem;

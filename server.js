@@ -10,6 +10,14 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+
+app.use('/assets', express.static(path.join(__dirname, 'src/assets')));
+
+// 3. Subindo o servidor na porta 3000
+app.listen(PORT, () => {
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
+});
+
 app.use(express.json());
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
