@@ -178,28 +178,6 @@ html:has(.page-planos) {
     flex-shrink: 0;
 }
 
-/* --- BOTÃO DE ASSINATURA --- */
-.botao-assinar {
-    width: 100%;
-    padding: 0.85rem;
-    background-color: var(--primary-color);
-    color: var(--bg-white);
-    border: none;
-    border-radius: var(--radius-md);
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.botao-assinar:hover {
-    background-color: var(--primary-hover);
-}
-
-.botao-assinar:active {
-    transform: scale(0.98);
-}
-
 @media (max-width: 768px) {
     .page-planos main.planos {
         padding: 2rem 1.5rem 3rem;

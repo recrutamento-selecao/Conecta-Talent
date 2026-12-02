@@ -1,4 +1,5 @@
 import { renderHome } from '../pages/home.js';
+import { renderLogin } from '../pages/login.js';
 import { renderPlanos } from '../pages/planos.js';
 import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
@@ -36,8 +37,6 @@ import { renderCandidaturasRecebidasEmpresa } from '../pages/candidaturas-recebi
 import { renderCandidaturasRecebidasRecrutador } from '../pages/candidaturas-recebidas-recrutador.js';
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
-
-
 
 function garantirCssModal() {
     if (!document.getElementById('estilo-modal-global')) {
@@ -199,6 +198,7 @@ export function iniciarRouter() {
                 break;
             case '#login':
                 trocarEstiloPagina('login');
+                app.appendChild(renderLogin());
                 break;
             case '#candidato-vagas':
                 trocarEstiloPagina('candidato-vagas');

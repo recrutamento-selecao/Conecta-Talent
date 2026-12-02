@@ -41,8 +41,7 @@ export function renderPlanos() {
                 "Até 3 vagas ativas",
                 "Banco de talentos com até 100 candidatos",
                 "Suporte via-email"
-            ],
-            botao: "Começar grátis"
+            ]
         },
         {
             nome: "Profissional",
@@ -54,8 +53,7 @@ export function renderPlanos() {
                 "Até 15 vagas ativas",
                 "Banco de talentos com até 500 candidatos.",
                 "Suporte prioritário"
-            ],
-            botao: "Assinar plano"
+            ]
         },
         {
             nome: "Empresarial/Educacional",
@@ -67,8 +65,7 @@ export function renderPlanos() {
                 "Vagas ilimitadas",
                 "Banco de talentos ilimitado",
                 "Suporte dedicado"
-            ],
-            botao: "Assinar plano"
+            ]
         }
     ];
 
