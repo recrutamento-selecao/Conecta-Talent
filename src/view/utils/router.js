@@ -18,6 +18,7 @@ import { renderAlterarPlanos } from '../pages/alterar-planos.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
 import { renderConfiguracaoConta } from '../pages/configuracao-conta.js';
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
+import { renderCriarVaga } from '../pages/criar-vagas.js';
 
 function trocarEstiloPagina(nomePagina) {
     const estiloAnterior = document.getElementById('estilo-Dinamico-pagina');
@@ -26,7 +27,8 @@ function trocarEstiloPagina(nomePagina) {
     }
 
     const estilosMap = {
-        "relatorio-vagas": './view/css/relatorio-vagas.caa',
+        "criar-vagas": './view/css/criar-vagas.css',
+        "relatorio-vagas": './view/css/relatorio-vagas.css',
         "configuracao-conta": './view/css/configuracao-conta.css',
         "relatorio-recrutadores": './view/css/relatorio-recrutadores.css',
         "alterar-planos": './view/css/alterar-planos.css',
@@ -72,10 +74,14 @@ export function iniciarRouter() {
         app.innerHTML = '';
 
         switch (hash) {
+            case '#criar-vagas':
+                trocarEstiloPagina('criar-vagas');
+                app.appendChild(renderCriarVaga());
+                break;
             case '#relatorio-vagas':
                 trocarEstiloPagina('relatorio-vagas');
                 app.appendChild(renderRelatorioVagas());
-                break
+                break;
             case '#configuracao-conta':
                 trocarEstiloPagina('configuracao-conta');
                 app.appendChild(renderConfiguracaoConta());

@@ -1,78 +1,74 @@
-import conn from "../config/database.js";
+import AuthService from "../services/authService.js";
 
-class Authcontroller {
-    async cadastrar(req, res) {
-        try {
-            const { nome, email, senha } = req.body;
+class AuthController {
+  static async cadastrar(req, res) {
+    try {
+      const { nome, email, senha, tipo_usuario } = req.body;
 
-            if (!nome || !email || !senha) {
-                return res.status(400).json({
-                    erro: "Preencha todos os campos obrigatórios"
-                });
-            }
+      if (!nome || !email || !senha || !tipo_usuario) {
+        return res.status(400).json({
+          erro: "Preencha todos os campos obrigatórios",
+        });
+      }
 
-            const { data, error } = await conn.auth.signUp({
-                email: email,
-                password: senha,
-                options: {
-                    data: {
-                        nome: nome
-                    }
-                }
-            });
+      const tiposPermitidos = [
+        "Recrutador",
+        "Administrador",
+        "Candidato",
+        "Empresa",
+      ];
 
-            if (error) {
-                return res.status(400).json({
-                    erro: error.message
-                });
-            }
+      if (!tiposPermitidos.includes(tipo_usuario)) {
+        return res.status(400).json({
+          erro: "Tipo de usuário inválido",
+        });
+      }
 
-            return res.status(201).json({
-                mensagem: "Cadastro feito com sucesso!",
-                usuario: data.user,
-                requerConfirmacao: !data.session
-            });
+      const resultado = await AuthService.cadastrar(
+        nome,
+        email,
+        senha,
+        tipo_usuario
+      );
 
-        } catch (erro) {
-            return res.status(500).json({
-                erro: `Falha ao cadastrar: ${erro.message}`
-            });
-        }
+      return res.status(201).json({
+        mensagem: "Cadastro feito com sucesso!",
+        usuario: resultado.dadosUsuario,
+        auth: resultado.auth.user,
+        session: resultado.auth.session,
+        requerConfirmacao: !resultado.auth.session,
+      });
+    } catch (erro) {
+      return res.status(400).json({
+        erro: `Falha ao cadastrar: ${erro.message}`,
+      });
     }
+  }
 
-    async login(req, res) {
-        try {
-            const { email, senha } = req.body;
+  static async login(req, res) {
+    try {
+      const { email, senha } = req.body;
 
-            if (!email || !senha) {
-                return res.status(400).json({
-                    erro: "Preencha o e-mail e a senha"
-                });
-            }
+      if (!email || !senha) {
+        return res.status(400).json({
+          erro: "Preencha todos os campos obrigatórios",
+        });
+      }
 
-            const { data, error } = await conn.auth.signInWithPassword({
-                email: email,
-                password: senha
-            });
+      const resultado = await AuthService.login(email, senha);
 
-            if (error) {
-                return res.status(401).json({
-                    erro: "E-mail ou senha incorretos"
-                });
-            }
-
-            return res.status(200).json({
-                mensagem: "Login realizado com sucesso!",
-                usuario: data.user,
-                sessao: data.session
-            });
-
-        } catch (erro) {
-            return res.status(500).json({
-                erro: `Falha ao realizar login: ${erro.message}`
-            });
-        }
+      return res.status(200).json({
+        mensagem: "Login feito com sucesso!",
+        usuario: resultado.user,
+        token: resultado.session?.access_token ?? null,
+        session: resultado.session ?? null,
+      });
+    } catch (erro) {
+      return res.status(400).json({
+        erro: `Falha ao logar: ${erro.message}`,
+      });
     }
+  }
 }
 
-export default new Authcontroller();
+export default AuthController;
