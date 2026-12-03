@@ -22,12 +22,12 @@ import { criarSidebar } from '../components/sidebar.js';
 import { renderGerenciarPlanos, PLANOS_ADM_INICIAIS } from '../pages/gerenciar-planos.js';
 import { renderFormPlanoAdm } from '../pages/form-plano-adm.js';
 import { renderGerenciarAssinaturas, renderVisualizarAssinatura } from '../pages/gerenciar-assinaturas.js';
-import { renderPagamentosAdm, renderVisualizarPagamento } from '../pages/pagamentos-adm.js'; 
+import { renderPagamentosAdm, renderVisualizarPagamento } from '../pages/pagamentos-adm.js';
 import { renderRelatorioUsuariosAdm } from '../pages/relatorio-usuarios-adm.js';
 import { renderRelatorioAssinaturasAdm } from '../pages/relatorio-assinaturas-adm.js';
 import { renderRelatorioFinanceiroAdm } from '../pages/relatorio-financeiro-adm.js';
 import { renderRecuperarSenha } from '../pages/recuperar-senha.js';
-
+import { renderRedefinirSenha } from '../pages/redefinir-senha.js';
 
 function garantirCssModal() {
     if (!document.getElementById('estilo-modal-global')) {
@@ -91,7 +91,7 @@ export function iniciarRouter() {
 
     document.addEventListener('click', (e) => {
         const btnCandidatar = e.target.closest('.btn-candidatar');
-    
+
         if (btnCandidatar && window.location.hash === '#vagas-inicio') {
             e.preventDefault();
             e.stopPropagation();
@@ -102,158 +102,173 @@ export function iniciarRouter() {
     function navegar() {
         const hash = window.location.hash;
         app.innerHTML = '';
-        
+
         // Rotas dinâmicas do painel administrativo
-if (hash.startsWith('#/planos/editar/')) {
-    const planoId = decodeURIComponent(hash.replace('#/planos/editar/', ''));
-    const planoAlvo = PLANOS_ADM_INICIAIS.find((p) => p.id === planoId) || PLANOS_ADM_INICIAIS[1];
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderFormPlanoAdm('editar', planoAlvo));
-    layout.append(main);
-    app.append(layout);
-    return;
-}
+        if (hash.startsWith('#/planos/editar/')) {
+            const planoId = decodeURIComponent(hash.replace('#/planos/editar/', ''));
+            const planoAlvo = PLANOS_ADM_INICIAIS.find((p) => p.id === planoId) || PLANOS_ADM_INICIAIS[1];
+            trocarEstiloPagina('dashboard');
+            const layout = document.createElement('div');
+            layout.className = 'pagina-layout-dashboard';
+            layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+            const main = document.createElement('main');
+            main.className = 'conteudo-principal';
+            main.append(renderFormPlanoAdm('editar', planoAlvo));
+            layout.append(main);
+            app.append(layout);
+            return;
+        }
 
-if (hash.startsWith('#/assinaturas/') && hash !== '#/assinaturas') {
-    const assinaturaId = decodeURIComponent(hash.replace('#/assinaturas/', ''));
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderVisualizarAssinatura(assinaturaId));
-    layout.append(main);
-    app.append(layout);
-    return;
-}
+        if (hash.startsWith('#/assinaturas/') && hash !== '#/assinaturas') {
+            const assinaturaId = decodeURIComponent(hash.replace('#/assinaturas/', ''));
+            trocarEstiloPagina('dashboard');
+            const layout = document.createElement('div');
+            layout.className = 'pagina-layout-dashboard';
+            layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+            const main = document.createElement('main');
+            main.className = 'conteudo-principal';
+            main.append(renderVisualizarAssinatura(assinaturaId));
+            layout.append(main);
+            app.append(layout);
+            return;
+        }
 
-if (hash.startsWith('#/pagamentos/') && hash !== '#/pagamentos') {
-    const pagamentoId = decodeURIComponent(hash.replace('#/pagamentos/', ''));
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderVisualizarPagamento(pagamentoId));
-    layout.append(main);
-    app.append(layout);
-    return;
-}     
+        if (hash.startsWith('#/pagamentos/') && hash !== '#/pagamentos') {
+            const pagamentoId = decodeURIComponent(hash.replace('#/pagamentos/', ''));
+            trocarEstiloPagina('dashboard');
+            const layout = document.createElement('div');
+            layout.className = 'pagina-layout-dashboard';
+            layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+            const main = document.createElement('main');
+            main.className = 'conteudo-principal';
+            main.append(renderVisualizarPagamento(pagamentoId));
+            layout.append(main);
+            app.append(layout);
+            return;
+        }
+
         switch (hash) {
-
             case '#/relatorios/usuarios':
-case '#relatorios/usuarios': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderRelatorioUsuariosAdm());
-    layout.append(main);
-    app.append(layout);
-    break;
-}
+            case '#relatorios/usuarios': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderRelatorioUsuariosAdm());
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
-case '#/relatorios/assinaturas':
-case '#relatorios/assinaturas': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderRelatorioAssinaturasAdm());
-    layout.append(main);
-    app.append(layout);
-    break;
-}
+            case '#/relatorios/assinaturas':
+            case '#relatorios/assinaturas': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderRelatorioAssinaturasAdm());
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
-case '#/relatorios/financeiro':
-case '#relatorios/financeiro': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderRelatorioFinanceiroAdm());
-    layout.append(main);
-    app.append(layout);
-    break;
-}
+            case '#/relatorios/financeiro':
+            case '#relatorios/financeiro': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderRelatorioFinanceiroAdm());
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
             case '#/planos':
-case '#planos': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderGerenciarPlanos());
-    layout.append(main);
-    app.append(layout);
-    break;
-}
+            case '#planos': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderGerenciarPlanos());
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
-case '#/planos/novo':
-case '#planos/novo': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderFormPlanoAdm('novo'));
-    layout.append(main);
-    app.append(layout);
-    break;
-}
+            case '#/planos/novo':
+            case '#planos/novo': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderFormPlanoAdm('novo'));
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
-case '#/assinaturas':
-case '#assinaturas': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderGerenciarAssinaturas());
-    layout.append(main);
-    app.append(layout);
-    break;
-}
+            case '#/assinaturas':
+            case '#assinaturas': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderGerenciarAssinaturas());
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
-case '#/pagamentos':
-case '#pagamentos': {
-    trocarEstiloPagina('dashboard');
-    const layout = document.createElement('div');
-    layout.className = 'pagina-layout-dashboard';
-    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
-    const main = document.createElement('main');
-    main.className = 'conteudo-principal';
-    main.append(renderPagamentosAdm());
-    layout.append(main);
-    app.append(layout);
-    break;
-}
-case '#/esqueci-senha':
-case '#esqueci-senha':
-case '#/recuperar-senha':
-case '#recuperar-senha': {
-    trocarEstiloPagina('login');
-    app.append(renderRecuperarSenha());
-    break;
-}
+            case '#/pagamentos':
+            case '#pagamentos': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderPagamentosAdm());
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
 
+            case '#/esqueci-senha':
+            case '#esqueci-senha':
+            case '#/recuperar-senha':
+            case '#recuperar-senha': {
+                trocarEstiloPagina('login');
+                app.append(renderRecuperarSenha());
+                break;
+            }
+
+            case '#/redefinir-senha':
+            case '#redefinir-senha': {
+                trocarEstiloPagina('login');
+                renderRedefinirSenha(app, {
+                    onConfirmarNovaSenha: async (novaSenha) => {
+                        // Conecte aqui sua chamada de API / Supabase para salvar novaSenha
+                        console.log('Nova senha validada para envio:', Boolean(novaSenha));
+                    },
+                    onIrParaLogin: () => {
+                        window.location.hash = '#login';
+                    }
+                });
+                break;
+            }
 
             case '#sobre-nos':
             case '#sobre':
@@ -297,20 +312,20 @@ case '#recuperar-senha': {
                 trocarEstiloPagina('dashboard-recrutador');
                 app.appendChild(renderDashboardRecrutador());
                 break;
-           case '#dashboard-administrador': {
-          trocarEstiloPagina('dashboard');
-            const layout = document.createElement('div');
-           layout.className = 'pagina-layout-dashboard';
-           layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+            case '#dashboard-administrador': {
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
 
-           const main = document.createElement('main');
-           main.className = 'conteudo-principal';
-           main.append(renderDashboardAdministrador());
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderDashboardAdministrador());
 
-           layout.append(main);
-           app.append(layout);
-           break;
-}
+                layout.append(main);
+                app.append(layout);
+                break;
+            }
             case '#verificacao':
             case '#2fa':
                 trocarEstiloPagina('verificacao');
@@ -342,25 +357,24 @@ case '#recuperar-senha': {
                 trocarEstiloPagina('vagas-inicio');
                 app.appendChild(renderVagasInicio());
                 break;
-               case '#/usuarios':
+            case '#/usuarios':
             case '#usuarios': {
-               trocarEstiloPagina('dashboard');
-               const layout = document.createElement('div');
-               layout.className = 'pagina-layout-dashboard';
-               layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+                trocarEstiloPagina('dashboard');
+                const layout = document.createElement('div');
+                layout.className = 'pagina-layout-dashboard';
+                layout.append(criarSidebar('administrador', 'Pedro Vitara'));
 
-               const main = document.createElement('main');
-               main.className = 'conteudo-principal';
-               main.append(renderGerenciarUsuarios());
+                const main = document.createElement('main');
+                main.className = 'conteudo-principal';
+                main.append(renderGerenciarUsuarios());
 
-              layout.append(main);
-              app.append(layout);
-    break;
+                layout.append(main);
+                app.append(layout);
+                break;
             }
             case '#home':
             case '':
             default:
-            case '#home':
                 trocarEstiloPagina('home');
                 app.appendChild(renderHome());
                 break;

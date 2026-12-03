@@ -8,22 +8,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
-
-app.use('/assets', express.static(path.join(__dirname, 'src/assets')));
-
-// 3. Subindo o servidor na porta 3000
-app.listen(PORT, () => {
-    console.log(`Servidor rodando em http://localhost:${PORT}`);
-});
+const PORT = 3000;
 
 app.use(express.json());
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
 app.use(express.static(path.join(__dirname, 'src', 'view')));
-app.use('/view', express.static(path.join(__dirname, 'src', 'view'))); // Garante que /view/... funciona sem erros
-app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
+app.use('/view', express.static(path.join(__dirname, 'src', 'view')));
+app.use('/assets', express.static(path.join(__dirname, 'src', 'assets')));
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 // Inicializa o cliente do Supabase no backend
@@ -93,7 +85,6 @@ app.post('/api/auth/verify-otp', async (req, res) => {
             session: data.session,
             user: data.user
         });
-
     } catch (err) {
         console.error('Erro interno no servidor ao verificar OTP:', err);
         return res.status(500).json({ error: 'Erro interno no servidor.' });
@@ -101,5 +92,5 @@ app.post('/api/auth/verify-otp', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta http://localhost:${PORT}`);
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
 });

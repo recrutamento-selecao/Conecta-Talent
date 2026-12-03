@@ -1,6 +1,38 @@
+const ARQUIVOS_BANNER = {
+    etapaEmail: ['banner-esqueci-senha.png'],
+    etapaConfirmacao: ['banner-confirmacao-senha.png']
+};
+
+function gerarCandidatosDeImagem(nomesArquivos) {
+    const listaNomes = Array.isArray(nomesArquivos) ? nomesArquivos : [nomesArquivos];
+    const candidatos = [];
+
+    for (const nome of listaNomes) {
+        candidatos.push(
+            `/assets/${nome}`,
+            `./assets/${nome}`,
+            `../assets/${nome}`,
+            `../../assets/${nome}`,
+            `/src/assets/${nome}`,
+            `./src/assets/${nome}`,
+            `../src/assets/${nome}`,
+            `../../src/assets/${nome}`
+        );
+
+        try {
+            candidatos.push(new URL(`../../assets/${nome}`, import.meta.url).href);
+            candidatos.push(new URL(`../assets/${nome}`, import.meta.url).href);
+        } catch {
+            // Ignora se import.meta.url não suportar URL relativa
+        }
+    }
+
+    return [...new Set(candidatos)];
+}
+
 export const IMAGENS_RECUPERAR_SENHA = {
-    etapaEmail: '',
-    etapaConfirmacao: ''
+    etapaEmail: gerarCandidatosDeImagem(ARQUIVOS_BANNER.etapaEmail)[0],
+    etapaConfirmacao: gerarCandidatosDeImagem(ARQUIVOS_BANNER.etapaConfirmacao)[0]
 };
 
 function escapar(texto = '') {
@@ -50,12 +82,39 @@ const SVG_ICONE_RELOGIO = `
     </span>
 `;
 
+function aplicarImagemComTentativas(imgElement, candidatos, onEsgotou) {
+    if (!imgElement || !Array.isArray(candidatos) || candidatos.length === 0) {
+        if (typeof onEsgotou === 'function') onEsgotou();
+        return;
+    }
+
+    let indice = 0;
+
+    function tentarProximo() {
+        if (indice >= candidatos.length) {
+            if (typeof onEsgotou === 'function') onEsgotou();
+            return;
+        }
+        const proximoSrc = candidatos[indice];
+        indice += 1;
+        imgElement.src = proximoSrc;
+    }
+
+    imgElement.addEventListener('error', tentarProximo);
+    tentarProximo();
+}
+
 export function renderRecuperarSenha(callbacks = {}) {
     const container = document.createElement('section');
     container.className = 'pagina-recuperar-senha';
 
-    const srcEmail = callbacks.imagens?.etapaEmail || IMAGENS_RECUPERAR_SENHA.etapaEmail || '';
-    const srcConfirmacao = callbacks.imagens?.etapaConfirmacao || IMAGENS_RECUPERAR_SENHA.etapaConfirmacao || '';
+    const candidatosEmail = callbacks.imagens?.etapaEmail
+        ? [callbacks.imagens.etapaEmail, ...gerarCandidatosDeImagem(ARQUIVOS_BANNER.etapaEmail)]
+        : gerarCandidatosDeImagem(ARQUIVOS_BANNER.etapaEmail);
+
+    const candidatosConfirmacao = callbacks.imagens?.etapaConfirmacao
+        ? [callbacks.imagens.etapaConfirmacao, ...gerarCandidatosDeImagem(ARQUIVOS_BANNER.etapaConfirmacao)]
+        : gerarCandidatosDeImagem(ARQUIVOS_BANNER.etapaConfirmacao);
 
     let etapa = 'form'; // 'form' | 'verifique' | 'reenviado'
     let emailDigitado = '';
@@ -69,18 +128,17 @@ export function renderRecuperarSenha(callbacks = {}) {
     function renderizar() {
         const ehEtapaForm = etapa === 'form';
         const ehVerifique = etapa === 'verifique';
-        const srcAtual = ehEtapaForm ? srcEmail : srcConfirmacao;
         const altImagemAtual = ehEtapaForm
             ? 'Seu acesso é importante — Conecta Talent'
             : 'Encontre os talentos certos para sua empresa — Conecta Talent';
 
         const painelEsquerdoHtml = `
             <aside class="rec-painel-esq" id="rec-painel-esq">
-                ${
-                    srcAtual
-                        ? `<img src="${escapar(srcAtual)}" alt="${escapar(altImagemAtual)}" class="rec-banner-img" id="rec-banner-img" />`
-                        : ''
-                }
+                <img
+                    alt="${escapar(altImagemAtual)}"
+                    class="rec-banner-img"
+                    id="rec-banner-img"
+                />
             </aside>
         `;
 
@@ -179,31 +237,34 @@ export function renderRecuperarSenha(callbacks = {}) {
                     box-sizing: border-box;
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
                 }
-                .rec-card-principal {
-                    width: 100%;
-                    max-width: 1120px;
-                    min-height: 620px;
-                    background: #f8fafc;
-                    display: grid;
-                    grid-template-columns: 42% 58%;
-                    box-shadow: 0 24px 60px rgba(8, 28, 78, 0.32);
-                    overflow: hidden;
-                }
-                .rec-painel-esq {
-                    position: relative;
-                    background: #103ea8;
-                    width: 100%;
-                    height: 100%;
-                    min-height: 620px;
-                    overflow: hidden;
-                }
+               .rec-card-principal {
+                width: 100%;
+                max-width: 1120px;
+                background: #f8fafc;
+                display: grid;
+                grid-template-columns: 44% 56%;
+                align-items: stretch;
+                box-shadow: 0 24px 60px rgba(8, 28, 78, 0.32);
+                overflow: hidden;
+               }
+               
+               .rec-painel-esq {
+                position: relative;
+                background: #f8fafc;
+                width: 100%;
+                height: 100%;
+                align-self: stretch;
+               overflow: hidden;
+               }
+
                 .rec-banner-img {
-                    display: block;
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                    object-position: center;
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                object-position: center top;
                 }
+                
                 .rec-painel-dir {
                     background: #f8fafc;
                     display: flex;
@@ -381,6 +442,10 @@ export function renderRecuperarSenha(callbacks = {}) {
                 ${painelDireitoHtml}
             </div>
         `;
+
+        const bannerImg = container.querySelector('#rec-banner-img');
+        const candidatosAtuais = ehEtapaForm ? candidatosEmail : candidatosConfirmacao;
+        aplicarImagemComTentativas(bannerImg, candidatosAtuais);
 
         if (ehEtapaForm) {
             const form = container.querySelector('#rec-form');
