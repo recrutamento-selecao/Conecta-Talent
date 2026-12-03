@@ -234,7 +234,7 @@ export function renderLoginPage() {
     linkCadastro.querySelector('a').addEventListener('click', (event) => {
         event.preventDefault();
         localStorage.setItem('perfilSelecionado', perfilSelecionado);
-        window.location.hash = perfilSelecionado === 'empresa' ? '#cadastro-empresa' : '#tipo-cadastro';
+        window.location.hash = '#tipo-cadastro';
     });
 
     form.addEventListener('submit', async (event) => {

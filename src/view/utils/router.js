@@ -5,6 +5,7 @@ import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
+import renderCadastroEmpresa from '../pages/cadastro-empresa.js';
 import { renderVerificacao } from '../pages/autenticacao2FA.js';
 import { renderMFAConfig } from '../pages/mfaConfig.js';
 import { renderDashboardCandidato } from '../pages/dashboard-candidato.js';
@@ -63,6 +64,7 @@ function trocarEstiloPagina(nomePagina) {
         'verificacao': './view/css/autenticacao2FA.css',
         'mfa-config': './view/css/mfaConfig.css',
         'cadastro': './view/css/cadastro.css',
+        'cadastro-empresa': './view/css/cadastro-empresa.css',
         'login': './view/css/login.css',
         'candidato-vagas': './view/css/candidato-vagas.css',
         'vagas-favoritas-candidato': './view/css/vagas-favoritas-candidato.css',
@@ -195,6 +197,10 @@ export function iniciarRouter() {
             case '#tipo-cadastro':
                 trocarEstiloPagina('tipo-cadastro');
                 app.appendChild(renderTipoCadastro());
+                break;
+            case '#cadastro-empresa':
+                trocarEstiloPagina('cadastro-empresa');
+                app.appendChild(renderCadastroEmpresa());
                 break;
             case '#login':
                 trocarEstiloPagina('login');

@@ -1,0 +1,375 @@
+.cadastro-container {
+    width: 100%;
+    height: 100vh;
+    min-height: 100vh;
+    background-color: var(--bg-light, #f1f5f9);
+    overflow: hidden;
+}
+
+.cadastro-layout {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    height: 100%;
+    min-height: 100%;
+    width: 100%;
+}
+
+/* ==========================================
+   PAINEL ESQUERDO: Banner lateral
+   ========================================== */
+.painel-esquerdo {
+    flex: 0 0 32%;
+    max-width: 400px;
+    height: 100%;
+    background-color: var(--primary-color, #1d4ed8);
+    overflow: hidden;
+}
+
+.painel-esquerdo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+/* ==========================================
+   PAINEL DIREITO: Cabeçalho + Card
+   ========================================== */
+.painel-direito {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 20px;
+    overflow: hidden;
+}
+
+.topo-cadastro {
+    width: 100%;
+}
+
+.cadastro-card {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    background-color: var(--bg-white, #ffffff);
+    border-radius: 18px;
+    padding: 24px 36px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    overflow: hidden;
+}
+
+.titulo-cadastro {
+    width: 100%;
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary, #0f172a);
+    line-height: 1.2;
+    margin-bottom: 4px;
+}
+
+.descricao-cadastro {
+    width: 100%;
+    font-size: 0.875rem;
+    color: var(--text-secondary, #64748b);
+    margin-bottom: 14px;
+}
+
+.cadastro-card .stepper-container {
+    width: 100%;
+    max-width: 620px;
+    margin: 4px auto 16px;
+    padding: 0;
+}
+
+.secao-subtitulo {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.secao-icone {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.secao-subtitulo h3 {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-primary, #0f172a);
+    line-height: 1.2;
+}
+
+.secao-subtitulo p {
+    font-size: 0.8rem;
+    color: var(--text-secondary, #64748b);
+}
+
+/* ==========================================
+   FORMULÁRIO E CAMPOS
+   ========================================== */
+.cadastro-form,
+.cadastro-form.grade-dois-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 26px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.cadastro-form.etapa2-compacta {
+    gap: 9px 22px;
+}
+
+.grupo-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    width: 100%;
+}
+
+.grupo-campo.linha-inteira {
+    grid-column: 1 / -1;
+}
+
+.grupo-campo label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary, #1e293b);
+}
+
+.asterisco {
+    color: #dc2626;
+}
+
+.campo-caixa {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    width: 100%;
+    min-width: 0;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.etapa2-compacta .campo-caixa {
+    height: 34px;
+}
+
+.campo-caixa:focus-within {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.campo-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 12px;
+    padding-right: 4px;
+    height: 100%;
+    background-color: #ffffff;
+    flex-shrink: 0;
+    opacity: 0.72;
+}
+
+.campo-caixa .campo-input,
+.campo-caixa input.campo-input,
+.campo-caixa select.campo-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0 10px 0 8px;
+    border: none !important;
+    border-radius: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    font-size: 0.875rem;
+    color: var(--text-primary, #0f172a);
+}
+
+/* Mantém fundo branco limpo mesmo quando o navegador preenche automaticamente */
+.campo-caixa .campo-input:-webkit-autofill,
+.campo-caixa .campo-input:-webkit-autofill:hover,
+.campo-caixa .campo-input:-webkit-autofill:focus,
+.campo-caixa .campo-input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: var(--text-primary, #0f172a) !important;
+    border-radius: 0 !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+.btn-visibilidade {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    height: 100%;
+    background-color: #ffffff;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.68;
+    transition: opacity 0.15s ease;
+}
+
+.btn-visibilidade:hover {
+    opacity: 1;
+}
+
+/* ==========================================
+   TERMOS E BOTÕES DE AÇÃO
+   ========================================== */
+.termos-cadastro {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 0.8rem;
+    color: var(--text-secondary, #475569);
+    cursor: pointer;
+}
+
+.termos-cadastro input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    accent-color: #1d4ed8;
+}
+
+.link-termo {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link-termo:hover {
+    text-decoration: underline;
+}
+
+.acoes-cadastro {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+    width: 100%;
+    justify-self: end;
+}
+
+.acoes-cadastro.entre-extremos {
+    justify-content: space-between;
+}
+
+.botao-enviar,
+.botao-secundario {
+    width: auto;
+    min-width: 136px;
+    height: 38px;
+    padding: 0 24px;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.botao-enviar {
+    background-color: #1d4ed8;
+    color: #ffffff;
+    border: none;
+}
+
+.botao-enviar:hover {
+    background-color: #1e40af;
+}
+
+.botao-secundario {
+    background-color: #ffffff;
+    color: var(--text-primary, #1e293b);
+    border: 1px solid #cbd5e1;
+}
+
+.botao-secundario:hover {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+}
+
+/* ==========================================
+   RESPONSIVIDADE (TELAS MENORES / MOBILE)
+   ========================================== */
+@media (max-width: 900px) {
+    .cadastro-container {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .cadastro-layout {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .painel-esquerdo {
+        flex: none;
+        max-width: none;
+        width: 100%;
+        height: 160px;
+    }
+
+    .painel-direito {
+        height: auto;
+        padding: 12px;
+        overflow: visible;
+    }
+
+    .cadastro-card {
+        padding: 20px;
+        overflow: visible;
+    }
+
+    .cadastro-form,
+    .cadastro-form.grade-dois-campos,
+    .cadastro-form.etapa2-compacta {
+        grid-template-columns: 1fr;
+    }
+
+    .acoes-cadastro,
+    .acoes-cadastro.entre-extremos {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .botao-enviar,
+    .botao-secundario {
+        width: 100%;
+    }
+}
