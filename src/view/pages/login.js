@@ -1,6 +1,6 @@
 import createForm from "../components/form.js";
 
-function renderLoginPage() {
+export function renderLogin() {
     const container = document.createElement("div");
     container.id = "login-container";
 
@@ -253,5 +253,3 @@ function renderLoginPage() {
 
     return container;
 }
-
-export default renderLoginPage;

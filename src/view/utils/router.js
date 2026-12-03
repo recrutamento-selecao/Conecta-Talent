@@ -4,12 +4,12 @@ import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderCandidatoVagas } from '../pages/candidato-vagas.js';
-import { renderLogin } from '../pages/login.js';
+import { renderLogin }  from '../pages/login.js'
 import { renderVagasInicio } from '../pages/vagas-inicio.js';
 import { renderCadastroConcluido } from '../pages/cadastro-concluido.js';
 import { renderRecrutadorCadastrado } from '../pages/recrutador-cadastrado.js';
 import { renderPlanoAlterado } from '../pages/plano-alterado.js';
-import renderCadastroPage from '../pages/cadastro.js';
+import { renderCadastro } from '../pages/cadastro.js';
 import { renderCandidaturaEnviada } from '../pages/candidatura-enviada.js';
 import { renderMinhasCandidaturas } from '../pages/minhas-candidaturas.js';
 import { criarModalSair } from '../components/modal-sair.js';

@@ -1,169 +1,285 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Inter", Arial, sans-serif;
+    background-color: #f5f7fc;
+    margin: 0;
+    min-height: 100vh;
+}
+
 #login-container {
-    display: grid;
-    grid-template-columns: 58% 42%;
     width: 100%;
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    background-color: #f5f8ff;
-    background-image: linear-gradient(135deg, #0646b5, #0875ed);
-    background-size: 58% 100%;
-    background-position: left top;
-    background-repeat: no-repeat;
+}
+
+.login-layout {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.painel-esquerdo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 58%;
+    min-height: 100vh;
+    padding: 0;
+    overflow: hidden;
+    background-color: #0755c5;
+}
+
+.painel-esquerdo img {
+    display: block;
+    width: 100%;
+    height: 100vh;
+    object-fit: cover;
+    object-position: center;
+}
+
+.painel-direito {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 42%;
+    min-height: 100vh;
+    padding: 40px 8%;
+    background-color: #f5f7fc;
+}
+
+.btn-voltar {
+    position: absolute;
+    top: 28px;
+    left: 36px;
+    color: #6b7280;
+    font-size: 13px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-voltar:hover {
+    color: #111827;
 }
 
 .titulo-login {
-    grid-column: 2;
-    align-self: end;
-    justify-self: center;
-    width: 100%;
-    max-width: 420px;
+    margin: 0 0 28px;
     color: #111827;
-    font-size: 38px;
-    margin: 0 0 25px 0;
+    font-size: 32px;
     font-weight: 700;
-    text-align: left;
+    text-align: center;
 }
 
-#login-container > div {
-    grid-column: 2;
-    align-self: center;
-    justify-self: center;
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
     width: 100%;
-    max-width: 420px;
-    padding: 0;
+}
+
+.selecao-perfil {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 3px;
+    margin-bottom: 6px;
+    border: 1px solid #e1e6f0;
+    border-radius: 9px;
+    background-color: #ffffff;
+}
+
+.selecao-perfil .perfil {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 7px;
     background: transparent;
-    box-shadow: none;
-}
-
-.linkNav {
-    grid-column: 2;
-    align-self: start;
-    justify-self: center;
-    display: block;
-    width: 100%;
-    max-width: 420px;
-    text-align: left;
-    margin-top: 15px;
-    color: #2563eb;
+    color: #2448c5;
     font-size: 14px;
-    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-.linkNav:hover {
-    text-decoration: underline;
+.selecao-perfil .perfil.ativo {
+    background-color: #203fbd;
+    color: #ffffff;
 }
 
-.meu-formulario {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    width: 100%;
-}
-
-.grupo-campo {
+.login-form .grupo-campo {
     display: flex;
     flex-direction: column;
     text-align: left;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
 }
 
-.grupo-campo label {
+.login-form label {
     color: #737b89;
-    font-size: 16px;
-    font-weight: normal;
+    font-size: 14px;
 }
 
-.campo-texto {
+.login-form .campo-texto {
     box-sizing: border-box;
     width: 100%;
-    height: 52px;
-    padding: 0 14px;
-    border: 1px solid #dbe3ef;
-    border-radius: 0;
+    height: 45px;
+    padding: 0 12px;
+    border: 1px solid #d9dfe9;
+    border-radius: 6px;
     outline: none;
     font-size: 14px;
     color: #1f2937;
     background-color: #ffffff;
 }
 
-.campo-texto:focus {
-    border-color: #2563eb;
+.login-form .campo-texto:focus {
+    border-color: #2448c5;
 }
 
-.campo-texto::placeholder {
-    color: #9ca3af;
+.login-form .divSenha {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.login-form .divSenha input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 45px;
+}
+
+.login-form .btnVisibilidade {
+    position: absolute;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.login-form .btnVisibilidade svg {
+    width: 19px;
+    height: 19px;
+}
+
+.esqueceu-senha {
+    align-self: flex-end;
+    margin-top: -10px;
+    color: #2448c5;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.esqueceu-senha:hover {
+    text-decoration: underline;
 }
 
 .botao-enviar {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
     background-color: #203fbd;
     color: #ffffff;
-    border: none;
-    padding: 15px;
-    border-radius: 10px;
-    font-weight: bold;
-    font-size: 17px;
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
-    width: 100%;
+    transition: background-color 0.2s ease;
 }
 
 .botao-enviar:hover {
     background-color: #173399;
 }
 
-.selecao-perfil {
+.divisor-login {
     display: flex;
-    width: 100%;
-    padding: 3px;
-    margin-bottom: 10px;
-    border-radius: 9px;
-    background-color: #203fbd;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0 16px;
+    color: #9ca3af;
+    font-size: 12px;
 }
 
-.selecao-perfil .perfil {
+.divisor-login span {
     flex: 1;
-    padding: 12px;
-    border: none;
+    height: 1px;
+    background-color: #e5e7eb;
+}
+
+.divisor-login p {
+    margin: 0;
+}
+
+.botoes-sociais {
+    display: flex;
+    gap: 14px;
+    width: 100%;
+}
+
+.botao-social {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
-    background-color: transparent;
-    color: white;
-    font-size: 15px;
+    background-color: #ffffff;
+    color: #111827;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.selecao-perfil .perfil.ativo {
-    background-color: white;
+.botao-social:hover {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.botao-social svg {
+    flex-shrink: 0;
+}
+
+.link-cadastro-texto {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 13px;
+    color: #111827;
+}
+
+.link-cadastro-texto .linkNav {
     color: #203fbd;
-    font-weight: bold;
+    font-weight: 600;
+    text-decoration: none;
 }
 
-@media (max-width: 700px) {
-    #login-container {
-        display: flex;
-        flex-direction: column;
-        min-height: 100vh;
-        padding: 0;
-        padding-top: 250px; 
-        background-size: 100% 250px;
-        background-position: top;
+.link-cadastro-texto .linkNav:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+    .painel-esquerdo {
+        display: none;
     }
 
-    .titulo-login {
-        max-width: 100%;
-        margin: 35px 20px;
-        font-size: 29px;
-        text-align: center;
-    }
-
-    #login-container > div {
-        max-width: 100%;
-        padding: 0 25px;
-    }
-
-    .linkNav {
-        max-width: 100%;
-        margin: 25px 20px;
-        text-align: center;
+    .painel-direito {
+        width: 100%;
     }
 }
