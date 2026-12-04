@@ -1,14 +1,11 @@
-import { Router } from "express";
-import Authcontroller from "../controllers/authController.js";
+import { Router } from 'express';
+import { cadastrarCandidato, cadastrarEmpresa, login, oauth } from '../controllers/authController.js';
 
 const router = Router();
-
-router.post("/cadastrar", (req, res) =>
-    Authcontroller.cadastrar(req, res)
-);
-
-router.post("/login", (req, res) =>
-    Authcontroller.login(req, res)
-);
+router.post('/login', login);
+router.post('/oauth', oauth);
+router.post('/cadastro', cadastrarCandidato);
+router.post('/cadastro/candidato', cadastrarCandidato);
+router.post('/cadastro/empresa', cadastrarEmpresa);
 
 export default router;

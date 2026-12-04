@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { empresaAutenticada } from '../middlewares/empresaAutenticada.js';
+import { atualizarFilial, criarFilial, excluirFilial, listarFiliais } from '../controllers/filialController.js';
+const router = Router();
+router.use(empresaAutenticada);
+router.get('/', listarFiliais);
+router.post('/', criarFilial);
+router.put('/:id', atualizarFilial);
+router.delete('/:id', excluirFilial);
+export default router;

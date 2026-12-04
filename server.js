@@ -1,97 +1,59 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { createClient } from '@supabase/supabase-js';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { ambienteConfigurado, configuracaoPublica, supabase } from './src/config/supabase.js';
+import authRoutes from './src/routes/authRoutes.js';
+import candidatoRoutes from './src/routes/candidatoRoutes.js';
+import filialRoutes from './src/routes/filialRoutes.js';
+import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
+import vagaRoutes from './src/routes/vagaRoutes.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+export function criarApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.static(path.join(__dirname, 'src', 'view')));
+  app.use('/view', express.static(path.join(__dirname, 'src', 'view')));
+  app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 
-app.use(express.json());
+  app.get('/api/health', (req, res) => res.json({ status: 'ok', supabase: ambienteConfigurado() ? 'configurado' : 'não configurado' }));
+  app.get('/api/supabase-config', (req, res) => res.json(configuracaoPublica()));
+  app.use('/api/auth', authRoutes);
+  app.use('/autenticacao', authRoutes);
+  app.use('/api/candidatos', candidatoRoutes);
+  app.use('/api/filiais', filialRoutes);
+  app.use('/filiais', filialRoutes);
+  app.use('/api/recrutadores', recrutadorRoutes);
+  app.use('/recrutadores', recrutadorRoutes);
+  app.use('/api/vagas', vagaRoutes);
 
-// --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
-app.use(express.static(path.join(__dirname, 'src', 'view')));
-app.use('/view', express.static(path.join(__dirname, 'src', 'view'))); // Garante que /view/... funciona sem erros
-app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
-app.use('/src', express.static(path.join(__dirname, 'src')));
+  app.post('/api/auth/send-otp', async (req, res) => {
+    if (!req.body?.email) return res.status(400).json({ erro: 'O e-mail é obrigatório.' });
+    const { error } = await supabase.auth.signInWithOtp({ email: req.body.email, options: { shouldCreateUser: false } });
+    return error ? res.status(400).json({ erro: error.message }) : res.json({ mensagem: 'Código enviado com sucesso.' });
+  });
+  app.post('/api/auth/verify-otp', async (req, res) => {
+    const { email, token } = req.body || {};
+    if (!email || !token) return res.status(400).json({ erro: 'E-mail e código são obrigatórios.' });
+    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+    return error ? res.status(400).json({ erro: error.message }) : res.json(data);
+  });
 
-// Inicializa o cliente do Supabase no backend
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY);
+  app.use((req, res, next) => req.path.startsWith('/api/') ? res.status(404).json({ erro: 'Rota não encontrada.' }) : next());
+  app.get('*splat', (req, res) => res.sendFile(path.join(__dirname, 'src', 'view', 'index.html')));
+  app.use((error, req, res, next) => {
+    console.error(error);
+    if (res.headersSent) return next(error);
+    return res.status(500).json({ erro: 'Erro interno do servidor.' });
+  });
+  return app;
+}
 
-// --- ROTA RAIZ ---
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
-});
-
-// --- ROTA DE CONFIGURAÇÃO DO SUPABASE ---
-app.get('/api/supabase-config', (req, res) => {
-    res.json({
-        supabaseUrl: process.env.SUPABASE_URL,
-        supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY
-    });
-});
-
-// --- ROTA DE BACKEND PARA ENVIAR/DISPARAR O OTP POR E-MAIL ---
-app.post('/api/auth/send-otp', async (req, res) => {
-    const { email } = req.body;
-
-    if (!email) {
-        return res.status(400).json({ error: 'O e-mail é obrigatório.' });
-    }
-
-    try {
-        const { error } = await supabase.auth.signInWithOtp({
-            email: email,
-            options: {
-                shouldCreateUser: false
-            }
-        });
-
-        if (error) {
-            return res.status(400).json({ error: error.message });
-        }
-
-        return res.status(200).json({ message: 'Código de verificação enviado com sucesso para o e-mail!' });
-    } catch (err) {
-        console.error('Erro interno no servidor ao enviar o OTP:', err);
-        return res.status(500).json({ error: 'Erro interno no servidor.' });
-    }
-});
-
-// --- ROTA DE BACKEND PARA VERIFICAÇÃO DE OTP (2FA) ---
-app.post('/api/auth/verify-otp', async (req, res) => {
-    const { email, token } = req.body;
-
-    if (!email || !token) {
-        return res.status(400).json({ error: 'E-mail e código de verificação são obrigatórios.' });
-    }
-
-    try {
-        const { data, error } = await supabase.auth.verifyOtp({
-            email: email,
-            token: token,
-            type: 'email'
-        });
-
-        if (error) {
-            return res.status(400).json({ error: error.message });
-        }
-
-        return res.status(200).json({
-            message: 'Autenticação bem-sucedida!',
-            session: data.session,
-            user: data.user
-        });
-
-    } catch (err) {
-        console.error('Erro interno no servidor ao verificar OTP:', err);
-        return res.status(500).json({ error: 'Erro interno no servidor.' });
-    }
-});
-
-app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta ${PORT}`);
-});
+const executadoDiretamente = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (executadoDiretamente) {
+  const port = Number(process.env.PORT) || 3000;
+  criarApp().listen(port, () => console.log(`Conecta Talent em http://localhost:${port}`));
+}

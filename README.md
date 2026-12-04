@@ -90,3 +90,30 @@ Assim que a página estiver criada em `src/view/pages/`, você deve registrá-la
        app.appendChild(renderMinhaPagina());
        break;
    ```
+
+## Executar e testar o projeto integrado
+
+Requisitos: Node.js 20 ou superior e um projeto Supabase com o esquema de `scripts/db_pi.sql`.
+
+1. Copie `.env.example` para `.env` e preencha as chaves do Supabase.
+2. Instale as dependências com `npm ci`.
+3. Inicie com `npm start` (ou `npm run dev` durante o desenvolvimento).
+4. Abra `http://localhost:3000`. A SPA usa hashes, como `#login`, `#dashboard-candidato`, `#dashboard-empresa` e `#criar-vaga`.
+
+Para validar a integração sem alterar dados externos, execute:
+
+```bash
+npm run check
+```
+
+O comando verifica a sintaxe do servidor, inicialização, fallback da SPA, respostas HTTP, validadores, imports relativos do frontend e referências de CSS do roteador.
+
+### Organização MVC e APIs
+
+- `src/models`: acesso a dados;
+- `src/controllers`: entrada e respostas HTTP;
+- `src/services`: normalização e regras reutilizáveis;
+- `src/routes`: endpoints Express;
+- `src/view`: SPA, componentes, páginas, estilos e roteador por hash.
+
+As APIs consolidadas ficam sob `/api`: autenticação, candidatos, vagas, filiais e recrutadores. Os caminhos antigos `/autenticacao`, `/filiais` e `/recrutadores` continuam disponíveis para compatibilidade com as telas existentes.

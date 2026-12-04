@@ -3,9 +3,6 @@ import { criarFiltrosVagas } from '../components/filtros-vaga.js';
 import { criarListaVagas } from '../components/lista-vagas.js';
 import { criarHeader } from '../components/header.js';
 import { abrirModalCandidatar } from './modal-candidatar-se.js'; 
-// Importa o teu cliente Supabase configurado (ajusta o caminho se necessário)
-// import { supabase } from '../services/supabaseClient.js';
-
 const FILTROS_DO_BANCO = [
     {
         chave: "localizacao",

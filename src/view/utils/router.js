@@ -62,11 +62,11 @@ function trocarEstiloPagina(nomePagina) {
         'dashboard-administrador': './view/css/dashboard-administrador.css',
         'autenticacao2FA': './view/css/autenticacao2FA.css',
         'verificacao': './view/css/autenticacao2FA.css',
-        'mfa-config': './view/css/mfaConfig.css',
+        'mfa-config': './view/css/autenticacao2FA.css',
         'cadastro': './view/css/cadastro.css',
         'cadastro-empresa': './view/css/cadastro-empresa.css',
         'login': './view/css/login.css',
-        'candidato-vagas': './view/css/candidato-vagas.css',
+        'candidato-vagas': './view/css/lista-vagas.css',
         'vagas-favoritas-candidato': './view/css/vagas-favoritas-candidato.css',
         'minhas-candidaturas': './view/css/banco-talentos.css',
         'curriculo-candidato': './view/css/curriculo-candidato.css',
@@ -81,8 +81,8 @@ function trocarEstiloPagina(nomePagina) {
         'cadastrar-recrutador': './view/css/gerenciar-recrutador.css',
         'gerenciar-candidaturas': './view/css/gerenciar-candidaturas.css',
         'vagas-inicio': './view/css/vagas-inicio.css',
-        'criar-vaga': './view/css/criar-vaga.css',
-        'minha-assinatura': './view/css/minha-assinatura.css',
+        'criar-vaga': './view/css/criar-vagas.css',
+        'minha-assinatura': './view/css/minhas-assinaturas.css',
         'meus-planos-empresa': './view/css/meus-planos-empresa.css',
         'alterar-planos': './view/css/alterar-planos.css',
         'banco-talentos': './view/css/banco-talentos.css',
@@ -93,7 +93,7 @@ function trocarEstiloPagina(nomePagina) {
         'recursos': './view/css/recursos.css',
         'planos': './view/css/planos.css',
         'suporte': './view/css/suporte.css',
-        'tipo-cadastro': './view/css/tipo-cadastro.css',
+        'tipo-cadastro': './view/css/cadastro.css',
         'home': './view/css/home.css'
     };
 
@@ -352,5 +352,5 @@ export function iniciarRouter() {
     }
 
     window.addEventListener('hashchange', navegar);
-    window.addEventListener('load', navegar);
+    navegar();
 }
