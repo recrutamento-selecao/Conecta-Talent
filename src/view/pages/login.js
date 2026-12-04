@@ -98,6 +98,17 @@ function renderLoginPage() {
             const dados = await response.json();
 
             if (response.ok) {
+                const token = dados.sessao?.access_token;
+                const refreshToken = dados.sessao?.refresh_token;
+
+                if (!token) {
+                    alert("Login realizado, mas o token não foi recebido.");
+                    return;
+                }
+
+                sessionStorage.setItem("access_token", token);
+                sessionStorage.setItem("refresh_token", refreshToken);
+
                 alert("Login realizado com sucesso!");
                 window.location.hash = "#candidatoVagas";
             } else {

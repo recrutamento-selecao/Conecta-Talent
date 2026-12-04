@@ -8,8 +8,7 @@ import { renderGerenciarFiliais } from '../pages/filial.js';
 import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
 import { renderFilialCadastrada } from '../pages/filial-cadastrada.js';
 import { criarSidebar } from '../components/sidebar.js';
-// Certifique-se de importar o renderLogin se for usar a rota de login:
-// import { renderLogin } from '../pages/login.js';
+import renderLoginPage from '../pages/login.js';
 import { renderModalExcluirConta } from '../pages/modal-excluir-conta.js';
 import { renderModalExcluirRecrutador } from '../pages/modal-excluir-recrutador.js';
 import { renderModalPausarVaga } from '../pages/modal-pausar-vaga.js';
@@ -77,7 +76,7 @@ export function iniciarRouter() {
         switch (hash) {
             case '#login':
                 trocarEstiloPagina('login');
-                // app.appendChild(renderLogin());
+                app.appendChild(renderLoginPage());
                 break;
             case '#tipo-cadastro':
                 trocarEstiloPagina('tipo-cadastro');

@@ -77,7 +77,45 @@ class Authcontroller {
         }
     }
 
-    // login continua igual
+    async login(req, res) {
+        try {
+            const { email, senha } = req.body;
+
+            if (!email || !senha) {
+                return res.status(400).json({
+                    erro: "Informe o e-mail e a senha."
+                });
+            }
+
+            const { data, error } = await conn.auth.signInWithPassword({
+                email,
+                password: senha
+            });
+
+            if (error) {
+                return res.status(401).json({
+                    erro: "E-mail ou senha inválidos."
+                });
+            }
+
+            return res.status(200).json({
+                mensagem: "Login realizado com sucesso!",
+                usuario: data.user,
+                sessao: {
+                    access_token: data.session.access_token,
+                    refresh_token: data.session.refresh_token,
+                    expires_at: data.session.expires_at
+                }
+            });
+
+        } catch (erro) {
+            console.error("Erro ao realizar login:", erro);
+
+            return res.status(500).json({
+                erro: "Falha interna ao realizar login."
+            });
+        }
+    }
 }
 
 export default new Authcontroller();
