@@ -4,8 +4,10 @@ import AuthMiddleware from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
+router.get("/vagas", vagaController.listar);
+
 router.post(
-    "/criar/vagas",
+    "/vagas",
     AuthMiddleware.validarToken,
     vagaController.criar
 );

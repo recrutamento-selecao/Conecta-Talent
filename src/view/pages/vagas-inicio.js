@@ -3,14 +3,6 @@ import { criarFiltrosVagas } from '../components/filtros-vaga.js';
 import { criarListaVagas } from '../components/lista-vagas.js';
 import { criarHeader } from '../components/header.js';
 
-const TODAS_AS_VAGAS = [
-
-    { id: 1, titulo: "Analista de dados júnior", empresa: "Tech Data", localizacao: "Sorocaba, SP", modelo: "Híbrido", contrato: "CLT", nivel: "Júnior", salario: "3.500", dias: 2 },
-    { id: 2, titulo: "Analista de dados Pleno", empresa: "FinTech SA", localizacao: "São Paulo, SP", modelo: "Híbrido", contrato: "CLT", nivel: "Pleno", salario: "6.800", dias: 2 },
-    { id: 3, titulo: "Analista de dados júnior", empresa: "BlueCore Sistemas", localizacao: "Porto Feliz, SP", modelo: "Híbrido", contrato: "PJ", nivel: "Júnior", salario: "4.014", dias: 3 },
-    { id: 4, titulo: "Desenvolvedor Frontend", empresa: "TechCorp", localizacao: "São Paulo, SP", modelo: "Remoto", contrato: "CLT", nivel: "Sênior", salario: "10.000", dias: 1 },
-   ];
-
 const FILTROS_DO_BANCO = [
     {
         chave: "localizacao",
@@ -36,7 +28,8 @@ const FILTROS_DO_BANCO = [
         titulo: "Tipo de contrato",
         opcoes: [
             { rotulo: "CLT", valor: "CLT", selecionado: false },
-            { rotulo: "PJ", valor: "PJ", selecionado: false }
+            { rotulo: "PJ", valor: "PJ", selecionado: false },
+            { rotulo: "Estágio", valor: "Estágio", selecionado: false }
         ]
     },
     {
@@ -53,12 +46,53 @@ const FILTROS_DO_BANCO = [
 let filtroTextoBusca = { cargo: "", local: "" };
 let filtrosCheckbox = {};
 
+function calcularDiasPublicacao(dataRaw) {
+    if (!dataRaw) return 0;
+    const data = new Date(dataRaw);
+    if (Number.isNaN(data.getTime())) return 0;
+    const diffMs = Date.now() - data.getTime();
+    return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+function formatarSalarioCard(valor) {
+    if (valor === null || valor === undefined || valor === "") return "A combinar";
+    const numero = Number(valor);
+    if (Number.isNaN(numero)) return String(valor);
+    return numero.toLocaleString("pt-BR");
+}
+
+function normalizarVagaInicio(vaga) {
+    const cidade = vaga.unidade?.endereco?.cidade || vaga.cidade || "";
+    const estado = vaga.unidade?.endereco?.estado || vaga.estado || "";
+    const cidadeEstado = [cidade, estado].filter(Boolean).join(", ");
+
+    return {
+        id: vaga.id ?? vaga.id_vaga,
+        titulo: vaga.titulo || vaga.cargo || vaga.titulo_vaga,
+        empresa:
+            vaga.unidade?.empresa?.nome_fantasia ||
+            vaga.unidade?.empresa?.razao_social ||
+            vaga.empresa_nome ||
+            vaga.empresa ||
+            "Empresa",
+        localizacao:
+            cidadeEstado ||
+            vaga.localizacao ||
+            (vaga.modalidade === "Remoto" ? "Remoto" : "Local a definir"),
+        modelo: vaga.modalidade || vaga.modelo || "Presencial",
+        contrato: vaga.tipo_contrato || vaga.contrato || "CLT",
+        nivel: vaga.nivel_experiencia || vaga.nivel || "Júnior",
+        salario: formatarSalarioCard(vaga.remuneracao ?? vaga.salario),
+        dias: calcularDiasPublicacao(vaga.created_at || vaga.data_abertura)
+    };
+}
+
 export function renderVagasInicio() {
-    // Reseta os estados a cada abertura da página
     filtroTextoBusca = { cargo: "", local: "" };
     filtrosCheckbox = {};
 
-    // Verifica se veio alguma busca ou tag clicada da tela Home
+    let todasAsVagas = [];
+
     const buscaSalva = sessionStorage.getItem('buscaInicial');
     if (buscaSalva) {
         try {
@@ -74,10 +108,8 @@ export function renderVagasInicio() {
     const main = document.createElement("main");
     main.classList.add("inicio-conteudo-principal", "inicio-container-publico");
 
-    // 1. HEADER PÚBLICO (Logo à esquerda + Botões Entrar / Cadastrar-se à direita)
     main.appendChild(criarHeader({ mostrarNavegacao: false }));
 
-    // 2. BARRA DE BUSCA
     const topoContainer = document.createElement("div");
     topoContainer.style.display = "flex";
     topoContainer.style.justifyContent = "center";
@@ -93,7 +125,6 @@ export function renderVagasInicio() {
     barraBuscaComponente.style.maxWidth = "1200px";
     barraBuscaComponente.style.margin = "0";
 
-    // Preenche visualmente os inputs da barra de busca caso tenha vindo termo da Home
     const inputsBusca = barraBuscaComponente.querySelectorAll('input');
     if (inputsBusca.length >= 2) {
         inputsBusca[0].value = filtroTextoBusca.cargo;
@@ -103,7 +134,6 @@ export function renderVagasInicio() {
     topoContainer.appendChild(barraBuscaComponente);
     main.appendChild(topoContainer);
 
-    // 3. CORPO: Filtros bem à esquerda e lista de vagas centralizada no espaço restante
     const layout = document.createElement("div");
     layout.style.display = "flex";
     layout.style.gap = "2.5rem";
@@ -125,7 +155,7 @@ export function renderVagasInicio() {
     areaCentralVagas.appendChild(containerListaVagasWrapper);
 
     const atualizarVagasExibidas = () => {
-        const vagasFiltradas = TODAS_AS_VAGAS.filter((vaga) => {
+        const vagasFiltradas = todasAsVagas.filter((vaga) => {
             const atendeCargo = !filtroTextoBusca.cargo ||
                 vaga.titulo.toLowerCase().includes(filtroTextoBusca.cargo.toLowerCase()) ||
                 vaga.empresa.toLowerCase().includes(filtroTextoBusca.cargo.toLowerCase());
@@ -155,7 +185,33 @@ export function renderVagasInicio() {
     layout.appendChild(areaCentralVagas);
     main.appendChild(layout);
 
-    atualizarVagasExibidas();
+    async function carregarVagasSupabase() {
+        containerListaVagasWrapper.innerHTML = "<p>Carregando vagas...</p>";
+
+        try {
+            const response = await fetch("http://localhost:3000/vagas");
+            const dados = await response.json();
+
+            if (!response.ok) {
+                todasAsVagas = [];
+                atualizarVagasExibidas();
+                return;
+            }
+
+            const listaBruta = Array.isArray(dados)
+                ? dados
+                : (dados.vagas || dados.data || dados.rows || []);
+
+            todasAsVagas = listaBruta.map(normalizarVagaInicio);
+            atualizarVagasExibidas();
+        } catch (erro) {
+            console.error("Erro ao carregar vagas:", erro);
+            todasAsVagas = [];
+            atualizarVagasExibidas();
+        }
+    }
+
+    carregarVagasSupabase();
 
     return main;
 }

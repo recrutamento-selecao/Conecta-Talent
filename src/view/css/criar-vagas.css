@@ -4,6 +4,7 @@
 .pagina-layout-dashboard {
     display: flex;
     min-height: 100vh;
+    width: 100%;
     background-color: #f8fafc;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     color: #0f172a;
@@ -21,8 +22,6 @@
     min-width: 0;
     padding: 2.25rem 3rem;
     overflow-y: auto;
-    max-width: 1400px;
-    margin: 0 auto;
     width: 100%;
 }
 
@@ -30,6 +29,9 @@
 .cabecalho-assinatura,
 .cabecalho-alterar-planos {
     margin-bottom: 1.5rem;
+    max-width: 1240px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .breadcrumb-vaga {
@@ -61,8 +63,9 @@
 .stepper-cartao {
     display: block !important;
     width: 100% !important;
-    max-width: 100% !important;
-    align-self: stretch !important;
+    max-width: 1240px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     background: #ffffff !important;
     border: 1px solid #e2e8f0 !important;
     border-radius: 12px;
@@ -151,12 +154,16 @@
    ========================================== */
 .layout-vaga {
     display: grid;
-    grid-template-columns: 1fr 480px;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
     gap: 24px;
     align-items: start;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
 }
 
 .cartao-formulario {
+    min-width: 0;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
@@ -179,7 +186,7 @@
 
 .grade-campos-dupla {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
 }
 
@@ -188,6 +195,7 @@
     flex-direction: column;
     margin-bottom: 1.25rem;
     width: 100%;
+    min-width: 0;
 }
 
 .campo-rotulo {
@@ -213,6 +221,7 @@
     transition: border-color 0.2s, box-shadow 0.2s;
     outline: none;
     width: 100%;
+    min-width: 0;
     font-family: inherit;
 }
 
@@ -336,7 +345,7 @@
 
 .revisao-grade-dados {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -375,7 +384,7 @@
 
 .revisao-colunas-requisitos {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -447,6 +456,7 @@
 }
 
 .preview-vaga {
+    min-width: 0;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
@@ -569,7 +579,7 @@
 
 .preview-grid-detalhes {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     padding-top: 12px;
     border-top: 1px solid #e2e8f0;
@@ -603,15 +613,19 @@
    ========================================== */
 .grade-assinatura-principal {
     display: grid;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
     gap: 24px;
     align-items: start;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
 }
 
 .coluna-assinatura-esquerda {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    min-width: 0;
 }
 
 .card-assinatura {
@@ -834,6 +848,7 @@
 .resumo-assinatura-card {
     position: sticky;
     top: 24px;
+    min-width: 0;
 }
 
 .bloco-resumo-item {
@@ -984,15 +999,19 @@
    ========================================== */
 .grade-alterar-planos {
     display: grid;
-    grid-template-columns: 1fr 330px;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
     gap: 24px;
     align-items: start;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
 }
 
 .coluna-planos-esquerda {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    min-width: 0;
 }
 
 .banner-plano-atual-info {
@@ -1035,7 +1054,7 @@
 
 .grid-cartoes-planos {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
 }
 
@@ -1221,6 +1240,7 @@
     gap: 16px;
     position: sticky;
     top: 24px;
+    min-width: 0;
 }
 
 .card-resumo-mudanca,
@@ -1601,12 +1621,12 @@
    ========================================== */
 @media (max-width: 1100px) {
     .grid-cartoes-planos {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .grade-assinatura-principal,
     .grade-alterar-planos {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .resumo-assinatura-card,
@@ -1625,7 +1645,7 @@
     }
 
     .layout-vaga {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .preview-vaga {
@@ -1633,14 +1653,14 @@
     }
 
     .grade-campos-dupla {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 768px) {
     .revisao-grade-dados,
     .revisao-colunas-requisitos {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .stepper-container {

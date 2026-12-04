@@ -19,7 +19,7 @@ import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js'
 import { renderConfiguracaoConta } from '../pages/configuracao-conta.js';
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderCriarVaga } from '../pages/criar-vagas.js';
-
+import { renderMinhasVagas } from '../pages/gerenciar-vagas.js';
 function trocarEstiloPagina(nomePagina) {
     const estiloAnterior = document.getElementById('estilo-Dinamico-pagina');
     if (estiloAnterior) {
@@ -27,6 +27,7 @@ function trocarEstiloPagina(nomePagina) {
     }
 
     const estilosMap = {
+        "gerenciar-vagas": './view/css/gerenciar-vagas.css',
         "criar-vagas": './view/css/criar-vagas.css',
         "relatorio-vagas": './view/css/relatorio-vagas.css',
         "configuracao-conta": './view/css/configuracao-conta.css',
@@ -74,6 +75,10 @@ export function iniciarRouter() {
         app.innerHTML = '';
 
         switch (hash) {
+            case '#gerenciar-vagas':
+                trocarEstiloPagina('gerenciar-vagas');
+                app.appendChild(renderMinhasVagas());
+                break;
             case '#criar-vagas':
                 trocarEstiloPagina('criar-vagas');
                 app.appendChild(renderCriarVaga());
