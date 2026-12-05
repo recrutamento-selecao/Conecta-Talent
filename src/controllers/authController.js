@@ -1,4 +1,5 @@
 import AuthService from "../services/authService.js";
+import conn from "../config/database.js";
 
 class AuthController {
   static async cadastrar(req, res) {
@@ -56,13 +57,32 @@ class AuthController {
       }
 
       const resultado = await AuthService.login(email, senha);
-      const dadosUsuario = await AuthService.buscarPorIdUsuario(
-        resultado.user?.id
-      );
+      const userId = resultado.user?.id;
+      const dadosUsuario = await AuthService.buscarPorIdUsuario(userId);
+
+      let perfilUsuario = dadosUsuario?.perfil_usuario || null;
+
+      if (!perfilUsuario && userId) {
+        const { data: recrutadorDb } = await conn
+          .from("recrutador")
+          .select("id_recrutador")
+          .eq("id_usuario", userId)
+          .maybeSingle();
+
+        if (recrutadorDb) {
+          perfilUsuario = "Recrutador";
+        }
+      }
+
+      const usuarioFinal = {
+        ...(resultado.user || {}),
+        ...(dadosUsuario || {}),
+        ...(perfilUsuario ? { perfil_usuario: perfilUsuario } : {}),
+      };
 
       return res.status(200).json({
         mensagem: "Login feito com sucesso!",
-        usuario: dadosUsuario ?? resultado.user,
+        usuario: usuarioFinal,
         auth: resultado.user,
         token: resultado.session?.access_token ?? null,
         session: resultado.session ?? null,

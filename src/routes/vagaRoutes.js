@@ -1,15 +1,17 @@
 import { Router } from "express";
-import vagaController from "../controllers/vagaController.js";
+import VagaController from "../controllers/vagaController.js";
 import AuthMiddleware from "../middlewares/authMiddleware.js";
+import recrutadorMiddleware from "../middlewares/recrutadorMiddleware.js";
 
 const router = Router();
 
-router.get("/vagas", vagaController.listar);
+router.get("/vagas", VagaController.listar);
 
 router.post(
-    "/vagas",
+    "/criar/vagas",
     AuthMiddleware.validarToken,
-    vagaController.criar
+    recrutadorMiddleware,
+    VagaController.criar
 );
 
 export default router;

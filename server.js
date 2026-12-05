@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import conn from "./src/config/database.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import vagaRoutes from "./src/routes/vagaRoutes.js";
+import perfilRoutes from "./src/routes/perfilRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -101,6 +102,7 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
 // --- ROTAS DA APLICAÇÃO ---
 app.use("/autenticacao", authRoutes);
+app.use("/perfil", perfilRoutes);
 app.use("/", vagaRoutes);
 
 app.listen(PORT, () => {
