@@ -89,23 +89,29 @@ export function renderLoginPage() {
 
     let perfilSelecionado = localStorage.getItem('perfilSelecionado') || 'candidato';
 
-    if (perfilSelecionado === 'empresa') {
-        btnEmpresa.classList.add('ativo');
-        btnCandidato.classList.remove('ativo');
-    }
+    const aplicarPerfilVisual = () => {
+        if (perfilSelecionado === 'empresa') {
+            btnEmpresa.classList.add('ativo');
+            btnCandidato.classList.remove('ativo');
+        } else {
+            perfilSelecionado = 'candidato';
+            btnCandidato.classList.add('ativo');
+            btnEmpresa.classList.remove('ativo');
+        }
+    };
+
+    aplicarPerfilVisual();
 
     btnCandidato.addEventListener('click', () => {
         perfilSelecionado = 'candidato';
         localStorage.setItem('perfilSelecionado', perfilSelecionado);
-        btnCandidato.classList.add('ativo');
-        btnEmpresa.classList.remove('ativo');
+        aplicarPerfilVisual();
     });
 
     btnEmpresa.addEventListener('click', () => {
         perfilSelecionado = 'empresa';
         localStorage.setItem('perfilSelecionado', perfilSelecionado);
-        btnEmpresa.classList.add('ativo');
-        btnCandidato.classList.remove('ativo');
+        aplicarPerfilVisual();
     });
 
     selecaoPerfil.append(btnCandidato, btnEmpresa);
@@ -151,9 +157,38 @@ export function renderLoginPage() {
     }
 
     const linkSenha = document.createElement('a');
-    linkSenha.href = '#';
+    linkSenha.href = '#redefinir-senha';
     linkSenha.className = 'esqueceu-senha';
     linkSenha.textContent = 'Esqueci minha senha';
+    linkSenha.addEventListener('click', async (event) => {
+        event.preventDefault();
+
+        const email = inputEmail ? inputEmail.value.trim() : '';
+
+        if (!email) {
+            window.location.hash = '#redefinir-senha';
+            return;
+        }
+
+        try {
+            const response = await fetch('/autenticacao/esqueci-senha', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+
+            const dados = await response.json().catch(() => ({}));
+
+            if (response.ok) {
+                alert(dados.mensagem || 'Link de redefinição enviado! Verifique seu e-mail.');
+            } else {
+                alert(dados.erro || 'Não foi possível enviar o link de redefinição.');
+            }
+        } catch (erro) {
+            console.error('Erro ao solicitar recuperação de senha:', erro);
+            alert('Erro ao conectar com o servidor!');
+        }
+    });
 
     if (acoesRodape && acoesRodape.parentNode) {
         acoesRodape.parentNode.insertBefore(linkSenha, acoesRodape);
@@ -210,14 +245,15 @@ export function renderLoginPage() {
                 })
             });
 
-            const dados = await response.json();
+            const dados = await response.json().catch(() => ({}));
 
             if (response.ok && dados.url) {
                 window.location.href = dados.url;
             } else {
-                alert(dados.erro || 'Não foi possível iniciar o login social.');
+                alert(dados.erro || dados.error || 'Não foi possível iniciar o login social.');
             }
         } catch (erro) {
+            console.error('Erro no login social:', erro);
             alert('Erro ao conectar com o servidor!');
         }
     }
@@ -237,11 +273,23 @@ export function renderLoginPage() {
         window.location.hash = '#tipo-cadastro';
     });
 
+    const btnSubmit = form.querySelector('button[type="submit"]');
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const email = inputEmail ? inputEmail.value.trim() : '';
         const senha = inputSenha ? inputSenha.value.trim() : '';
+
+        if (!email || !senha) {
+            alert('Preencha o e-mail e a senha.');
+            return;
+        }
+
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'A entrar...';
+        }
 
         try {
             const response = await fetch('/autenticacao/login', {
@@ -256,7 +304,7 @@ export function renderLoginPage() {
                 })
             });
 
-            const dados = await response.json();
+            const dados = await response.json().catch(() => ({}));
 
             if (response.ok) {
                 const token =
@@ -271,17 +319,30 @@ export function renderLoginPage() {
 
                 localStorage.setItem(
                     'usuarioLogado',
-                    JSON.stringify(dados.user || dados.usuario || dados.data?.user || { email, perfil: perfilSelecionado })
+                    JSON.stringify(
+                        dados.user ||
+                        dados.usuario ||
+                        dados.data?.user ||
+                        { email, perfil: perfilSelecionado }
+                    )
                 );
 
+                localStorage.setItem('perfilSelecionado', perfilSelecionado);
                 alert('Login realizado com sucesso!');
-                window.location.hash = perfilSelecionado === 'empresa' ? '#dashboard-empresa' : '#dashboard-candidato';
+                window.location.hash = perfilSelecionado === 'empresa'
+                    ? '#dashboard-empresa'
+                    : '#dashboard-candidato';
             } else {
                 alert(dados.erro || dados.error || 'Não foi possível realizar o login.');
             }
         } catch (erro) {
-            console.log('Erro inesperado!', erro);
+            console.error('Erro inesperado ao autenticar:', erro);
             alert('Erro ao conectar com o servidor!');
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = 'Entrar';
+            }
         }
     });
 

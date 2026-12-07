@@ -1,11 +1,13 @@
 import { renderHome } from '../pages/home.js';
 import { renderLogin } from '../pages/login.js';
+import { renderRedefinirSenha } from '../pages/redefinir-senha.js';
 import { renderPlanos } from '../pages/planos.js';
 import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
 import renderCadastroEmpresa from '../pages/cadastro-empresa.js';
+import renderCadastroCandidato from '../pages/cadastro-candidato.js';
 import { renderVerificacao } from '../pages/autenticacao2FA.js';
 import { renderMFAConfig } from '../pages/mfaConfig.js';
 import { renderDashboardCandidato } from '../pages/dashboard-candidato.js';
@@ -65,7 +67,9 @@ function trocarEstiloPagina(nomePagina) {
         'mfa-config': './view/css/mfaConfig.css',
         'cadastro': './view/css/cadastro.css',
         'cadastro-empresa': './view/css/cadastro-empresa.css',
+        'cadastro-candidato': './view/css/cadastro-candidato.css',
         'login': './view/css/login.css',
+        'redefinir-senha': './view/css/login.css',
         'candidato-vagas': './view/css/candidato-vagas.css',
         'vagas-favoritas-candidato': './view/css/vagas-favoritas-candidato.css',
         'minhas-candidaturas': './view/css/banco-talentos.css',
@@ -145,6 +149,13 @@ function obterHashNormalizada() {
     return hash.startsWith('#') ? hash : `#${hash}`;
 }
 
+function extrairParametrosHash() {
+    const raw = window.location.hash.startsWith('#')
+        ? window.location.hash.slice(1)
+        : window.location.hash;
+    return new URLSearchParams(raw);
+}
+
 export function iniciarRouter() {
     const app = document.getElementById('app');
     if (!app) {
@@ -174,7 +185,49 @@ export function iniciarRouter() {
 
     function navegar() {
         const hash = obterHashNormalizada();
+        const params = extrairParametrosHash();
+        const ehRecuperacao =
+            hash === '#redefinir-senha' ||
+            hash === '#/redefinir-senha' ||
+            params.get('type') === 'recovery' ||
+            hash.includes('type=recovery');
+
         app.innerHTML = '';
+
+        if (ehRecuperacao) {
+            const accessToken = params.get('access_token') || '';
+            const refreshToken = params.get('refresh_token') || '';
+
+            trocarEstiloPagina('redefinir-senha');
+            renderRedefinirSenha(app, {
+                onConfirmarNovaSenha: async (novaSenha) => {
+                    if (!accessToken) {
+                        throw new Error('Token de recuperação não encontrado na URL. Solicite um novo link.');
+                    }
+
+                    const response = await fetch('/autenticacao/redefinir-senha', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            access_token: accessToken,
+                            refresh_token: refreshToken,
+                            novaSenha
+                        })
+                    });
+
+                    const dados = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        throw new Error(dados.erro || 'Não foi possível redefinir a senha.');
+                    }
+                },
+                onIrParaLogin: () => {
+                    window.history.replaceState(null, '', '#login');
+                    window.dispatchEvent(new HashChangeEvent('hashchange'));
+                }
+            });
+            window.scrollTo(0, 0);
+            return;
+        }
 
         switch (hash) {
             case '#sobre-nos':
@@ -201,6 +254,10 @@ export function iniciarRouter() {
             case '#cadastro-empresa':
                 trocarEstiloPagina('cadastro-empresa');
                 app.appendChild(renderCadastroEmpresa());
+                break;
+            case '#cadastro-candidato':
+                trocarEstiloPagina('cadastro-candidato');
+                app.appendChild(renderCadastroCandidato());
                 break;
             case '#login':
                 trocarEstiloPagina('login');

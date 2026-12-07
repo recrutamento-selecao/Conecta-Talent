@@ -53,9 +53,9 @@ export function renderTipoCadastro() {
             
             // Alterado para SPA Hash Routing em conformidade com o router.js
             if (perfil === 'candidato') {
-                window.location.hash = '#'; //falta arrumar
+                window.location.hash = '#cadastro-candidato'; 
             } else {
-                window.location.hash = '#'; //falta arrumar
+                window.location.hash = '#cadastro-empresa';
             }
         });
     });

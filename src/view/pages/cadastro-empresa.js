@@ -5,6 +5,387 @@ const ETAPAS_EMPRESA = [
     { id: 2, titulo: 'Informações complementares' }
 ];
 
+const STYLE_ID_CADASTRO_EMPRESA = 'estilo-cadastro-empresa-dinamico';
+
+const CSS_CADASTRO_EMPRESA = `
+.cadastro-container {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-light, #f1f5f9);
+}
+
+.cadastro-container .cadastro-layout {
+    display: grid;
+    grid-template-columns: minmax(540px, 56vw) 1fr;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.cadastro-container .painel-esquerdo {
+    display: flex;
+    justify-content: stretch;
+    align-items: stretch;
+    width: 100%;
+    height: 110vh;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--primary-color, #0b57d0);
+}
+
+.cadastro-container .painel-esquerdo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    object-fit: fill;
+    object-position: center;
+}
+
+.cadastro-container .painel-direito {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 100vh;
+    padding: 14px 22px;
+    background-color: var(--bg-light, #f1f5f9);
+}
+
+.cadastro-container .topo-cadastro {
+    width: 100%;
+}
+
+.cadastro-container .cadastro-card {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    background-color: var(--bg-white, #ffffff);
+    border-radius: 18px;
+    padding: 22px 26px 18px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+}
+
+.cadastro-container .titulo-cadastro {
+    width: 100%;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary, #0f172a);
+    line-height: 1.25;
+    margin-bottom: 4px;
+}
+
+.cadastro-container .descricao-cadastro {
+    width: 100%;
+    font-size: 0.85rem;
+    color: var(--text-secondary, #64748b);
+    margin-bottom: 10px;
+}
+
+.cadastro-container .cadastro-card .stepper-container {
+    width: 100%;
+    max-width: 620px;
+    margin: 2px auto 12px;
+    padding: 0;
+}
+
+.cadastro-container .secao-subtitulo {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.cadastro-container .secao-icone {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cadastro-container .secao-subtitulo h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary, #0f172a);
+    line-height: 1.2;
+}
+
+.cadastro-container .secao-subtitulo p {
+    font-size: 0.78rem;
+    color: var(--text-secondary, #64748b);
+}
+
+.cadastro-container .cadastro-form,
+.cadastro-container .cadastro-form.grade-dois-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.cadastro-container .cadastro-form.etapa2-compacta {
+    gap: 7px 18px;
+}
+
+.cadastro-container .grupo-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+}
+
+.cadastro-container .grupo-campo.linha-inteira {
+    grid-column: 1 / -1;
+}
+
+.cadastro-container .grupo-campo label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary, #1e293b);
+}
+
+.cadastro-container .asterisco {
+    color: #dc2626;
+}
+
+.cadastro-container .campo-caixa {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    width: 100%;
+    min-width: 0;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cadastro-container .etapa2-compacta .campo-caixa {
+    height: 32px;
+}
+
+.cadastro-container .campo-caixa:focus-within {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.cadastro-container .campo-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 12px;
+    padding-right: 4px;
+    height: 100%;
+    background-color: #ffffff;
+    flex-shrink: 0;
+    opacity: 0.72;
+}
+
+.cadastro-container .campo-caixa .campo-input,
+.cadastro-container .campo-caixa input.campo-input,
+.cadastro-container .campo-caixa select.campo-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0 10px 0 8px;
+    border: none !important;
+    border-radius: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    font-size: 0.85rem;
+    color: var(--text-primary, #0f172a);
+}
+
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill,
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill:hover,
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill:focus,
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: var(--text-primary, #0f172a) !important;
+    border-radius: 0 !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+.cadastro-container .btn-visibilidade {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    height: 100%;
+    background-color: #ffffff;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.68;
+    transition: opacity 0.15s ease;
+}
+
+.cadastro-container .btn-visibilidade:hover {
+    opacity: 1;
+}
+
+.cadastro-container .termos-cadastro {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--text-secondary, #475569);
+    cursor: pointer;
+}
+
+.cadastro-container .termos-cadastro input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    accent-color: #1d4ed8;
+}
+
+.cadastro-container .link-termo {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cadastro-container .link-termo:hover {
+    text-decoration: underline;
+}
+
+.cadastro-container .acoes-cadastro {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    width: 100%;
+    justify-self: end;
+}
+
+.cadastro-container .acoes-cadastro.entre-extremos {
+    justify-content: space-between;
+}
+
+.cadastro-container .botao-enviar,
+.cadastro-container .botao-secundario {
+    width: auto;
+    min-width: 136px;
+    height: 36px;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cadastro-container .botao-enviar {
+    background-color: #1d4ed8;
+    color: #ffffff;
+    border: none;
+}
+
+.cadastro-container .botao-enviar:hover {
+    background-color: #1e40af;
+}
+
+.cadastro-container .botao-secundario {
+    background-color: #ffffff;
+    color: var(--text-primary, #1e293b);
+    border: 1px solid #cbd5e1;
+}
+
+.cadastro-container .botao-secundario:hover {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+}
+
+@media (max-width: 900px) {
+    .cadastro-container {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .cadastro-container .cadastro-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .cadastro-container .painel-esquerdo {
+        display: none;
+    }
+
+    .cadastro-container .painel-direito {
+        width: 100%;
+        height: auto;
+        padding: 12px;
+    }
+
+    .cadastro-container .cadastro-card {
+        padding: 20px;
+    }
+
+    .cadastro-container .cadastro-form,
+    .cadastro-container .cadastro-form.grade-dois-campos,
+    .cadastro-container .cadastro-form.etapa2-compacta {
+        grid-template-columns: 1fr;
+    }
+
+    .cadastro-container .acoes-cadastro,
+    .cadastro-container .acoes-cadastro.entre-extremos {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .cadastro-container .botao-enviar,
+    .cadastro-container .botao-secundario {
+        width: 100%;
+    }
+}
+`;
+
+function ativarEstiloCadastroEmpresa() {
+    if (document.getElementById(STYLE_ID_CADASTRO_EMPRESA)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID_CADASTRO_EMPRESA;
+    style.textContent = CSS_CADASTRO_EMPRESA;
+    document.head.appendChild(style);
+}
+
+function removerEstiloCadastroEmpresa() {
+    const style = document.getElementById(STYLE_ID_CADASTRO_EMPRESA);
+    if (style) {
+        style.remove();
+    }
+}
+
 function formatarCNPJ(valor) {
     const digitos = valor.replace(/\D/g, '').slice(0, 14);
     return digitos
@@ -56,7 +437,29 @@ function validarSenhaForte(senha) {
     return '';
 }
 
+async function buscarEnderecoPorCEP(cepFormatado) {
+    const cepLimpo = cepFormatado.replace(/\D/g, '');
+    if (cepLimpo.length !== 8) return null;
+
+    try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+        if (!resposta.ok) return null;
+        const dados = await resposta.json();
+        if (dados.erro) return null;
+        return {
+            endereco: dados.logradouro || '',
+            bairro: dados.bairro || '',
+            cidade: dados.localidade || '',
+            estado: dados.estado || dados.uf || ''
+        };
+    } catch {
+        return null;
+    }
+}
+
 export function renderCadastroEmpresa() {
+    ativarEstiloCadastroEmpresa();
+
     let etapaAtual = 1;
 
     const estadoEmpresa = {
@@ -72,11 +475,11 @@ export function renderCadastroEmpresa() {
             nomeFantasia: '',
             porte: '',
             tipo: '',
+            cep: '',
             endereco: '',
             numero: '',
             complemento: '',
             bairro: '',
-            cep: '',
             estado: '',
             cidade: ''
         }
@@ -84,36 +487,24 @@ export function renderCadastroEmpresa() {
 
     const container = document.createElement('div');
     container.className = 'cadastro-container';
-    container.style.width = '100%';
-    container.style.height = '100vh';
-    container.style.overflow = 'hidden';
+
+    const observer = new MutationObserver(() => {
+        if (!document.body.contains(container)) {
+            removerEstiloCadastroEmpresa();
+            observer.disconnect();
+        }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
 
     const layout = document.createElement('div');
     layout.className = 'cadastro-layout';
-    layout.style.display = 'flex';
-    layout.style.flexDirection = 'row';
-    layout.style.alignItems = 'stretch';
-    layout.style.width = '100%';
-    layout.style.height = '100%';
 
-    // ==========================================
-    // PAINEL ESQUERDO: Banner lateral
-    // ==========================================
     const painelEsquerdo = document.createElement('div');
     painelEsquerdo.className = 'painel-esquerdo';
-    painelEsquerdo.style.flex = '0 0 32%';
-    painelEsquerdo.style.maxWidth = '400px';
-    painelEsquerdo.style.height = '100%';
-    painelEsquerdo.style.overflow = 'hidden';
 
     const imagem = document.createElement('img');
     imagem.src = '/assets/images/banner-cadastro-empresa.png';
     imagem.alt = 'ConectaTalent - Encontre os talentos certos para sua empresa';
-    imagem.style.width = '100%';
-    imagem.style.height = '100%';
-    imagem.style.objectFit = 'cover';
-    imagem.style.objectPosition = 'center top';
-    imagem.style.display = 'block';
     imagem.onerror = () => {
         if (!imagem.dataset.fallbackApplied) {
             imagem.dataset.fallbackApplied = 'true';
@@ -122,48 +513,14 @@ export function renderCadastroEmpresa() {
     };
     painelEsquerdo.appendChild(imagem);
 
-    // ==========================================
-    // PAINEL DIREITO: Navegação superior + Card
-    // ==========================================
     const painelDireito = document.createElement('div');
     painelDireito.className = 'painel-direito';
-    painelDireito.style.flex = '1 1 0';
-    painelDireito.style.minWidth = '0';
-    painelDireito.style.width = '100%';
-    painelDireito.style.height = '100%';
-    painelDireito.style.display = 'flex';
-    painelDireito.style.flexDirection = 'column';
-    painelDireito.style.padding = '12px 16px';
-    painelDireito.style.overflow = 'hidden';
 
     const topo = document.createElement('div');
     topo.className = 'topo-cadastro';
-    topo.style.width = '100%';
 
     const card = document.createElement('div');
     card.className = 'cadastro-card';
-    card.style.flex = '1 1 auto';
-    card.style.width = '100%';
-    card.style.maxWidth = 'none';
-    card.style.alignSelf = 'stretch';
-    card.style.margin = '0';
-    card.style.backgroundColor = '#ffffff';
-    card.style.borderRadius = '16px';
-    card.style.padding = '18px 28px';
-    card.style.display = 'flex';
-    card.style.flexDirection = 'column';
-    card.style.justifyContent = 'center';
-    card.style.alignItems = 'stretch';
-    card.style.overflow = 'hidden';
-
-    function aplicarEstiloGradeFormulario(form, isEtapa2 = false) {
-        form.style.display = 'grid';
-        form.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
-        form.style.gap = isEtapa2 ? '7px 22px' : '10px 24px';
-        form.style.width = '100%';
-        form.style.maxWidth = 'none';
-        form.style.margin = '0';
-    }
 
     function aplicarMascarasEtapa1(form) {
         const inputEmail = form.querySelector('input[name="email"]');
@@ -198,13 +555,65 @@ export function renderCadastroEmpresa() {
 
     function aplicarMascarasEtapa2(form) {
         const inputCep = form.querySelector('input[name="cep"]');
-        if (inputCep) {
-            inputCep.setAttribute('inputmode', 'numeric');
-            inputCep.setAttribute('maxlength', '9');
-            inputCep.addEventListener('input', () => {
-                inputCep.value = formatarCEP(inputCep.value);
-            });
-        }
+        const inputEndereco = form.querySelector('input[name="endereco"]');
+        const inputBairro = form.querySelector('input[name="bairro"]');
+        const inputEstado = form.querySelector('input[name="estado"]');
+        const inputCidade = form.querySelector('input[name="cidade"]');
+        const inputNumero = form.querySelector('input[name="numero"]');
+
+        if (!inputCep) return;
+
+        inputCep.setAttribute('inputmode', 'numeric');
+        inputCep.setAttribute('maxlength', '9');
+
+        let ultimoCepConsultado = '';
+
+        const consultarEPreencher = async () => {
+            const cepFormatado = formatarCEP(inputCep.value);
+            inputCep.value = cepFormatado;
+            const cepLimpo = cepFormatado.replace(/\D/g, '');
+
+            if (cepLimpo.length !== 8 || cepLimpo === ultimoCepConsultado) return;
+            ultimoCepConsultado = cepLimpo;
+
+            const enderecoEncontrado = await buscarEnderecoPorCEP(cepFormatado);
+            if (!enderecoEncontrado) return;
+
+            if (inputEndereco && enderecoEncontrado.endereco) {
+                inputEndereco.value = enderecoEncontrado.endereco;
+            }
+            if (inputBairro && enderecoEncontrado.bairro) {
+                inputBairro.value = enderecoEncontrado.bairro;
+            }
+            if (inputEstado && enderecoEncontrado.estado) {
+                inputEstado.value = enderecoEncontrado.estado;
+            }
+            if (inputCidade && enderecoEncontrado.cidade) {
+                inputCidade.value = enderecoEncontrado.cidade;
+            }
+
+            estadoEmpresa.complementares = {
+                ...estadoEmpresa.complementares,
+                cep: cepFormatado,
+                endereco: inputEndereco ? inputEndereco.value : estadoEmpresa.complementares.endereco,
+                bairro: inputBairro ? inputBairro.value : estadoEmpresa.complementares.bairro,
+                estado: inputEstado ? inputEstado.value : estadoEmpresa.complementares.estado,
+                cidade: inputCidade ? inputCidade.value : estadoEmpresa.complementares.cidade
+            };
+
+            if (inputNumero && !inputNumero.value) {
+                inputNumero.focus();
+            }
+        };
+
+        inputCep.addEventListener('input', () => {
+            inputCep.value = formatarCEP(inputCep.value);
+            if (inputCep.value.replace(/\D/g, '').length === 8) {
+                consultarEPreencher();
+            }
+        });
+
+        inputCep.addEventListener('blur', consultarEPreencher);
     }
 
     function sincronizarFormularioAtivo() {
@@ -222,20 +631,14 @@ export function renderCadastroEmpresa() {
     function montarCabecalhoCard() {
         const titulo = document.createElement('h1');
         titulo.className = 'titulo-cadastro';
-        titulo.style.width = '100%';
-        titulo.style.maxWidth = 'none';
         titulo.textContent = 'Cadastro de empresa';
 
         const descricao = document.createElement('p');
         descricao.className = 'descricao-cadastro';
-        descricao.style.width = '100%';
-        descricao.style.maxWidth = 'none';
         descricao.textContent = 'Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.';
 
         const stepperWrapper = document.createElement('div');
         stepperWrapper.className = 'stepper-container';
-        stepperWrapper.style.width = '100%';
-        stepperWrapper.style.maxWidth = 'none';
         const stepper = criarStepper({
             etapas: ETAPAS_EMPRESA,
             etapaAtual,
@@ -249,8 +652,6 @@ export function renderCadastroEmpresa() {
 
         const secaoSubtitulo = document.createElement('div');
         secaoSubtitulo.className = 'secao-subtitulo';
-        secaoSubtitulo.style.width = '100%';
-        secaoSubtitulo.style.maxWidth = 'none';
         secaoSubtitulo.innerHTML = `
             <div class="secao-icone">
                 <img src="/assets/icons/building.svg" alt="" width="16" height="16">
@@ -264,13 +665,9 @@ export function renderCadastroEmpresa() {
         card.append(titulo, descricao, stepperWrapper, secaoSubtitulo);
     }
 
-    // ==========================================
-    // ETAPA 1: Dados iniciais da empresa
-    // ==========================================
     function renderizarEtapa1() {
         const form1 = document.createElement('form');
         form1.className = 'cadastro-form grade-dois-campos';
-        aplicarEstiloGradeFormulario(form1, false);
         form1.innerHTML = `
             <div class="grupo-campo">
                 <label>Nome da empresa <span class="asterisco">*</span></label>
@@ -331,14 +728,6 @@ export function renderCadastroEmpresa() {
             </div>
         `;
 
-        const acoes1 = form1.querySelector('.acoes-cadastro');
-        if (acoes1) {
-            acoes1.style.gridColumn = '1 / -1';
-            acoes1.style.display = 'flex';
-            acoes1.style.justifyContent = 'flex-end';
-            acoes1.style.width = '100%';
-        }
-
         aplicarMascarasEtapa1(form1);
 
         form1.querySelectorAll('.btn-visibilidade').forEach((btn) => {
@@ -382,13 +771,9 @@ export function renderCadastroEmpresa() {
         card.appendChild(form1);
     }
 
-    // ==========================================
-    // ETAPA 2: Informações complementares
-    // ==========================================
     function renderizarEtapa2() {
         const form2 = document.createElement('form');
         form2.className = 'cadastro-form grade-dois-campos etapa2-compacta';
-        aplicarEstiloGradeFormulario(form2, true);
         form2.innerHTML = `
             <div class="grupo-campo">
                 <label>Nome fantasia <span class="asterisco">*</span></label>
@@ -412,7 +797,7 @@ export function renderCadastroEmpresa() {
                 </div>
             </div>
 
-            <div class="grupo-campo linha-inteira">
+            <div class="grupo-campo">
                 <label>Tipo empresa <span class="asterisco">*</span></label>
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/buildings-cinza.svg" alt="" width="15" height="15"></span>
@@ -422,6 +807,14 @@ export function renderCadastroEmpresa() {
                         <option value="Pública" ${estadoEmpresa.complementares.tipo === 'Pública' ? 'selected' : ''}>Pública</option>
                         <option value="ONG" ${estadoEmpresa.complementares.tipo === 'ONG' ? 'selected' : ''}>ONG</option>
                     </select>
+                </div>
+            </div>
+
+            <div class="grupo-campo">
+                <label>CEP <span class="asterisco">*</span></label>
+                <div class="campo-caixa">
+                    <span class="campo-icone"><img src="/assets/icons/mailbox-cinza.svg" alt="" width="15" height="15"></span>
+                    <input type="text" name="cep" class="campo-input" placeholder="00000-000" value="${formatarCEP(estadoEmpresa.complementares.cep)}" required>
                 </div>
             </div>
 
@@ -454,14 +847,6 @@ export function renderCadastroEmpresa() {
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="15" height="15"></span>
                     <input type="text" name="bairro" class="campo-input" value="${estadoEmpresa.complementares.bairro}" required>
-                </div>
-            </div>
-
-            <div class="grupo-campo">
-                <label>CEP <span class="asterisco">*</span></label>
-                <div class="campo-caixa">
-                    <span class="campo-icone"><img src="/assets/icons/mailbox-cinza.svg" alt="" width="15" height="15"></span>
-                    <input type="text" name="cep" class="campo-input" placeholder="00000-000" value="${formatarCEP(estadoEmpresa.complementares.cep)}" required>
                 </div>
             </div>
 

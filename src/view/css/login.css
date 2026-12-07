@@ -1,47 +1,44 @@
-* {
-    box-sizing: border-box;
-}
-
-body {
-    font-family: "Inter", Arial, sans-serif;
-    background-color: var(--bg-light);
-    margin: 0;
-    min-height: 100vh;
-}
-
 #login-container {
     width: 100%;
     min-height: 100vh;
     margin: 0;
     padding: 0;
+    background-color: var(--bg-light);
 }
 
-.login-layout {
+#login-container .login-layout {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: minmax(480px, 52vw) 1fr;
     width: 100%;
     min-height: 100vh;
 }
 
-.painel-esquerdo {
+#login-container .painel-esquerdo {
     display: flex;
     justify-content: flex-start;
-    align-items: center;
+    align-items: stretch;
+    width: 100%;
+    height: 100vh;
     min-height: 100vh;
+    margin: 0;
     padding: 0;
     overflow: hidden;
+    background-color: var(--primary-color, #0b57d0);
 }
 
-.painel-esquerdo img {
+#login-container .painel-esquerdo img {
     display: block;
-    width: auto;
-    height: 100vh;
-    max-width: 58vw;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    object-fit: cover;
     object-position: left center;
 }
 
-.painel-direito {
+#login-container .painel-direito {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -53,12 +50,12 @@ body {
     background-color: var(--bg-light);
 }
 
-.painel-direito > :not(.btn-voltar) {
+#login-container .painel-direito > :not(.btn-voltar) {
     width: 100%;
     max-width: 380px;
 }
 
-.btn-voltar {
+#login-container .btn-voltar {
     position: absolute;
     top: 24px;
     left: 24px;
@@ -70,11 +67,11 @@ body {
     gap: 6px;
 }
 
-.btn-voltar:hover {
+#login-container .btn-voltar:hover {
     color: var(--text-primary);
 }
 
-.titulo-login {
+#login-container .titulo-login {
     margin: 0 0 24px;
     color: var(--text-primary);
     font-size: 32px;
@@ -82,18 +79,18 @@ body {
     text-align: center;
 }
 
-.login-form {
+#login-container .login-form {
     display: flex;
     flex-direction: column;
     gap: 18px;
     width: 100%;
 }
 
-.login-form > div {
+#login-container .login-form > div {
     width: 100%;
 }
 
-.selecao-perfil {
+#login-container .selecao-perfil {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -105,7 +102,7 @@ body {
     background-color: var(--bg-white);
 }
 
-.selecao-perfil .perfil {
+#login-container .selecao-perfil .perfil {
     flex: 1;
     padding: 10px;
     border: none;
@@ -118,12 +115,12 @@ body {
     transition: var(--transition);
 }
 
-.selecao-perfil .perfil.ativo {
+#login-container .selecao-perfil .perfil.ativo {
     background-color: var(--primary-color);
     color: var(--bg-white);
 }
 
-.login-form .grupo-campo {
+#login-container .login-form .grupo-campo {
     display: flex;
     flex-direction: column;
     text-align: left;
@@ -131,12 +128,12 @@ body {
     width: 100%;
 }
 
-.login-form label {
+#login-container .login-form label {
     color: var(--text-secondary);
     font-size: 14px;
 }
 
-.login-form .campo-texto {
+#login-container .login-form .campo-texto {
     box-sizing: border-box;
     width: 100%;
     height: 45px;
@@ -149,24 +146,24 @@ body {
     background-color: var(--bg-white);
 }
 
-.login-form .campo-texto:focus {
+#login-container .login-form .campo-texto:focus {
     border-color: var(--primary-color);
 }
 
-.login-form .divSenha {
+#login-container .login-form .divSenha {
     position: relative;
     display: flex;
     align-items: center;
     width: 100%;
 }
 
-.login-form .divSenha input {
+#login-container .login-form .divSenha input {
     flex: 1;
     min-width: 0;
     padding-right: 45px;
 }
 
-.login-form .btnVisibilidade {
+#login-container .login-form .btnVisibilidade {
     position: absolute;
     right: 8px;
     display: flex;
@@ -178,12 +175,12 @@ body {
     cursor: pointer;
 }
 
-.login-form .btnVisibilidade svg {
+#login-container .login-form .btnVisibilidade svg {
     width: 19px;
     height: 19px;
 }
 
-.esqueceu-senha {
+#login-container .esqueceu-senha {
     align-self: flex-end;
     margin-top: -10px;
     color: var(--primary-color);
@@ -192,11 +189,11 @@ body {
     text-decoration: none;
 }
 
-.esqueceu-senha:hover {
+#login-container .esqueceu-senha:hover {
     text-decoration: underline;
 }
 
-.botao-enviar {
+#login-container .botao-enviar {
     width: 100%;
     padding: 13px;
     border: none;
@@ -209,11 +206,11 @@ body {
     transition: var(--transition);
 }
 
-.botao-enviar:hover {
+#login-container .botao-enviar:hover {
     background-color: var(--primary-hover);
 }
 
-.divisor-login {
+#login-container .divisor-login {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -222,23 +219,23 @@ body {
     font-size: 12px;
 }
 
-.divisor-login span {
+#login-container .divisor-login span {
     flex: 1;
     height: 1px;
     background-color: var(--border-color);
 }
 
-.divisor-login p {
+#login-container .divisor-login p {
     margin: 0;
 }
 
-.botoes-sociais {
+#login-container .botoes-sociais {
     display: flex;
     gap: 14px;
     width: 100%;
 }
 
-.botao-social {
+#login-container .botao-social {
     flex: 1;
     display: flex;
     align-items: center;
@@ -258,42 +255,42 @@ body {
     transition: var(--transition);
 }
 
-.botao-social:hover {
+#login-container .botao-social:hover {
     background-color: var(--bg-light);
     border-color: var(--primary-color);
 }
 
-.botao-social svg {
+#login-container .botao-social svg {
     flex-shrink: 0;
 }
 
-.link-cadastro-texto {
+#login-container .link-cadastro-texto {
     margin-top: 22px;
     text-align: center;
     font-size: 13px;
     color: var(--text-primary);
 }
 
-.link-cadastro-texto .linkNav {
+#login-container .link-cadastro-texto .linkNav {
     color: var(--primary-color);
     font-weight: 600;
     text-decoration: none;
 }
 
-.link-cadastro-texto .linkNav:hover {
+#login-container .link-cadastro-texto .linkNav:hover {
     text-decoration: underline;
 }
 
 @media (max-width: 900px) {
-    .login-layout {
+    #login-container .login-layout {
         grid-template-columns: 1fr;
     }
 
-    .painel-esquerdo {
+    #login-container .painel-esquerdo {
         display: none;
     }
 
-    .painel-direito {
+    #login-container .painel-direito {
         width: 100%;
     }
 }

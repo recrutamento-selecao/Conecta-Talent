@@ -10,6 +10,11 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY) {
+    console.error('Erro: SUPABASE_URL ou SUPABASE_PUBLISHABLE_KEY não definidos no .env.');
+    process.exit(1);
+}
+
 app.use(express.json());
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
@@ -19,7 +24,14 @@ app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 // Inicializa o cliente do Supabase no backend
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY);
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_PUBLISHABLE_KEY
+);
+
+const supabaseAdmin = process.env.SUPABASE_SECRET_KEY
+    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY)
+    : null;
 
 // --- ROTA RAIZ ---
 app.get('/', (req, res) => {
@@ -32,6 +44,157 @@ app.get('/api/supabase-config', (req, res) => {
         supabaseUrl: process.env.SUPABASE_URL,
         supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY
     });
+});
+
+// --- ROTA DE LOGIN COM E-MAIL E SENHA ---
+app.post('/autenticacao/login', async (req, res) => {
+    const { email, senha, perfil } = req.body;
+
+    if (!email || !senha) {
+        return res.status(400).json({ erro: 'E-mail e senha são obrigatórios.' });
+    }
+
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password: senha
+        });
+
+        if (error) {
+            return res.status(401).json({ erro: error.message });
+        }
+
+        const perfilFinal = perfil || data.user?.user_metadata?.perfil || 'candidato';
+        const usuario = {
+            ...data.user,
+            perfil: perfilFinal
+        };
+
+        return res.status(200).json({
+            mensagem: 'Login realizado com sucesso!',
+            token: data.session?.access_token,
+            session: data.session,
+            user: usuario,
+            usuario
+        });
+    } catch (err) {
+        console.error('Erro interno no servidor ao fazer login:', err);
+        return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
+});
+
+// --- ROTA DE LOGIN SOCIAL (OAUTH) ---
+app.post('/autenticacao/oauth', async (req, res) => {
+    const { provider, redirectTo } = req.body;
+
+    if (!provider) {
+        return res.status(400).json({ erro: 'O provedor OAuth é obrigatório.' });
+    }
+
+    try {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+            provider,
+            options: {
+                redirectTo
+            }
+        });
+
+        if (error) {
+            return res.status(400).json({ erro: error.message });
+        }
+
+        return res.status(200).json({ url: data.url });
+    } catch (err) {
+        console.error('Erro interno no servidor ao iniciar OAuth:', err);
+        return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
+});
+
+// --- ROTA PARA SOLICITAR LINK DE RECUPERAÇÃO DE SENHA ---
+app.post('/autenticacao/esqueci-senha', async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({ erro: 'Informe o e-mail cadastrado.' });
+    }
+
+    try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+            redirectTo: `http://localhost:${PORT}/#redefinir-senha`
+        });
+
+        if (error) {
+            return res.status(400).json({ erro: error.message });
+        }
+
+        return res.status(200).json({
+            mensagem: 'Link de redefinição enviado! Verifique sua caixa de entrada e spam.'
+        });
+    } catch (err) {
+        console.error('Erro interno ao enviar recuperação de senha:', err);
+        return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
+});
+
+// --- ROTA PARA REDEFINIR SENHA VIA TOKEN DE RECUPERAÇÃO ---
+app.post('/autenticacao/redefinir-senha', async (req, res) => {
+    const { access_token, refresh_token, novaSenha } = req.body;
+
+    if (!access_token || !novaSenha) {
+        return res.status(400).json({ erro: 'Token de recuperação e nova senha são obrigatórios.' });
+    }
+
+    if (novaSenha.length < 6) {
+        return res.status(400).json({ erro: 'A nova senha deve ter pelo menos 6 caracteres.' });
+    }
+
+    try {
+        if (supabaseAdmin) {
+            const { data: userData, error: userError } = await supabase.auth.getUser(access_token);
+            if (userError || !userData?.user) {
+                return res.status(401).json({ erro: 'Token inválido ou expirado. Solicite um novo link.' });
+            }
+
+            const { error } = await supabaseAdmin.auth.admin.updateUserById(userData.user.id, {
+                password: novaSenha
+            });
+
+            if (error) {
+                return res.status(400).json({ erro: error.message });
+            }
+
+            return res.status(200).json({ mensagem: 'Senha redefinida com sucesso!' });
+        }
+
+        const supabaseUser = createClient(
+            process.env.SUPABASE_URL,
+            process.env.SUPABASE_PUBLISHABLE_KEY,
+            {
+                global: {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    }
+                }
+            }
+        );
+
+        if (refresh_token) {
+            await supabaseUser.auth.setSession({ access_token, refresh_token });
+        }
+
+        const { error } = await supabaseUser.auth.updateUser({
+            password: novaSenha
+        });
+
+        if (error) {
+            return res.status(400).json({ erro: error.message });
+        }
+
+        return res.status(200).json({ mensagem: 'Senha redefinida com sucesso!' });
+    } catch (err) {
+        console.error('Erro interno ao redefinir senha:', err);
+        return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
 });
 
 // --- ROTA DE BACKEND PARA ENVIAR/DISPARAR O OTP POR E-MAIL ---
@@ -85,7 +248,6 @@ app.post('/api/auth/verify-otp', async (req, res) => {
             session: data.session,
             user: data.user
         });
-
     } catch (err) {
         console.error('Erro interno no servidor ao verificar OTP:', err);
         return res.status(500).json({ error: 'Erro interno no servidor.' });
