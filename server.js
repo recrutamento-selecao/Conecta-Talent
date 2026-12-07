@@ -15,18 +15,15 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-// --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
 app.use(express.static(path.join(__dirname, "src", "view")));
 app.use("/view", express.static(path.join(__dirname, "src", "view")));
 app.use("/assets", express.static(path.join(__dirname, "public", "assets")));
 app.use("/src", express.static(path.join(__dirname, "src")));
 
-// --- ROTA RAIZ ---
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "src", "view", "index.html"));
 });
 
-// --- ROTA DE CONFIGURAÇÃO DO SUPABASE ---
 app.get("/api/supabase-config", (req, res) => {
   const supabaseKey =
     process.env.SUPABASE_PUBLISHABLE_KEY ||
@@ -39,7 +36,6 @@ app.get("/api/supabase-config", (req, res) => {
   });
 });
 
-// --- ROTA DE BACKEND PARA ENVIAR/DISPARAR O OTP POR E-MAIL ---
 app.post("/api/auth/send-otp", async (req, res) => {
   const { email } = req.body;
 
@@ -50,9 +46,7 @@ app.post("/api/auth/send-otp", async (req, res) => {
   try {
     const { error } = await conn.auth.signInWithOtp({
       email,
-      options: {
-        shouldCreateUser: false,
-      },
+      options: { shouldCreateUser: false },
     });
 
     if (error) {
@@ -68,7 +62,6 @@ app.post("/api/auth/send-otp", async (req, res) => {
   }
 });
 
-// --- ROTA DE BACKEND PARA VERIFICAÇÃO DE OTP (2FA) ---
 app.post("/api/auth/verify-otp", async (req, res) => {
   const { email, token } = req.body;
 
@@ -100,7 +93,6 @@ app.post("/api/auth/verify-otp", async (req, res) => {
   }
 });
 
-// --- ROTAS DA APLICAÇÃO ---
 app.use("/autenticacao", authRoutes);
 app.use("/perfil", perfilRoutes);
 app.use("/", vagaRoutes);

@@ -4,7 +4,7 @@ import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderCandidatoVagas } from '../pages/candidato-vagas.js';
-import  renderLogin    from '../pages/login.js'
+import  {renderLogin}    from '../pages/login.js'
 import { renderVagasInicio } from '../pages/vagas-inicio.js';
 import { renderCadastroConcluido } from '../pages/cadastro-concluido.js';
 import { renderRecrutadorCadastrado } from '../pages/recrutador-cadastrado.js';
@@ -21,6 +21,7 @@ import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderCriarVaga } from '../pages/criar-vagas.js';
 import { renderMinhasVagas } from '../pages/gerenciar-vagas.js';
 import { renderMinhasVagasRecrutador } from '../pages/minhas-vagas-recrutador.js';
+import { renderDashboardRecrutador} from '../pages/dashboard-recrutador.js' ;
 
 function trocarEstiloPagina(nomePagina) {
     const estiloAnterior = document.getElementById('estilo-Dinamico-pagina');
@@ -29,6 +30,7 @@ function trocarEstiloPagina(nomePagina) {
     }
 
     const estilosMap = {
+        "dashboard-recrutador": './view/css/dashboard-recrutador.css',
         "minhas-vagas": './view/css/minhas-vagas.css',
         "gerenciar-vagas": './view/css/gerenciar-vagas.css',
         "criar-vagas": './view/css/criar-vagas.css',
@@ -78,6 +80,10 @@ export function iniciarRouter() {
         app.innerHTML = '';
 
         switch (hash) {
+            case '#dashboard-recrutador':
+                trocarEstiloPagina('dashboard-recrutador');
+                app.appendChild(renderDashboardRecrutador());
+                break;
             case '#minhas-vagas':
                 trocarEstiloPagina('minhas-vagas');
                 app.appendChild(renderMinhasVagasRecrutador());

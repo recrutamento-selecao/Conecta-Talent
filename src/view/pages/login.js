@@ -1,119 +1,211 @@
-import createForm from "../components/form.js";
+import { criarFormularioDinamico } from '../components/form.js';
 
-export function renderLogin() {
-    const container = document.createElement("div");
-    container.id = "login-container";
+export function renderLoginPage() {
+    const container = document.createElement('div');
+    container.id = 'login-container';
 
-    const layout = document.createElement("div");
-    layout.className = "login-layout";
+    const layout = document.createElement('div');
+    layout.className = 'login-layout';
 
-    const painelEsquerdo = document.createElement("div");
-    painelEsquerdo.className = "painel-esquerdo";
+    const painelEsquerdo = document.createElement('div');
+    painelEsquerdo.className = 'painel-esquerdo';
 
-    const imagemPainel = document.createElement("img");
-    imagemPainel.src = "/assets/images/banner-login.png";
-    imagemPainel.alt = "ConectaTalent - Talentos e oportunidades";
+    const imagemPainel = document.createElement('img');
+    imagemPainel.src = '/assets/images/banner-login.png';
+    imagemPainel.alt = 'ConectaTalent - Talentos e oportunidades';
 
     painelEsquerdo.appendChild(imagemPainel);
 
-    const painelDireito = document.createElement("div");
-    painelDireito.className = "painel-direito";
+    const painelDireito = document.createElement('div');
+    painelDireito.className = 'painel-direito';
 
-    const btnVoltar = document.createElement("a");
-    btnVoltar.href = "#home";
-    btnVoltar.className = "btn-voltar";
-    btnVoltar.innerHTML = "← Voltar";
-    btnVoltar.addEventListener("click", (event) => {
+    const btnVoltar = document.createElement('a');
+    btnVoltar.href = '#home';
+    btnVoltar.className = 'btn-voltar';
+    btnVoltar.innerHTML = '← Voltar';
+    btnVoltar.addEventListener('click', (event) => {
         event.preventDefault();
-        window.location.hash = "#home";
+        window.location.hash = '#home';
     });
 
-    const titulo = document.createElement("h2");
-    titulo.className = "titulo-login";
-    titulo.textContent = "Acesse sua conta";
+    const titulo = document.createElement('h2');
+    titulo.className = 'titulo-login';
+    titulo.textContent = 'Acesse sua conta';
 
-    const formContainer = createForm({
-        campos: [
+    const form = document.createElement('form');
+    form.className = 'login-form';
+
+    const formDinamico = criarFormularioDinamico({
+        secoes: [
             {
-                nome: "email",
-                label: "E-mail",
-                tipo: "email",
-                placeholder: ""
-            },
-            {
-                nome: "senha",
-                label: "Senha",
-                tipo: "password",
-                placeholder: ""
+                campos: [
+                    {
+                        id: 'email',
+                        label: 'E-mail',
+                        tipo: 'email',
+                        placeholder: '',
+                        obrigatorio: true
+                    },
+                    {
+                        id: 'senha',
+                        label: 'Senha',
+                        tipo: 'password',
+                        placeholder: '',
+                        obrigatorio: true
+                    }
+                ]
             }
         ],
-        botoes: [
-            {
-                texto: "Entrar",
-                tipo: "submit",
-                className: "botao-enviar"
-            }
-        ]
+        textoContinuar: 'Entrar'
     });
 
-    const form = formContainer.querySelector("form");
-    form.className = "login-form";
+    const acoesRodape = formDinamico.querySelector('.acoes-formulario');
+    if (acoesRodape) {
+        const btnCancelar = acoesRodape.querySelector('#btn-cancelar');
+        if (btnCancelar) btnCancelar.remove();
 
-    const selecaoPerfil = document.createElement("div");
-    selecaoPerfil.className = "selecao-perfil";
-
-    const btnCandidato = document.createElement("button");
-    btnCandidato.type = "button";
-    btnCandidato.className = "perfil ativo";
-    btnCandidato.textContent = "Candidato";
-
-    const btnEmpresa = document.createElement("button");
-    btnEmpresa.type = "button";
-    btnEmpresa.className = "perfil";
-    btnEmpresa.textContent = "Empresa";
-
-    let perfilSelecionado = localStorage.getItem("perfilSelecionado") || "candidato";
-
-    if (perfilSelecionado === "empresa") {
-        btnEmpresa.classList.add("ativo");
-        btnCandidato.classList.remove("ativo");
+        const btnContinuar = acoesRodape.querySelector('#btn-continuar');
+        if (btnContinuar) {
+            btnContinuar.type = 'submit';
+            btnContinuar.className = 'botao-enviar';
+            btnContinuar.textContent = 'Entrar';
+        }
     }
 
-    btnCandidato.addEventListener("click", () => {
-        perfilSelecionado = "candidato";
-        localStorage.setItem("perfilSelecionado", perfilSelecionado);
-        btnCandidato.classList.add("ativo");
-        btnEmpresa.classList.remove("ativo");
+    form.appendChild(formDinamico);
+
+    const selecaoPerfil = document.createElement('div');
+    selecaoPerfil.className = 'selecao-perfil';
+
+    const btnCandidato = document.createElement('button');
+    btnCandidato.type = 'button';
+    btnCandidato.className = 'perfil ativo';
+    btnCandidato.textContent = 'Candidato';
+
+    const btnEmpresa = document.createElement('button');
+    btnEmpresa.type = 'button';
+    btnEmpresa.className = 'perfil';
+    btnEmpresa.textContent = 'Empresa';
+
+    let perfilSelecionado = localStorage.getItem('perfilSelecionado') || 'candidato';
+
+    const aplicarPerfilVisual = () => {
+        if (perfilSelecionado === 'empresa') {
+            btnEmpresa.classList.add('ativo');
+            btnCandidato.classList.remove('ativo');
+        } else {
+            perfilSelecionado = 'candidato';
+            btnCandidato.classList.add('ativo');
+            btnEmpresa.classList.remove('ativo');
+        }
+    };
+
+    aplicarPerfilVisual();
+
+    btnCandidato.addEventListener('click', () => {
+        perfilSelecionado = 'candidato';
+        localStorage.setItem('perfilSelecionado', perfilSelecionado);
+        aplicarPerfilVisual();
     });
 
-    btnEmpresa.addEventListener("click", () => {
-        perfilSelecionado = "empresa";
-        localStorage.setItem("perfilSelecionado", perfilSelecionado);
-        btnEmpresa.classList.add("ativo");
-        btnCandidato.classList.remove("ativo");
+    btnEmpresa.addEventListener('click', () => {
+        perfilSelecionado = 'empresa';
+        localStorage.setItem('perfilSelecionado', perfilSelecionado);
+        aplicarPerfilVisual();
     });
 
     selecaoPerfil.append(btnCandidato, btnEmpresa);
     form.prepend(selecaoPerfil);
 
-    const linkSenha = document.createElement("a");
-    linkSenha.href = "#";
-    linkSenha.className = "esqueceu-senha";
-    linkSenha.textContent = "Esqueci minha senha";
+    const inputEmail = form.querySelector('#email, input[type="email"]');
+    const inputSenha = form.querySelector('#senha, input[type="password"]');
 
-    const botaoEntrar = form.querySelector('button[type="submit"]');
-    form.insertBefore(linkSenha, botaoEntrar);
+    if (inputSenha) {
+        let divSenha = inputSenha.closest('.divSenha');
+        if (!divSenha) {
+            divSenha = document.createElement('div');
+            divSenha.className = 'divSenha';
+            inputSenha.parentNode.insertBefore(divSenha, inputSenha);
+            divSenha.appendChild(inputSenha);
+        }
 
-    const divisor = document.createElement("div");
-    divisor.className = "divisor-login";
-    divisor.innerHTML = "<span></span><p>Ou continue com</p><span></span>";
+        let btnVisibilidade = divSenha.querySelector('.btnVisibilidade');
+        if (!btnVisibilidade) {
+            btnVisibilidade = document.createElement('button');
+            btnVisibilidade.type = 'button';
+            btnVisibilidade.className = 'btnVisibilidade';
+            divSenha.appendChild(btnVisibilidade);
+        }
 
-    const botoesSociais = document.createElement("div");
-    botoesSociais.className = "botoes-sociais";
+        const iconeOlho = document.createElement('img');
+        iconeOlho.alt = 'Alternar visibilidade da senha';
 
-    const btnGoogle = document.createElement("button");
-    btnGoogle.type = "button";
-    btnGoogle.className = "botao-social";
+        const atualizarIconeSenha = () => {
+            const visivel = inputSenha.type === 'text';
+            iconeOlho.src = visivel ? './assets/icons/eye.svg' : './assets/icons/eye-slash.svg';
+            btnVisibilidade.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+        };
+
+        btnVisibilidade.innerHTML = '';
+        btnVisibilidade.appendChild(iconeOlho);
+        atualizarIconeSenha();
+
+        btnVisibilidade.addEventListener('click', () => {
+            inputSenha.type = inputSenha.type === 'password' ? 'text' : 'password';
+            atualizarIconeSenha();
+        });
+    }
+
+    const linkSenha = document.createElement('a');
+    linkSenha.href = '#redefinir-senha';
+    linkSenha.className = 'esqueceu-senha';
+    linkSenha.textContent = 'Esqueci minha senha';
+    linkSenha.addEventListener('click', async (event) => {
+        event.preventDefault();
+
+        const email = inputEmail ? inputEmail.value.trim() : '';
+
+        if (!email) {
+            window.location.hash = '#redefinir-senha';
+            return;
+        }
+
+        try {
+            const response = await fetch('/autenticacao/esqueci-senha', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+
+            const dados = await response.json().catch(() => ({}));
+
+            if (response.ok) {
+                alert(dados.mensagem || 'Link de redefinição enviado! Verifique seu e-mail.');
+            } else {
+                alert(dados.erro || 'Não foi possível enviar o link de redefinição.');
+            }
+        } catch (erro) {
+            console.error('Erro ao solicitar recuperação de senha:', erro);
+            alert('Erro ao conectar com o servidor!');
+        }
+    });
+
+    if (acoesRodape && acoesRodape.parentNode) {
+        acoesRodape.parentNode.insertBefore(linkSenha, acoesRodape);
+    } else {
+        form.appendChild(linkSenha);
+    }
+
+    const divisor = document.createElement('div');
+    divisor.className = 'divisor-login';
+    divisor.innerHTML = '<span></span><p>Ou continue com</p><span></span>';
+
+    const botoesSociais = document.createElement('div');
+    botoesSociais.className = 'botoes-sociais';
+
+    const btnGoogle = document.createElement('button');
+    btnGoogle.type = 'button';
+    btnGoogle.className = 'botao-social';
     btnGoogle.innerHTML = `
         <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -124,9 +216,9 @@ export function renderLogin() {
         Entrar com Google
     `;
 
-    const btnMicrosoft = document.createElement("button");
-    btnMicrosoft.type = "button";
-    btnMicrosoft.className = "botao-social";
+    const btnMicrosoft = document.createElement('button');
+    btnMicrosoft.type = 'button';
+    btnMicrosoft.className = 'botao-social';
     btnMicrosoft.innerHTML = `
         <svg viewBox="0 0 21 21" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
             <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
@@ -138,62 +230,72 @@ export function renderLogin() {
     `;
 
     async function iniciarLoginSocial(provider) {
-        localStorage.setItem("perfilSelecionado", perfilSelecionado);
-        const destinoPosLogin = perfilSelecionado === "empresa"
+        localStorage.setItem('perfilSelecionado', perfilSelecionado);
+        const destinoPosLogin = perfilSelecionado === 'empresa'
             ? `${window.location.origin}/#dashboard-empresa`
             : `${window.location.origin}/#dashboard-candidato`;
 
         try {
-            const response = await fetch("/autenticacao/oauth", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
+            const response = await fetch('/autenticacao/oauth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     provider,
                     redirectTo: destinoPosLogin
                 })
             });
 
-            const dados = await response.json();
+            const dados = await response.json().catch(() => ({}));
 
             if (response.ok && dados.url) {
                 window.location.href = dados.url;
             } else {
-                alert(dados.erro || "Não foi possível iniciar o login social.");
+                alert(dados.erro || dados.error || 'Não foi possível iniciar o login social.');
             }
         } catch (erro) {
-            alert("Erro ao conectar com o servidor!");
+            console.error('Erro no login social:', erro);
+            alert('Erro ao conectar com o servidor!');
         }
     }
 
-    btnGoogle.addEventListener("click", () => iniciarLoginSocial("google"));
-    btnMicrosoft.addEventListener("click", () => iniciarLoginSocial("microsoft"));
+    btnGoogle.addEventListener('click', () => iniciarLoginSocial('google'));
+    btnMicrosoft.addEventListener('click', () => iniciarLoginSocial('microsoft'));
 
     botoesSociais.append(btnGoogle, btnMicrosoft);
 
-    const linkCadastro = document.createElement("p");
-    linkCadastro.className = "link-cadastro-texto";
+    const linkCadastro = document.createElement('p');
+    linkCadastro.className = 'link-cadastro-texto';
     linkCadastro.innerHTML = 'Não possui uma conta? <a href="#tipo-cadastro" class="linkNav">Cadastrar-se</a>';
 
-    linkCadastro.querySelector("a").addEventListener("click", (event) => {
+    linkCadastro.querySelector('a').addEventListener('click', (event) => {
         event.preventDefault();
-        localStorage.setItem("perfilSelecionado", perfilSelecionado);
-        window.location.hash = perfilSelecionado === "empresa" ? "#cadastro-empresa" : "#tipo-cadastro";
+        localStorage.setItem('perfilSelecionado', perfilSelecionado);
+        window.location.hash = '#tipo-cadastro';
     });
 
-    const inputEmail = form.querySelector('input[type="email"]');
-    const inputSenha = form.querySelector('input[type="password"]');
+    const btnSubmit = form.querySelector('button[type="submit"]');
 
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        const email = inputEmail.value.trim();
-        const senha = inputSenha.value.trim();
+        const email = inputEmail ? inputEmail.value.trim() : '';
+        const senha = inputSenha ? inputSenha.value.trim() : '';
+
+        if (!email || !senha) {
+            alert('Preencha o e-mail e a senha.');
+            return;
+        }
+
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Entrando...';
+        }
 
         try {
-            const response = await fetch("/autenticacao/login", {
-                method: "POST",
+            const response = await fetch('/autenticacao/login', {
+                method: 'POST',
                 headers: {
-                    "Content-Type": "application/json"
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
                     email,
@@ -202,7 +304,7 @@ export function renderLogin() {
                 })
             });
 
-            const dados = await response.json();
+            const dados = await response.json().catch(() => ({}));
 
             if (response.ok) {
                 const token =
@@ -212,37 +314,75 @@ export function renderLogin() {
                     dados.data?.session?.access_token;
 
                 if (token) {
-                    localStorage.setItem("token", token);
+                    localStorage.setItem('token', token);
                 }
 
-                const usuario = dados.usuario || dados.user || dados.data?.user || { email, perfil: perfilSelecionado };
-                localStorage.setItem("usuarioLogado", JSON.stringify(usuario));
-                localStorage.setItem("usuario", JSON.stringify(usuario));
+                let usuario =
+                    dados.user ||
+                    dados.usuario ||
+                    dados.data?.user ||
+                    { email };
+                let perfilReal = String(usuario?.perfil_usuario || '').toLowerCase();
 
-                alert("Login realizado com sucesso!");
+                if (token) {
+                    try {
+                        const respMe = await fetch('/autenticacao/me', {
+                            headers: {
+                                Authorization: `Bearer ${token}`
+                            }
+                        });
 
-                const perfilReal = String(usuario?.perfil_usuario || perfilSelecionado).toLowerCase();
+                        if (respMe.ok) {
+                            const dadosMe = await respMe.json();
+                            perfilReal = String(dadosMe.perfil || '').toLowerCase();
+                            usuario = {
+                                ...usuario,
+                                id_usuario: dadosMe.id_usuario || usuario.id_usuario || usuario.id,
+                                perfil_usuario: perfilReal,
+                                recrutador: dadosMe.recrutador || null,
+                                empresa: dadosMe.empresa || null
+                            };
+                        }
+                    } catch (errMe) {
+                        console.error('Erro ao consultar /autenticacao/me:', errMe);
+                    }
+                }
 
-                if (perfilReal === "recrutador") {
-                    window.location.hash = "#criar-vagas";
-                } else if (perfilReal === "empresa") {
-                    window.location.hash = "#dashboard-empresa";
+                if (!perfilReal) {
+                    perfilReal = perfilSelecionado;
+                }
+
+                localStorage.setItem('perfilSelecionado', perfilReal);
+                localStorage.setItem('usuarioLogado', JSON.stringify(usuario));
+                localStorage.setItem('usuario', JSON.stringify(usuario));
+
+                alert('Login realizado com sucesso!');
+
+                if (perfilReal === 'recrutador') {
+                    window.location.hash = '#criar-vagas';
+                } else if (perfilReal === 'empresa') {
+                    window.location.hash = '#dashboard-empresa';
                 } else {
-                    window.location.hash = "#dashboard-candidato";
+                    window.location.hash = '#dashboard-candidato';
                 }
             } else {
-                alert(dados.erro || dados.error || "Não foi possível realizar o login.");
+                alert(dados.erro || dados.error || 'Não foi possível realizar o login.');
             }
         } catch (erro) {
-            console.log("Erro inesperado!", erro);
-            alert("Erro ao conectar com o servidor!");
+            console.error('Erro inesperado ao autenticar:', erro);
+            alert('Erro ao conectar com o servidor!');
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = 'Entrar';
+            }
         }
     });
 
     painelDireito.append(
         btnVoltar,
         titulo,
-        formContainer,
+        form,
         divisor,
         botoesSociais,
         linkCadastro
@@ -253,3 +393,6 @@ export function renderLogin() {
 
     return container;
 }
+
+export { renderLoginPage as renderLogin };
+export default renderLoginPage;

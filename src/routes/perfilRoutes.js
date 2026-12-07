@@ -1,56 +1,38 @@
-router.get("/me", async (req, res) => {
-  try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ erro: "Token não informado." });
-    }
+import { Router } from "express";
+import AuthMiddleware from "../middlewares/authMiddleware.js";
+import EmpresaController from "../controllers/empresaController.js";
+import RecrutadorController from "../controllers/recrutadorController.js";
+import AdministradorMiddleware from "../middlewares/administradorMiddleware.js";
+import AdministradorController from "../controllers/administradorController.js";
+import UnidadeController from "../controllers/unidadeController.js";
+import EmpresaMiddleware from "../middlewares/empresaMiddleware.js";
 
-    const token = authHeader.split(" ")[1];
-    const { data: authData, error: authError } = await conn.auth.getUser(token);
+const router = Router();
 
-    if (authError || !authData?.user) {
-      return res.status(401).json({ erro: "Token inválido ou expirado." });
-    }
+router.post(
+  "/cadastrar/empresa",
+  AuthMiddleware.validarToken,
+  EmpresaMiddleware.validarperfil,
+  EmpresaController.completarPerfil
+);
 
-    const userId = authData.user.id;
+router.post(
+  "/cadastrar/recrutador",
+  AuthMiddleware.validarToken,
+  EmpresaMiddleware.validarperfil,
+  RecrutadorController.completarPerfil
+);
 
-    const { data: usuarioDb } = await conn
-      .from("usuario")
-      .select("perfil_usuario, ativo")
-      .eq("id_usuario", userId)
-      .maybeSingle();
+router.post(
+  "/cadastrar/administrador",
+  AuthMiddleware.validarToken,
+  AdministradorMiddleware.validarAdministrador,
+  AdministradorController.completarPerfil
+);
 
-    const { data: recrutadorDb } = await conn
-      .from("recrutador")
-      .select("id_recrutador, cargo, id_empresa")
-      .eq("id_usuario", userId)
-      .maybeSingle();
+router.post(
+  "/cadastrar/unidade",
+  UnidadeController.cadastrar
+);
 
-    const { data: empresaDb } = await conn
-      .from("empresa")
-      .select("id_empresa")
-      .eq("id_usuario", userId)
-      .maybeSingle();
-
-    let perfilDetectado = usuarioDb?.perfil_usuario?.toLowerCase() || null;
-
-    if (recrutadorDb) {
-      perfilDetectado = "recrutador";
-    } else if (empresaDb && !perfilDetectado) {
-      perfilDetectado = "empresa";
-    }
-
-    if (!perfilDetectado) {
-      perfilDetectado = "candidato";
-    }
-
-    return res.status(200).json({
-      perfil: perfilDetectado,
-      recrutador: recrutadorDb || null,
-      empresa: empresaDb || null,
-    });
-  } catch (err) {
-    console.error("Erro ao buscar perfil do usuário:", err);
-    return res.status(500).json({ erro: "Erro interno no servidor." });
-  }
-});
+export default router;
