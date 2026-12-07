@@ -10,18 +10,18 @@ async function getSupabase() {
         const config = await response.json();
 
         if (!config.supabaseUrl || !config.supabaseKey) {
-            console.error("❌ ERRO: As variáveis do Supabase não foram carregadas do servidor!");
+            console.error('❌ ERRO: As variáveis do Supabase não foram carregadas do servidor!');
         }
 
         supabaseInstance = createClient(config.supabaseUrl, config.supabaseKey);
         return supabaseInstance;
     } catch (error) {
-        console.error("Erro ao obter a configuração do Supabase:", error);
+        console.error('Erro ao obter a configuração do Supabase:', error);
         throw error;
     }
 }
 
-// Objeto proxy completo com suporte ao signInWithPassword, MFA e métodos essenciais
+// Objeto proxy completo com suporte a Auth, Sessão e MFA
 export const supabase = {
     auth: {
         async signInWithPassword(...args) {
@@ -44,6 +44,14 @@ export const supabase = {
             const client = await getSupabase();
             return client.auth.getSession(...args);
         },
+        async setSession(...args) {
+            const client = await getSupabase();
+            return client.auth.setSession(...args);
+        },
+        async getUser(...args) {
+            const client = await getSupabase();
+            return client.auth.getUser(...args);
+        },
         mfa: {
             async enroll(...args) {
                 const client = await getSupabase();
@@ -64,6 +72,10 @@ export const supabase = {
             async listFactors(...args) {
                 const client = await getSupabase();
                 return client.auth.mfa.listFactors(...args);
+            },
+            async getAuthenticatorAssuranceLevel(...args) {
+                const client = await getSupabase();
+                return client.auth.mfa.getAuthenticatorAssuranceLevel(...args);
             }
         }
     }

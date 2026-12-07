@@ -1,6 +1,6 @@
 const ARQUIVOS_BANNER_REDEFINICAO = {
     etapaForm: ['images/banner-redefinicao.png', 'banner-redefinicao.png', 'banner-redefinicao.png'],
-    etapaSucesso: ['images/banner-cadastro.png', 'banner-senha-redefinida.png', 'banner-confirmacao-senha.png']
+    etapaSucesso: ['images/banner-redefinicao.png', 'banner-redefinicao.png', 'banner-redefinicao.png']
 };
 
 function montarCandidatosImagem(listaNomes, imagemCustomizada) {

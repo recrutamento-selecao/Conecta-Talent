@@ -1,75 +1,84 @@
 import { supabase } from '../utils/supabaseClient.js';
 
-export function renderMFAConfig() {
+/**
+ * @param {Object} options
+ * @param {'enroll' | 'verify'} options.mode - 'enroll' para cadastrar QR Code, 'verify' para validar código no login
+ * @param {string} [options.factorId] - ID do fator TOTP verificado (usado no mode 'verify')
+ * @param {string} [options.destinoSucesso] - Hash de destino após concluir (ex: '#dashboard-candidato')
+ */
+export function renderMFAConfig(options = {}) {
+    const {
+        mode = 'enroll',
+        factorId = null,
+        destinoSucesso = '#dashboard-candidato'
+    } = options;
+
     const container = document.createElement('div');
     container.className = 'auth-container';
     container.style.cssText = 'max-width: 450px; margin: 40px auto; padding: 30px; background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);';
 
     container.innerHTML = `
-        <h2 style="margin-bottom: 20px; text-align: center;">Segurança da Conta - 2FA</h2>
+        <h2 style="margin-bottom: 16px; text-align: center;">
+            ${mode === 'verify' ? 'Verificação em Duas Etapas (2FA)' : 'Segurança da Conta - 2FA'}
+        </h2>
         <p style="margin-bottom: 20px; color: #666; text-align: center;">
-            Proteja a sua conta utilizando um aplicativo autenticador (Google Authenticator, Microsoft Authenticator, etc.).
+            ${mode === 'verify'
+                ? 'Digite o código de 6 dígitos do seu aplicativo autenticador para concluir o login.'
+                : 'Proteja a sua conta utilizando um aplicativo autenticador (Google Authenticator, Microsoft Authenticator, etc.).'}
         </p>
 
-        <!-- Bloco temporário de login para testes -->
-        <div id="login-temp-section" style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
-            <p style="font-size: 13px; font-weight: 500; margin-bottom: 8px; color: #334155;">Identificação para Teste (Enquanto o login oficial não fica pronto):</p>
-            <input type="password" id="senha-temp" placeholder="Insira a senha do e-mail thaeny10@hotmail.com" style="width: 100%; padding: 8px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 10px;" />
-        </div>
-
-        <button id="btn-gerar-mfa" style="width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
-            Configurar Autenticador por App
+        <button id="btn-gerar-mfa" style="display: ${mode === 'enroll' ? 'block' : 'none'}; width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+            Gerar QR Code do Autenticador
         </button>
-        
-        <div id="qr-code-section" style="display: none; margin-top: 25px; text-align: center;">
+
+        <div id="qr-code-section" style="display: none; margin-top: 22px; text-align: center;">
             <p style="margin-bottom: 10px; font-weight: 500;">1. Escaneie o QR Code abaixo com o seu aplicativo:</p>
             <div id="qr-code-container" style="display: inline-block; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;"></div>
         </div>
-        
-        <div id="verify-section" style="display: none; margin-top: 25px;">
-            <p style="margin-bottom: 8px; font-weight: 500;">2. Insira o código de 6 dígitos gerado no app:</p>
-            <input type="text" id="codigo-otp-mfa" maxlength="6" placeholder="000000" style="width: 100%; padding: 10px; font-size: 18px; text-align: center; letter-spacing: 4px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 15px;" />
-            <button id="btn-verificar-mfa" style="width: 100%; padding: 12px; background: #16a34a; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
-                Verificar e Ativar 2FA
+
+        <div id="verify-section" style="display: ${mode === 'verify' ? 'block' : 'none'}; margin-top: ${mode === 'verify' ? '0' : '22px'};">
+            <p style="margin-bottom: 8px; font-weight: 500;">
+                ${mode === 'verify' ? 'Código de 6 dígitos:' : '2. Insira o código de 6 dígitos gerado no app:'}
+            </p>
+            <input
+                type="text"
+                id="codigo-otp-mfa"
+                maxlength="6"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="000000"
+                style="width: 100%; padding: 10px; font-size: 18px; text-align: center; letter-spacing: 4px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 15px;"
+            />
+            <button id="btn-verificar-mfa" style="width: 100%; padding: 12px; background: #1d4ed8; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                ${mode === 'verify' ? 'Confirmar Código' : 'Verificar e Ativar 2FA'}
             </button>
         </div>
     `;
 
-    let factorIdTemporario = null;
+    let factorIdAtual = factorId;
 
-    setTimeout(() => {
+    setTimeout(async () => {
         const btnGerar = container.querySelector('#btn-gerar-mfa');
         const btnVerificar = container.querySelector('#btn-verificar-mfa');
+
+        // Se entrou direto no modo 'verify' e não recebeu factorId, busca o fator TOTP ativo
+        if (mode === 'verify' && !factorIdAtual) {
+            const { data: factorsData } = await supabase.auth.mfa.listFactors();
+            const fatorVerificado = factorsData?.totp?.find((f) => f.status === 'verified');
+            factorIdAtual = fatorVerificado?.id || null;
+        }
 
         if (btnGerar) {
             btnGerar.addEventListener('click', async () => {
                 try {
                     btnGerar.disabled = true;
-                    btnGerar.textContent = 'A autenticar e gerar QR Code...';
+                    btnGerar.textContent = 'Gerando QR Code...';
 
-                    // 1. Verifica se já existe sessão ativa
-                    let { data: { session } } = await supabase.auth.getSession();
-
-                    // Se não estiver logado, faz o login automático com a conta de teste
+                    const { data: { session } } = await supabase.auth.getSession();
                     if (!session) {
-                        const senha = container.querySelector('#senha-temp').value.trim();
-                        if (!senha) {
-                            alert('Por favor, insira a senha para gerar a sessão de teste.');
-                            btnGerar.disabled = false;
-                            btnGerar.textContent = 'Configurar Autenticador por App';
-                            return;
-                        }
-
-                        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
-                            email: 'thaeny10@hotmail.com',
-                            password: senha
-                        });
-
-                        if (loginError) throw loginError;
-                        session = loginData.session;
+                        throw new Error('Sessão não encontrada. Faça login novamente.');
                     }
 
-                    // 2. Com a sessão ativa, executa o registo do MFA
                     const { data, error } = await supabase.auth.mfa.enroll({
                         factorType: 'totp',
                         issuer: 'ConectaTalent',
@@ -78,20 +87,17 @@ export function renderMFAConfig() {
 
                     if (error) throw error;
 
-                    factorIdTemporario = data.id;
+                    factorIdAtual = data.id;
 
-                    // Oculta o campo de senha temporário e mostra o QR Code
-                    container.querySelector('#login-temp-section').style.display = 'none';
                     container.querySelector('#qr-code-container').innerHTML = data.totp.qr_code;
                     container.querySelector('#qr-code-section').style.display = 'block';
                     container.querySelector('#verify-section').style.display = 'block';
                     btnGerar.style.display = 'none';
-
                 } catch (err) {
-                    console.error('Erro detalhado ao iniciar MFA:', err);
+                    console.error('Erro ao iniciar MFA:', err);
                     alert('Erro: ' + (err.message || 'Tente novamente.'));
                     btnGerar.disabled = false;
-                    btnGerar.textContent = 'Configurar Autenticador por App';
+                    btnGerar.textContent = 'Gerar QR Code do Autenticador';
                 }
             });
         }
@@ -105,32 +111,44 @@ export function renderMFAConfig() {
                     return;
                 }
 
+                if (!factorIdAtual) {
+                    alert('Fator de autenticação não encontrado.');
+                    return;
+                }
+
                 try {
                     btnVerificar.disabled = true;
-                    btnVerificar.textContent = 'A validar...';
+                    btnVerificar.textContent = 'Validando...';
 
                     const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
-                        factorId: factorIdTemporario
+                        factorId: factorIdAtual
                     });
 
                     if (challengeError) throw challengeError;
 
-                    const { error: verifyError } = await supabase.auth.mfa.verify({
-                        factorId: factorIdTemporario,
+                    const { data: verifyData, error: verifyError } = await supabase.auth.mfa.verify({
+                        factorId: factorIdAtual,
                         challengeId: challengeData.id,
                         code: codigo
                     });
 
                     if (verifyError) throw verifyError;
 
-                    alert('Autenticação de dois fatores (2FA) ativada com sucesso!');
-                    window.location.hash = '#candidato-vagas';
+                    if (verifyData?.access_token) {
+                        localStorage.setItem('token', verifyData.access_token);
+                    }
 
+                    alert(
+                        mode === 'verify'
+                            ? 'Autenticação concluída com sucesso!'
+                            : 'Autenticação de dois fatores (2FA) ativada com sucesso!'
+                    );
+                    window.location.hash = destinoSucesso;
                 } catch (err) {
                     console.error('Erro na verificação do código:', err);
                     alert('Código incorreto ou expirado. Tente novamente.');
                     btnVerificar.disabled = false;
-                    btnVerificar.textContent = 'Verificar e Ativar 2FA';
+                    btnVerificar.textContent = mode === 'verify' ? 'Confirmar Código' : 'Verificar e Ativar 2FA';
                 }
             });
         }

@@ -38,6 +38,11 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
+// --- ROTA DE REDEFINIÇÃO DE SENHA ---
+app.get('/redefinir-senha', (req, res) => {
+    res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
+});
+
 // --- ROTA DE CONFIGURAÇÃO DO SUPABASE ---
 app.get('/api/supabase-config', (req, res) => {
     res.json({
@@ -120,7 +125,7 @@ app.post('/autenticacao/esqueci-senha', async (req, res) => {
 
     try {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-            redirectTo: `http://localhost:${PORT}/#redefinir-senha`
+            redirectTo: `http://localhost:${PORT}/redefinir-senha`
         });
 
         if (error) {

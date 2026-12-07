@@ -1,4 +1,44 @@
 import { criarFormularioDinamico } from '../components/form.js';
+import { supabase } from '../utils/supabaseClient.js';
+import { renderMFAConfig } from './mfaConfig.js';
+
+async function obterFator2FAPorToken(accessToken) {
+    if (!accessToken) return null;
+
+    const supabaseUrl =
+        supabase?.supabaseUrl ||
+        supabase?.auth?.url?.replace(/\/auth\/v1$/, '') ||
+        '';
+    const supabaseKey =
+        supabase?.supabaseKey ||
+        supabase?.headers?.apikey ||
+        '';
+
+    if (!supabaseUrl || !supabaseKey) {
+        return null;
+    }
+
+    try {
+        const res = await fetch(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/user`, {
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+                apikey: supabaseKey
+            }
+        });
+
+        if (!res.ok) return null;
+        const userData = await res.json();
+        const fatores = Array.isArray(userData?.factors) ? userData.factors : [];
+        const fatorTotpVerificado = fatores.find(
+            (f) => f.factor_type === 'totp' && f.status === 'verified'
+        );
+
+        return fatorTotpVerificado?.id || null;
+    } catch (erro) {
+        console.warn('Não foi possível consultar fatores MFA via REST:', erro);
+        return null;
+    }
+}
 
 export function renderLoginPage() {
     const container = document.createElement('div');
@@ -307,14 +347,27 @@ export function renderLoginPage() {
             const dados = await response.json().catch(() => ({}));
 
             if (response.ok) {
+                const session = dados.session || dados.data?.session;
                 const token =
+                    session?.access_token ||
                     dados.token ||
                     dados.access_token ||
-                    dados.session?.access_token ||
                     dados.data?.session?.access_token;
 
                 if (token) {
                     localStorage.setItem('token', token);
+                }
+
+                const temSetSession = typeof supabase?.auth?.setSession === 'function';
+                const temMfaSdk =
+                    typeof supabase?.auth?.mfa?.getAuthenticatorAssuranceLevel === 'function' &&
+                    typeof supabase?.auth?.mfa?.listFactors === 'function';
+
+                if (session?.access_token && session?.refresh_token && temSetSession) {
+                    await supabase.auth.setSession({
+                        access_token: session.access_token,
+                        refresh_token: session.refresh_token
+                    });
                 }
 
                 localStorage.setItem(
@@ -328,10 +381,36 @@ export function renderLoginPage() {
                 );
 
                 localStorage.setItem('perfilSelecionado', perfilSelecionado);
-                alert('Login realizado com sucesso!');
-                window.location.hash = perfilSelecionado === 'empresa'
+
+                const destinoDashboard = perfilSelecionado === 'empresa'
                     ? '#dashboard-empresa'
                     : '#dashboard-candidato';
+
+                let factorId2FA = null;
+
+                if (temSetSession && temMfaSdk) {
+                    const { data: factorsData } = await supabase.auth.mfa.listFactors();
+                    const fatoresVerificados = factorsData?.totp?.filter((f) => f.status === 'verified') || [];
+                    factorId2FA = fatoresVerificados[0]?.id || null;
+                } else {
+                    factorId2FA = await obterFator2FAPorToken(token);
+                }
+
+                // Para sempre na etapa de 2FA após o login:
+                // - 'verify': já existe fator TOTP verificado -> pede código de 6 dígitos
+                // - 'enroll': ainda não existe fator TOTP verificado -> gera QR Code e ativa
+                if (typeof renderMFAConfig === 'function') {
+                    container.replaceChildren(
+                        renderMFAConfig({
+                            mode: factorId2FA ? 'verify' : 'enroll',
+                            factorId: factorId2FA,
+                            destinoSucesso: destinoDashboard
+                        })
+                    );
+                    return;
+                }
+
+                window.location.hash = destinoDashboard;
             } else {
                 alert(dados.erro || dados.error || 'Não foi possível realizar o login.');
             }
