@@ -2,7 +2,7 @@ const CHAVE_CONSENTIMENTO_COOKIES = "conectatalent_consentimento_cookies";
 
 export function obterConsentimentoCookies() {
   try {
-    const bruto = localStorage.getItem(CHAVE_CONSENTIMENTO_COOKIES);
+    const bruto = sessionStorage.getItem(CHAVE_CONSENTIMENTO_COOKIES);
     return bruto ? JSON.parse(bruto) : null;
   } catch {
     return null;
@@ -54,7 +54,7 @@ export function criarBannerCookies({
     };
 
     try {
-      localStorage.setItem(CHAVE_CONSENTIMENTO_COOKIES, JSON.stringify(registro));
+      sessionStorage.setItem(CHAVE_CONSENTIMENTO_COOKIES, JSON.stringify(registro));
     } catch {
       // ignora caso o storage esteja bloqueado
     }

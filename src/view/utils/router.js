@@ -26,10 +26,24 @@ import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
 import { renderModalDetalhesVaga } from '../pages/modal-detalhes-vaga.js';
 import { criarBannerCookies, obterConsentimentoCookies } from '../components/banner-cookies.js';
 
-if (!obterConsentimentoCookies()) {
-    criarBannerCookies({
-        linkPoliticaPrivacidade: "#sobre-nos"
-    });
+function removerBannerCookies() {
+    const banner = document.getElementById('banner-cookies-conectatalent');
+    if (banner) {
+        banner.remove();
+    }
+}
+
+function atualizarBannerCookiesRota(ehHome) {
+    if (!ehHome) {
+        removerBannerCookies();
+        return;
+    }
+
+    if (!obterConsentimentoCookies()) {
+        criarBannerCookies({
+            linkPoliticaPrivacidade: "#sobre-nos"
+        });
+    }
 }
 
 function trocarEstiloPagina(nomePagina) {
@@ -89,9 +103,9 @@ export function iniciarRouter() {
     function navegar() {
         const hash = window.location.hash;
         app.innerHTML = '';
+        let ehHome = false;
 
         switch (hash) {
-            
             case "#detalhes-vaga":
                 trocarEstiloPagina('modal-detalhes-vaga');
                 app.appendChild(renderModalDetalhesVaga());
@@ -191,12 +205,13 @@ export function iniciarRouter() {
             case '#home':
             case '':
             default:
+                ehHome = true;
                 trocarEstiloPagina('home');
                 app.appendChild(renderHome());
                 break;
-                
         }
 
+        atualizarBannerCookiesRota(ehHome);
         window.scrollTo(0, 0);
     }
 
