@@ -19,12 +19,12 @@ import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js'
 import { renderConfiguracaoConta } from '../pages/configuracao-conta.js';
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderCriarVaga } from '../pages/criar-vagas.js';
-import { renderMinhasVagas } from '../pages/gerenciar-vagas.js';
 import { renderMinhasVagasRecrutador } from '../pages/minhas-vagas-recrutador.js';
 import { renderDashboardRecrutador } from '../pages/dashboard-recrutador.js';
 import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
 import { renderModalDetalhesVaga } from '../pages/modal-detalhes-vaga.js';
 import { criarBannerCookies, obterConsentimentoCookies } from '../components/banner-cookies.js';
+
 
 function removerBannerCookies() {
     const banner = document.getElementById('banner-cookies-conectatalent');
@@ -56,7 +56,7 @@ function trocarEstiloPagina(nomePagina) {
         "modal-detalhes-vaga": './css/modal-detalhes-vaga.css',
         "dashboard-empresa": './css/dashboard-empresa.css',
         "dashboard-recrutador": './css/dashboard-recrutador.css',
-        "minhas-vagas": './css/minhas-vagas.css',
+        "minhas-vagas": './view/css/minhas-vagas.css',
         "gerenciar-vagas": './css/gerenciar-vagas.css',
         "criar-vagas": './css/criar-vagas.css',
         "relatorio-vagas": './css/relatorio-vagas.css',
@@ -122,9 +122,9 @@ export function iniciarRouter() {
                 trocarEstiloPagina('minhas-vagas');
                 app.appendChild(renderMinhasVagasRecrutador());
                 break;
-            case '#gerenciar-vagas':
-                trocarEstiloPagina('gerenciar-vagas');
-                app.appendChild(renderMinhasVagas());
+            case '#minhas-vagas-recrutador':
+                trocarEstiloPagina('minhas-vagas-recrutador');
+                app.appendChild(renderMinhasVagasRecrutador('Thaeny Soares'));
                 break;
             case '#criar-vagas':
                 trocarEstiloPagina('criar-vagas');
