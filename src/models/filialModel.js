@@ -135,3 +135,14 @@ export async function excluirEndereco(id_endereco) {
     if (error) throw error;
     return data;
 }
+
+export async function enderecoEmUso(id_endereco) {
+    const { data, error } = await conn
+        .from(TABELA_UNIDADE)
+        .select('id_unidade')
+        .eq('id_endereco', Number(id_endereco));
+
+    if (error) throw error;
+
+    return data.length > 0;
+}

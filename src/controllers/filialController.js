@@ -8,23 +8,28 @@ import {
     removerFilial
 } from '../services/filialService.js';
 
-// Formato do banco (snake_case) -> formato da tela (camelCase)
-const paraApi = (linha) => ({
-    id: linha.id_unidade,
-    nomeFantasia: linha.nome_fantasia,
-    cnpj: linha.cnpj,
-    cep: linha.endereco?.cep ?? '',
-    logradouro: linha.endereco?.logradouro ?? '',
-    numero: linha.endereco?.numero ?? '',
-    complemento: linha.endereco?.complemento ?? '',
-    bairro: linha.endereco?.bairro ?? '',
-    cidade: linha.endereco?.cidade ?? '',
-    uf: linha.endereco?.estado ?? ''
-});
+// Formatar dados para a resposta da API
+const paraApi = (linha) => {
+    const endereco = Array.isArray(linha.endereco)
+        ? linha.endereco[0]
+        : linha.endereco;
 
-// Tratamento de erros
+    return {
+        id: linha.id_unidade,
+        nomeFantasia: linha.nome_fantasia,
+        cnpj: linha.cnpj,
+        cep: endereco?.cep ?? '',
+        logradouro: endereco?.logradouro ?? '',
+        numero: endereco?.numero ?? '',
+        complemento: endereco?.complemento ?? '',
+        bairro: endereco?.bairro ?? '',
+        cidade: endereco?.cidade ?? '',
+        uf: endereco?.estado ?? ''
+    };
+};
+
+// Tratar erros
 function responderFalha(res, erro) {
-    // 23505 = CNPJ já cadastrado
     if (erro?.code === '23505') {
         return res.status(409).json({
             error: 'Já existe uma filial cadastrada com este CNPJ.'
@@ -38,36 +43,42 @@ function responderFalha(res, erro) {
     });
 }
 
-// Validar identificador
+// Validar ID recebido pela rota
 const lerId = (req) => {
     const id = Number(req.params.id);
+
     return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-// GET - Listar filiais
+// Listar filiais
 export async function listar(req, res) {
     try {
-        const dados = await listarFiliais(req.idEmpresa);
+        const filiais = await listarFiliais(req.idEmpresa);
 
-        return res.status(200).json(dados.map(paraApi));
+        return res.status(200).json(
+            filiais.map(paraApi)
+        );
     } catch (erro) {
         return responderFalha(res, erro);
     }
 }
 
-// POST - Criar filial
+// Cadastrar filial
 export async function criar(req, res) {
-    const { dados, campos } = lerCorpo(req.body);
-
-    if (Object.keys(campos).length) {
-        return res.status(400).json({
-            error: 'Dados inválidos.',
-            campos
-        });
-    }
-
     try {
-        const filial = await cadastrarFilial(dados, req.idEmpresa);
+        const { dados, campos } = lerCorpo(req.body);
+
+        if (Object.keys(campos).length > 0) {
+            return res.status(400).json({
+                error: 'Dados inválidos.',
+                campos
+            });
+        }
+
+        const filial = await cadastrarFilial(
+            dados,
+            req.idEmpresa
+        );
 
         return res.status(201).json(paraApi(filial));
     } catch (erro) {
@@ -75,26 +86,26 @@ export async function criar(req, res) {
     }
 }
 
-// PUT - Atualizar filial
+// Atualizar filial
 export async function atualizar(req, res) {
-    const id = lerId(req);
-
-    if (!id) {
-        return res.status(400).json({
-            error: 'Identificador inválido.'
-        });
-    }
-
-    const { dados, campos } = lerCorpo(req.body);
-
-    if (Object.keys(campos).length) {
-        return res.status(400).json({
-            error: 'Dados inválidos.',
-            campos
-        });
-    }
-
     try {
+        const id = lerId(req);
+
+        if (!id) {
+            return res.status(400).json({
+                error: 'ID da filial inválido.'
+            });
+        }
+
+        const { dados, campos } = lerCorpo(req.body);
+
+        if (Object.keys(campos).length > 0) {
+            return res.status(400).json({
+                error: 'Dados inválidos.',
+                campos
+            });
+        }
+
         const filial = await editarFilial(
             id,
             req.idEmpresa,
@@ -113,26 +124,29 @@ export async function atualizar(req, res) {
     }
 }
 
-// DELETE - Excluir filial
+// Excluir filial
 export async function excluir(req, res) {
-    const id = lerId(req);
-
-    if (!id) {
-        return res.status(400).json({
-            error: 'Identificador inválido.'
-        });
-    }
-
     try {
-        const resultado = await removerFilial(id, req.idEmpresa);
+        const id = lerId(req);
 
-        if (!resultado || resultado.length === 0) {
+        if (!id) {
+            return res.status(400).json({
+                error: 'ID da filial inválido.'
+            });
+        }
+
+        const resultado = await removerFilial(
+            id,
+            req.idEmpresa
+        );
+
+        if (!resultado) {
             return res.status(404).json({
                 error: 'Filial não encontrada.'
             });
         }
 
-        return res.status(204).end();
+        return res.status(204).send();
     } catch (erro) {
         return responderFalha(res, erro);
     }
