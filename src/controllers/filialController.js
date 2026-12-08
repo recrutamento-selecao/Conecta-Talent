@@ -10,16 +10,16 @@ import {
 
 // Formato do banco (snake_case) -> formato da tela (camelCase)
 const paraApi = (linha) => ({
-    id: linha.id_filial,
+    id: linha.id_unidade,
     nomeFantasia: linha.nome_fantasia,
     cnpj: linha.cnpj,
-    cep: linha.cep,
-    logradouro: linha.logradouro,
-    numero: linha.numero,
-    complemento: linha.complemento ?? '',
-    bairro: linha.bairro,
-    cidade: linha.cidade,
-    uf: linha.uf
+    cep: linha.endereco?.cep ?? '',
+    logradouro: linha.endereco?.logradouro ?? '',
+    numero: linha.endereco?.numero ?? '',
+    complemento: linha.endereco?.complemento ?? '',
+    bairro: linha.endereco?.bairro ?? '',
+    cidade: linha.endereco?.cidade ?? '',
+    uf: linha.endereco?.estado ?? ''
 });
 
 // Tratamento de erros
