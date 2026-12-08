@@ -138,7 +138,7 @@ const CSS_CADASTRO_CANDIDATO = `
 .cadastro-container .cadastro-form.grade-dois-campos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 18px;
+    gap: 10px 18px;
     width: 100%;
     max-width: none;
     margin: 0;
@@ -173,7 +173,7 @@ const CSS_CADASTRO_CANDIDATO = `
 .cadastro-container .campo-caixa {
     display: flex;
     align-items: center;
-    height: 38px;
+    height: 36px;
     width: 100%;
     min-width: 0;
     background-color: #ffffff;
@@ -317,6 +317,11 @@ const CSS_CADASTRO_CANDIDATO = `
     background-color: #1e40af;
 }
 
+.cadastro-container .botao-enviar:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 .cadastro-container .botao-secundario {
     background-color: #ffffff;
     color: var(--text-primary, #1e293b);
@@ -449,7 +454,7 @@ async function buscarEnderecoPorCEP(cepFormatado) {
             logradouro: dados.logradouro || '',
             bairro: dados.bairro || '',
             cidade: dados.localidade || '',
-            estado: dados.estado || dados.uf || ''
+            estado: (dados.uf || dados.estado || '').toUpperCase()
         };
     } catch {
         return null;
@@ -463,10 +468,11 @@ export function renderCadastroCandidato() {
 
     const estadoCandidato = {
         dadosPessoais: {
-            nomeCompleto: '',
+            nome: '',
             email: '',
             cpf: '',
             telefone: '',
+            data_nascimento: '',
             senha: '',
             confirmarSenha: ''
         },
@@ -562,6 +568,13 @@ export function renderCadastroCandidato() {
         inputCep.setAttribute('inputmode', 'numeric');
         inputCep.setAttribute('maxlength', '9');
 
+        if (inputEstado) {
+            inputEstado.setAttribute('maxlength', '2');
+            inputEstado.addEventListener('input', () => {
+                inputEstado.value = inputEstado.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 2);
+            });
+        }
+
         let ultimoCepConsultado = '';
 
         const consultarEPreencher = async () => {
@@ -585,7 +598,7 @@ export function renderCadastroCandidato() {
                 inputCidade.value = enderecoEncontrado.cidade;
             }
             if (inputEstado && enderecoEncontrado.estado) {
-                inputEstado.value = enderecoEncontrado.estado;
+                inputEstado.value = enderecoEncontrado.estado.slice(0, 2).toUpperCase();
             }
 
             estadoCandidato.endereco = {
@@ -669,7 +682,7 @@ export function renderCadastroCandidato() {
                 <label>Nome completo <span class="asterisco">*</span></label>
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/person-cinza.svg" alt="" width="15" height="15"></span>
-                    <input type="text" name="nomeCompleto" class="campo-input" value="${estadoCandidato.dadosPessoais.nomeCompleto}" required>
+                    <input type="text" name="nome" class="campo-input" value="${estadoCandidato.dadosPessoais.nome}" required>
                 </div>
             </div>
 
@@ -694,6 +707,14 @@ export function renderCadastroCandidato() {
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/telephone-cinza.svg" alt="" width="15" height="15"></span>
                     <input type="tel" name="telefone" class="campo-input" placeholder="(00) 00000-0000" value="${formatarTelefone(estadoCandidato.dadosPessoais.telefone)}" required>
+                </div>
+            </div>
+
+            <div class="grupo-campo linha-inteira">
+                <label>Data de nascimento <span class="asterisco">*</span></label>
+                <div class="campo-caixa">
+                    <span class="campo-icone"><img src="/assets/icons/calendar-cinza.svg" alt="" width="15" height="15" onerror="this.style.display='none'"></span>
+                    <input type="date" name="data_nascimento" class="campo-input" value="${estadoCandidato.dadosPessoais.data_nascimento}" required>
                 </div>
             </div>
 
@@ -742,6 +763,7 @@ export function renderCadastroCandidato() {
         form1.addEventListener('submit', (event) => {
             event.preventDefault();
             const dados = Object.fromEntries(new FormData(form1).entries());
+            dados.nome = String(dados.nome || '').trim();
             dados.email = normalizarEmail(dados.email).trim();
             dados.cpf = formatarCPF(dados.cpf);
             dados.telefone = formatarTelefone(dados.telefone);
@@ -820,10 +842,10 @@ export function renderCadastroCandidato() {
             </div>
 
             <div class="grupo-campo linha-inteira">
-                <label>Estado <span class="asterisco">*</span></label>
+                <label>Estado (UF) <span class="asterisco">*</span></label>
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="15" height="15"></span>
-                    <input type="text" name="estado" class="campo-input" value="${estadoCandidato.endereco.estado}" required>
+                    <input type="text" name="estado" class="campo-input" placeholder="SP" maxlength="2" value="${estadoCandidato.endereco.estado}" required>
                 </div>
             </div>
 
@@ -834,7 +856,7 @@ export function renderCadastroCandidato() {
 
             <div class="acoes-cadastro entre-extremos linha-inteira">
                 <button type="button" id="btn-voltar-etapa1" class="botao-secundario">Voltar</button>
-                <button type="submit" class="botao-enviar">Finalizar cadastro</button>
+                <button type="submit" id="btn-finalizar-cadastro" class="botao-enviar">Finalizar cadastro</button>
             </div>
         `;
 
@@ -860,70 +882,47 @@ export function renderCadastroCandidato() {
                 ...Object.fromEntries(new FormData(form2).entries())
             };
 
+            const btnSubmit = form2.querySelector('#btn-finalizar-cadastro');
+            if (btnSubmit) btnSubmit.disabled = true;
+
+            const payload = {
+                nome: String(estadoCandidato.dadosPessoais.nome || '').trim(),
+                email: normalizarEmail(estadoCandidato.dadosPessoais.email).trim(),
+                senha: estadoCandidato.dadosPessoais.senha,
+                cpf: formatarCPF(estadoCandidato.dadosPessoais.cpf),
+                telefone: formatarTelefone(estadoCandidato.dadosPessoais.telefone),
+                data_nascimento: estadoCandidato.dadosPessoais.data_nascimento,
+                endereco: {
+                    cep: formatarCEP(estadoCandidato.endereco.cep),
+                    logradouro: String(estadoCandidato.endereco.logradouro || '').trim(),
+                    numero: String(estadoCandidato.endereco.numero || '').trim(),
+                    complemento: String(estadoCandidato.endereco.complemento || '').trim() || null,
+                    bairro: String(estadoCandidato.endereco.bairro || '').trim(),
+                    cidade: String(estadoCandidato.endereco.cidade || '').trim(),
+                    estado: String(estadoCandidato.endereco.estado || '').trim().toUpperCase().slice(0, 2)
+                }
+            };
+
             try {
-                let token = localStorage.getItem('token');
+                const resposta = await fetch('/autenticacao/cadastro/candidato', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
 
-                if (!token) {
-                    const resAuth = await fetch('/autenticacao/cadastro/candidato', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            ...estadoCandidato.dadosPessoais,
-                            ...estadoCandidato.endereco
-                        })
-                    });
+                const dados = await resposta.json().catch(() => ({}));
 
-                    const dadosAuth = await resAuth.json();
-
-                    if (!resAuth.ok) {
-                        alert(dadosAuth.erro || 'Erro ao criar conta do candidato!');
-                        return;
-                    }
-
-                    token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
-                    if (token) {
-                        localStorage.setItem('token', token);
-                    }
+                if (!resposta.ok) {
+                    alert(dados.erro || dados.mensagem || 'Erro ao realizar cadastro do candidato.');
+                    return;
                 }
 
-                if (token) {
-                    const payloadCandidato = {
-                        nome_completo: estadoCandidato.dadosPessoais.nomeCompleto,
-                        email: estadoCandidato.dadosPessoais.email,
-                        cpf: estadoCandidato.dadosPessoais.cpf,
-                        telefone: estadoCandidato.dadosPessoais.telefone,
-                        endereco: {
-                            cep: estadoCandidato.endereco.cep,
-                            logradouro: estadoCandidato.endereco.logradouro,
-                            numero: estadoCandidato.endereco.numero,
-                            complemento: estadoCandidato.endereco.complemento || null,
-                            bairro: estadoCandidato.endereco.bairro,
-                            cidade: estadoCandidato.endereco.cidade,
-                            estado: estadoCandidato.endereco.estado
-                        }
-                    };
-
-                    const resPerfil = await fetch('/autenticacao/candidato/completar-perfil', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify(payloadCandidato)
-                    });
-
-                    const dadosPerfil = await resPerfil.json();
-
-                    if (!resPerfil.ok) {
-                        alert(dadosPerfil.mensagem || 'Erro ao salvar dados do candidato!');
-                        return;
-                    }
-                }
-
-                alert('Cadastro de candidato realizado com sucesso!');
+                alert(dados.mensagem || 'Cadastro de candidato realizado com sucesso!');
                 window.location.hash = '#login';
-            } catch (erro) {
+            } catch {
                 alert('Erro ao conectar com o servidor!');
+            } finally {
+                if (btnSubmit) btnSubmit.disabled = false;
             }
         });
 

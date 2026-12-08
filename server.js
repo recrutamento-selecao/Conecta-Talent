@@ -3,6 +3,8 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
+import { supabase, supabaseAdmin } from './src/config/supabase.js';
+import authRoutes from './src/routes/authRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,16 +24,6 @@ app.use(express.static(path.join(__dirname, 'src', 'view')));
 app.use('/view', express.static(path.join(__dirname, 'src', 'view')));
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/src', express.static(path.join(__dirname, 'src')));
-
-// Inicializa o cliente do Supabase no backend
-const supabase = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_PUBLISHABLE_KEY
-);
-
-const supabaseAdmin = process.env.SUPABASE_SECRET_KEY
-    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY)
-    : null;
 
 // --- ROTA RAIZ ---
 app.get('/', (req, res) => {
@@ -69,11 +61,19 @@ app.post('/autenticacao/login', async (req, res) => {
             return res.status(401).json({ erro: error.message });
         }
 
+        let usuarioAuth = data.user;
+        if (supabaseAdmin && data.user?.id) {
+            const { data: adminUserData } = await supabaseAdmin.auth.admin.getUserById(data.user.id);
+            if (adminUserData?.user) {
+                usuarioAuth = adminUserData.user;
+            }
+        }
+
         const dbClient = supabaseAdmin || supabase;
         const { data: dadosUsuarioBanco, error: erroUsuarioBanco } = await dbClient
             .from('usuario')
             .select('id_usuario, perfil_usuario, ativo')
-            .eq('id_usuario', data.user.id)
+            .eq('id_usuario', usuarioAuth.id)
             .single();
 
         if (erroUsuarioBanco || !dadosUsuarioBanco) {
@@ -94,7 +94,7 @@ app.post('/autenticacao/login', async (req, res) => {
             'candidato';
 
         const usuario = {
-            ...data.user,
+            ...usuarioAuth,
             perfil: perfilFinal,
             perfil_usuario: dadosUsuarioBanco.perfil_usuario
         };
@@ -226,6 +226,9 @@ app.post('/autenticacao/redefinir-senha', async (req, res) => {
         return res.status(500).json({ erro: 'Erro interno no servidor.' });
     }
 });
+
+// --- ROTAS DE CADASTRO E PERFIL ---
+app.use('/autenticacao', authRoutes);
 
 // --- ROTA DE BACKEND PARA ENVIAR/DISPARAR O OTP POR E-MAIL ---
 app.post('/api/auth/send-otp', async (req, res) => {

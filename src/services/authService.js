@@ -1,0 +1,383 @@
+import { supabase, supabaseAdmin } from "../config/supabase.js";
+import UsuarioModel from "../models/usuarioModel.js";
+import CandidatoModel from "../models/candidatoModel.js";
+import EnderecoModel from "../models/enderecoModel.js";
+
+function formatarCPF(cpf) {
+    const digitos = String(cpf || "").replace(/\D/g, "");
+    if (digitos.length === 11) {
+        return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+    }
+    return String(cpf || "").trim().slice(0, 14);
+}
+
+function formatarCEP(cep) {
+    const digitos = String(cep || "").replace(/\D/g, "");
+    if (digitos.length === 8) {
+        return digitos.replace(/(\d{5})(\d{3})/, "$1-$2");
+    }
+    return String(cep || "").trim().slice(0, 9);
+}
+
+function separarTelefone(dados) {
+    if (dados && typeof dados.telefone === "object" && dados.telefone !== null) {
+        return {
+            ddi: String(dados.telefone.ddi || "55").replace(/\D/g, "").slice(0, 5) || "55",
+            ddd: String(dados.telefone.ddd || "").replace(/\D/g, "").slice(0, 5),
+            numero: String(dados.telefone.numero || "").replace(/\D/g, "").slice(0, 20),
+            tipo_telefone: String(dados.telefone.tipo_telefone || dados.tipo_telefone || "Celular").trim().slice(0, 30)
+        };
+    }
+
+    const ddiInformado = String(dados?.ddi || "").replace(/\D/g, "").slice(0, 5);
+    const dddInformado = String(dados?.ddd || "").replace(/\D/g, "").slice(0, 5);
+    const numeroInformado = String(dados?.numero || "").replace(/\D/g, "").slice(0, 20);
+
+    if (dddInformado && numeroInformado) {
+        return {
+            ddi: ddiInformado || "55",
+            ddd: dddInformado,
+            numero: numeroInformado,
+            tipo_telefone: String(dados?.tipo_telefone || "Celular").trim().slice(0, 30)
+        };
+    }
+
+    let digitos = String(dados?.telefone || "").replace(/\D/g, "");
+    let ddi = ddiInformado || "55";
+
+    if (!ddiInformado && digitos.length > 11 && digitos.startsWith("55")) {
+        ddi = "55";
+        digitos = digitos.slice(2);
+    }
+
+    const ddd = dddInformado || digitos.slice(0, 2);
+    const numero = numeroInformado || digitos.slice(ddd.length);
+
+    return {
+        ddi,
+        ddd,
+        numero,
+        tipo_telefone: String(dados?.tipo_telefone || "Celular").trim().slice(0, 30)
+    };
+}
+
+class AuthService {
+    static async login(email, senha) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: String(email || "").trim(),
+            password: senha
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        let usuarioAuth = data.user;
+        if (usuarioAuth?.id) {
+            const { data: adminUserData } = await supabaseAdmin.auth.admin.getUserById(usuarioAuth.id);
+            if (adminUserData?.user) {
+                usuarioAuth = adminUserData.user;
+            }
+        }
+
+        const dadosUsuarioBanco = usuarioAuth?.id
+            ? await UsuarioModel.buscarPorId(usuarioAuth.id)
+            : null;
+
+        const perfilFinal =
+            dadosUsuarioBanco?.perfil_usuario ||
+            usuarioAuth?.user_metadata?.perfil ||
+            "candidato";
+
+        const usuarioCompleto = {
+            ...usuarioAuth,
+            perfil: perfilFinal,
+            perfil_usuario: perfilFinal
+        };
+
+        return {
+            token: data.session?.access_token || null,
+            session: data.session,
+            user: usuarioCompleto
+        };
+    }
+
+    static async loginOAuth(provider, redirectTo) {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+            provider,
+            options: {
+                redirectTo,
+                scopes: provider === "azure" ? "email profile openid" : undefined
+            }
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        return {
+            url: data.url
+        };
+    }
+
+    static async cadastrarCandidato(dados) {
+        const {
+            nome,
+            email,
+            senha,
+            cpf,
+            data_nascimento,
+            linkedin,
+            url_portfolio,
+            endereco
+        } = dados;
+
+        const nomeExibicao = String(nome || "").trim();
+        const telefonePartes = separarTelefone(dados);
+
+        if (!telefonePartes.ddd || !telefonePartes.numero) {
+            throw new Error("DDD e número de telefone são obrigatórios.");
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+            email: String(email || "").trim(),
+            password: senha,
+            options: {
+                data: {
+                    name: nomeExibicao,
+                    full_name: nomeExibicao,
+                    display_name: nomeExibicao,
+                    nome: nomeExibicao,
+                    perfil: "candidato"
+                }
+            }
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        const idUsuario = data?.user?.id;
+        if (!idUsuario) {
+            throw new Error("Não foi possível obter o ID do usuário no Supabase Auth.");
+        }
+
+        let usuarioCriado = null;
+        let enderecoCriado = null;
+        let telefoneCriado = null;
+        let vinculoTelefoneCriado = false;
+
+        try {
+            if (nomeExibicao) {
+                await supabaseAdmin.auth.admin.updateUserById(idUsuario, {
+                    user_metadata: {
+                        name: nomeExibicao,
+                        full_name: nomeExibicao,
+                        display_name: nomeExibicao,
+                        nome: nomeExibicao,
+                        perfil: "candidato"
+                    }
+                });
+            }
+
+            usuarioCriado = await UsuarioModel.criar(idUsuario, "Candidato");
+
+            const { data: telData, error: telError } = await supabaseAdmin
+                .from("telefone")
+                .insert({
+                    ddi: telefonePartes.ddi,
+                    ddd: telefonePartes.ddd,
+                    numero: telefonePartes.numero
+                })
+                .select()
+                .single();
+
+            if (telError) {
+                throw telError;
+            }
+            telefoneCriado = telData;
+
+            const { error: vincError } = await supabaseAdmin
+                .from("usuario_telefone")
+                .insert({
+                    id_usuario: idUsuario,
+                    id_telefone: telefoneCriado.id_telefone,
+                    tipo_telefone: telefonePartes.tipo_telefone
+                });
+
+            if (vincError) {
+                throw vincError;
+            }
+            vinculoTelefoneCriado = true;
+
+            enderecoCriado = await EnderecoModel.criar({
+                logradouro: endereco.logradouro.trim().slice(0, 150),
+                numero: endereco.numero.trim().slice(0, 10),
+                complemento: endereco.complemento?.trim()?.slice(0, 100) || null,
+                bairro: endereco.bairro.trim().slice(0, 100),
+                cidade: endereco.cidade.trim().slice(0, 100),
+                estado: endereco.estado.trim().toUpperCase().slice(0, 2),
+                cep: formatarCEP(endereco.cep)
+            });
+
+            const candidatoCriado = await CandidatoModel.criar({
+                id_usuario: idUsuario,
+                id_endereco: enderecoCriado.id_endereco,
+                nome: nomeExibicao.slice(0, 150),
+                cpf: formatarCPF(cpf),
+                data_nascimento,
+                linkedin: linkedin?.trim()?.slice(0, 255) || null,
+                url_portfolio: url_portfolio?.trim()?.slice(0, 255) || null
+            });
+
+            return {
+                token: data.session?.access_token || null,
+                session: data.session,
+                user: {
+                    ...data.user,
+                    perfil: "candidato",
+                    perfil_usuario: "Candidato"
+                },
+                usuario: usuarioCriado,
+                candidato: candidatoCriado,
+                endereco: enderecoCriado,
+                telefone: telefoneCriado
+            };
+        } catch (err) {
+            if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
+                await supabaseAdmin
+                    .from("usuario_telefone")
+                    .delete()
+                    .eq("id_usuario", idUsuario)
+                    .eq("id_telefone", telefoneCriado.id_telefone)
+                    .catch(() => {});
+            }
+            if (telefoneCriado?.id_telefone) {
+                await supabaseAdmin
+                    .from("telefone")
+                    .delete()
+                    .eq("id_telefone", telefoneCriado.id_telefone)
+                    .catch(() => {});
+            }
+            if (enderecoCriado?.id_endereco) {
+                await EnderecoModel.excluir(enderecoCriado.id_endereco).catch(() => {});
+            }
+            if (usuarioCriado) {
+                await UsuarioModel.excluir(idUsuario).catch(() => {});
+            }
+            await supabaseAdmin.auth.admin.deleteUser(idUsuario).catch(() => {});
+            throw new Error(`Erro ao salvar perfil do candidato: ${err.message}`);
+        }
+    }
+
+    static async cadastrarEmpresa(dados) {
+        const {
+            email,
+            senha,
+            nomeEmpresa,
+            cnpj,
+            telefone,
+            nomeFantasia,
+            porte,
+            tipo,
+            endereco,
+            cep,
+            estado,
+            cidade
+        } = dados;
+
+        const nomeExibicao = String(nomeEmpresa || "").trim();
+
+        const { data, error } = await supabase.auth.signUp({
+            email: String(email || "").trim(),
+            password: senha,
+            options: {
+                data: {
+                    name: nomeExibicao,
+                    full_name: nomeExibicao,
+                    display_name: nomeExibicao,
+                    nomeEmpresa: nomeExibicao,
+                    cnpj,
+                    telefone,
+                    nomeFantasia,
+                    porte,
+                    tipo,
+                    endereco,
+                    cep,
+                    estado,
+                    cidade,
+                    perfil: "empresa"
+                }
+            }
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        if (data?.user?.id) {
+            if (nomeExibicao) {
+                const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+                    data.user.id,
+                    {
+                        user_metadata: {
+                            name: nomeExibicao,
+                            full_name: nomeExibicao,
+                            display_name: nomeExibicao,
+                            nomeEmpresa: nomeExibicao,
+                            cnpj,
+                            telefone,
+                            nomeFantasia,
+                            porte,
+                            tipo,
+                            endereco,
+                            cep,
+                            estado,
+                            cidade,
+                            perfil: "empresa"
+                        }
+                    }
+                );
+
+                if (updateError) {
+                    console.error("[cadastrarEmpresa] Erro no updateUserById:", updateError.message);
+                }
+            }
+
+            await supabaseAdmin.from("usuario").upsert({
+                id_usuario: data.user.id,
+                perfil_usuario: "Empresa"
+            });
+        }
+
+        return {
+            token: data.session?.access_token || null,
+            session: data.session,
+            user: data.user
+        };
+    }
+
+    static async atualizarDadosEmpresa(usuario, dadosComplementares) {
+        const { data, error } = await supabase.auth.updateUser({
+            data: {
+                ...usuario.user_metadata,
+                ...dadosComplementares,
+                perfil: "empresa"
+            }
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        return {
+            user: data.user
+        };
+    }
+
+    static async buscarPorIdUsuario(idUsuario) {
+        return UsuarioModel.buscarPorId(idUsuario);
+    }
+}
+
+export default AuthService;
