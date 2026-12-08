@@ -45,25 +45,44 @@ class AuthController {
     }
 
     static async cadastrarCandidato(req, res) {
-        const { email, senha, nome, cpf, telefone } = req.body;
+        const {
+            nome,
+            email,
+            senha,
+            cpf,
+            telefone,
+            data_nascimento,
+            endereco
+        } = req.body;
 
-        if (!email || !senha || !nome) {
-            return res.status(400).json({ erro: "Nome, e-mail e senha são obrigatórios." });
+        if (!nome || !email || !senha || !cpf || !telefone || !data_nascimento) {
+            return res.status(400).json({
+                erro: "Preencha todos os dados pessoais obrigatórios."
+            });
+        }
+
+        if (
+            !endereco ||
+            !endereco.logradouro ||
+            !endereco.numero ||
+            !endereco.bairro ||
+            !endereco.cidade ||
+            !endereco.estado ||
+            !endereco.cep
+        ) {
+            return res.status(400).json({
+                erro: "Preencha todos os campos obrigatórios de endereço."
+            });
         }
 
         try {
-            const resultado = await AuthService.cadastrarCandidato({
-                email,
-                senha,
-                nome,
-                cpf,
-                telefone
-            });
+            const resultado = await AuthService.cadastrarCandidato(req.body);
             return res.status(201).json({
                 mensagem: "Cadastro realizado com sucesso!",
                 token: resultado.token,
                 session: resultado.session,
-                user: resultado.user
+                user: resultado.user,
+                candidato: resultado.candidato
             });
         } catch (err) {
             return res.status(400).json({ erro: err.message || "Erro ao cadastrar." });

@@ -19,6 +19,7 @@ const renderCadastroEmpresaPage = () => {
         },
         complementares: {
             nomeFantasia: "",
+            tipoUnidade: "Matriz",
             porte: "",
             tipo: "",
             endereco: "",
@@ -101,15 +102,25 @@ const renderCadastroEmpresaPage = () => {
 
         const secaoHeader = document.createElement("div");
         secaoHeader.className = "secao-subtitulo-box";
-        secaoHeader.innerHTML = `
-            <div class="secao-icone-circulo">
-                <img src="/assets/icons/building.svg" alt="" width="20" height="20">
-            </div>
-            <div>
-                <h2>Dados da empresa</h2>
-                <p>Informe os dados principais da sua empresa.</p>
-            </div>
-        `;
+        secaoHeader.innerHTML = etapaAtual === 1
+            ? `
+                <div class="secao-icone-circulo">
+                    <img src="/assets/icons/building.svg" alt="" width="20" height="20">
+                </div>
+                <div>
+                    <h2>Dados da empresa</h2>
+                    <p>Informe os dados principais da sua empresa.</p>
+                </div>
+            `
+            : `
+                <div class="secao-icone-circulo">
+                    <img src="/assets/icons/geo-alt-cinza.svg" alt="" width="20" height="20">
+                </div>
+                <div>
+                    <h2>Informações complementares</h2>
+                    <p>Informe os dados da unidade e o endereço.</p>
+                </div>
+            `;
 
         card.append(titulo, descricao, stepperWrapper, secaoHeader);
 
@@ -213,19 +224,30 @@ const renderCadastroEmpresaPage = () => {
                         </div>
                     </div>
                     <div class="campo-bloco">
+                        <label>Tipo de unidade <span class="asterisco">*</span></label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/buildings-cinza.svg" alt="" width="16"></span>
+                            <select name="tipoUnidade" required>
+                                <option value="Matriz" ${estadoEmpresa.complementares.tipoUnidade === "Matriz" ? "selected" : ""}>Matriz</option>
+                                <option value="Filial" ${estadoEmpresa.complementares.tipoUnidade === "Filial" ? "selected" : ""}>Filial</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
                         <label>Porte empresa <span class="asterisco">*</span></label>
                         <div class="input-com-icone">
                             <span class="icone-prefixo"><img src="/assets/icons/buildings-cinza.svg" alt="" width="16"></span>
                             <select name="porte" required>
                                 <option value="">Selecione</option>
                                 <option value="MEI" ${estadoEmpresa.complementares.porte === "MEI" ? "selected" : ""}>MEI</option>
-                                <option value="Pequena" ${estadoEmpresa.complementares.porte === "Pequena" ? "selected" : ""}>Pequena</option>
-                                <option value="Média" ${estadoEmpresa.complementares.porte === "Média" ? "selected" : ""}>Média</option>
-                                <option value="Grande" ${estadoEmpresa.complementares.porte === "Grande" ? "selected" : ""}>Grande</option>
+                                <option value="ME" ${estadoEmpresa.complementares.porte === "ME" ? "selected" : ""}>ME</option>
+                                <option value="EPP" ${estadoEmpresa.complementares.porte === "EPP" ? "selected" : ""}>EPP</option>
+                                <option value="Médio Porte" ${estadoEmpresa.complementares.porte === "Médio Porte" ? "selected" : ""}>Médio Porte</option>
+                                <option value="Grande Porte" ${estadoEmpresa.complementares.porte === "Grande Porte" ? "selected" : ""}>Grande Porte</option>
                             </select>
                         </div>
                     </div>
-                    <div class="campo-bloco linha-inteira">
+                    <div class="campo-bloco">
                         <label>Tipo empresa <span class="asterisco">*</span></label>
                         <div class="input-com-icone">
                             <span class="icone-prefixo"><img src="/assets/icons/buildings-cinza.svg" alt="" width="16"></span>
@@ -252,6 +274,13 @@ const renderCadastroEmpresaPage = () => {
                         </div>
                     </div>
                     <div class="campo-bloco">
+                        <label>Complemento</label>
+                        <div class="input-com-icone">
+                            <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
+                            <input type="text" name="complemento" value="${estadoEmpresa.complementares.complemento}">
+                        </div>
+                    </div>
+                    <div class="campo-bloco">
                         <label>Bairro <span class="asterisco">*</span></label>
                         <div class="input-com-icone">
                             <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
@@ -269,7 +298,7 @@ const renderCadastroEmpresaPage = () => {
                         <label>Estado <span class="asterisco">*</span></label>
                         <div class="input-com-icone">
                             <span class="icone-prefixo"><img src="/assets/icons/geo-alt-cinza.svg" alt="" width="16"></span>
-                            <input type="text" name="estado" value="${estadoEmpresa.complementares.estado}" required>
+                            <input type="text" name="estado" maxlength="2" value="${estadoEmpresa.complementares.estado}" required>
                         </div>
                     </div>
                     <div class="campo-bloco">
@@ -303,66 +332,71 @@ const renderCadastroEmpresaPage = () => {
                 estadoEmpresa.complementares = Object.fromEntries(new FormData(form2).entries());
 
                 try {
-                    let token = localStorage.getItem("token");
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("usuarioLogado");
 
-                    if (!token) {
-                        const resAuth = await fetch("/autenticacao/cadastro/empresa", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                                ...estadoEmpresa.dadosIniciais,
-                                ...estadoEmpresa.complementares
-                            })
-                        });
+                    const nomeEmpresaLimpo = String(estadoEmpresa.dadosIniciais.nomeEmpresa || "").trim();
 
-                        const dadosAuth = await resAuth.json();
+                    const resAuth = await fetch("/autenticacao/cadastro/empresa", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            ...estadoEmpresa.dadosIniciais,
+                            ...estadoEmpresa.complementares,
+                            nomeEmpresa: nomeEmpresaLimpo
+                        })
+                    });
 
-                        if (!resAuth.ok) {
-                            alert(dadosAuth.erro || "Erro ao criar conta da empresa!");
-                            return;
-                        }
+                    const dadosAuth = await resAuth.json();
 
-                        token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
-                        if (token) {
-                            localStorage.setItem("token", token);
-                        }
+                    if (!resAuth.ok) {
+                        alert(dadosAuth.erro || "Erro ao criar conta da empresa!");
+                        return;
                     }
 
-                    if (token) {
-                        const payloadEmpresa = {
-                            razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
-                            tipo_empresa: estadoEmpresa.complementares.tipo,
-                            porte: estadoEmpresa.complementares.porte,
-                            unidade: {
-                                nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
-                                cnpj: estadoEmpresa.dadosIniciais.cnpj,
-                                endereco: {
-                                    logradouro: estadoEmpresa.complementares.endereco,
-                                    numero: estadoEmpresa.complementares.numero,
-                                    complemento: estadoEmpresa.complementares.complemento || null,
-                                    bairro: estadoEmpresa.complementares.bairro,
-                                    cidade: estadoEmpresa.complementares.cidade,
-                                    estado: estadoEmpresa.complementares.estado,
-                                    cep: estadoEmpresa.complementares.cep
-                                }
+                    const token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
+                    if (!token) {
+                        alert("Conta criada, mas o token não veio na resposta. Faça login com o perfil Empresa para continuar.");
+                        window.location.hash = "#login";
+                        return;
+                    }
+
+                    localStorage.setItem("token", token);
+
+                    const payloadEmpresa = {
+                        razao_social: nomeEmpresaLimpo,
+                        tipo_empresa: estadoEmpresa.complementares.tipo,
+                        porte: estadoEmpresa.complementares.porte,
+                        unidade: {
+                            nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
+                            cnpj: estadoEmpresa.dadosIniciais.cnpj,
+                            tipo_unidade: estadoEmpresa.complementares.tipoUnidade || "Matriz",
+                            endereco: {
+                                logradouro: estadoEmpresa.complementares.endereco,
+                                numero: estadoEmpresa.complementares.numero,
+                                complemento: estadoEmpresa.complementares.complemento || null,
+                                bairro: estadoEmpresa.complementares.bairro,
+                                cidade: estadoEmpresa.complementares.cidade,
+                                estado: estadoEmpresa.complementares.estado,
+                                cep: estadoEmpresa.complementares.cep
                             }
-                        };
-
-                        const resPerfil = await fetch("/autenticacao/empresa/completar-perfil", {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/json",
-                                "Authorization": `Bearer ${token}`
-                            },
-                            body: JSON.stringify(payloadEmpresa)
-                        });
-
-                        const dadosPerfil = await resPerfil.json();
-
-                        if (!resPerfil.ok) {
-                            alert(dadosPerfil.mensagem || "Erro ao salvar dados da empresa!");
-                            return;
                         }
+                    };
+
+                    const resPerfil = await fetch("/autenticacao/empresa/completar-perfil", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify(payloadEmpresa)
+                    });
+
+                    const dadosPerfil = await resPerfil.json();
+
+                    if (!resPerfil.ok) {
+                        alert(dadosPerfil.mensagem || dadosPerfil.erro || dadosPerfil.error || "Erro ao salvar dados da empresa!");
+                        return;
                     }
 
                     alert("Cadastro da empresa realizado com sucesso!");
