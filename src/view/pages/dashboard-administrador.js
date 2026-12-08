@@ -85,8 +85,6 @@ const DADOS_DASHBOARD_POR_PERIODO = {
     }
 };
 
-const USUARIO_LOGADO = { nome: "Pedro", perfil: "administrador" };
-
 let chartCrescimento = null;
 let chartTiposUsuarios = null;
 let chartAssinaturas = null;
@@ -335,8 +333,8 @@ function renderizarGraficos(dadosIniciais) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { 
-                        position: 'right', // Legenda posicionada na lateral direita
+                    legend: {
+                        position: 'right',
                         align: 'center',
                         labels: {
                             boxWidth: 12,
@@ -375,8 +373,8 @@ function renderizarGraficos(dadosIniciais) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { 
-                        position: 'right', // Legenda posicionada na lateral direita
+                    legend: {
+                        position: 'right',
                         align: 'center',
                         labels: {
                             boxWidth: 12,
@@ -412,7 +410,7 @@ function atualizarDashboardCompleto(periodo, inicio = null, fim = null) {
             ],
             graficos: {
                 crescimento: [0, 0, 0, 0, 0, 10, 15, 20, 0, 0, 0, 0],
-                variacao: "+8,2% vs per. ant.", 
+                variacao: "+8,2% vs per. ant.",
                 tipos: [25, 12, 8],
                 assinaturas: [30, 10, 5]
             },
@@ -462,13 +460,16 @@ export function renderDashboardAdministrador() {
 
     const dadosPadrao = DADOS_DASHBOARD_POR_PERIODO["30"];
 
-    const sidebar = criarSidebar(USUARIO_LOGADO.perfil, USUARIO_LOGADO.nome);
+    const sidebar = criarSidebar();
     container.appendChild(sidebar);
+
+    const nomeUsuarioSidebar =
+        sidebar.querySelector(".nome-usuario")?.textContent?.trim() || "Administrador";
 
     const main = document.createElement("main");
     main.classList.add("conteudo-principal");
 
-    main.appendChild(criarHeaderDashboard(USUARIO_LOGADO.nome));
+    main.appendChild(criarHeaderDashboard(nomeUsuarioSidebar));
     main.appendChild(criarGridKPIs(dadosPadrao.kpis));
     main.appendChild(criarSecaoGraficos());
     main.appendChild(criarTabelaEmpresas(dadosPadrao.empresas));

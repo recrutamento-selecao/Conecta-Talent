@@ -19,7 +19,7 @@ app.use(express.json());
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
 app.use(express.static(path.join(__dirname, 'src', 'view')));
-app.use('/view', express.static(path.join(__dirname, 'src', 'view'))); // Garante que /view/... funciona sem erros
+app.use('/view', express.static(path.join(__dirname, 'src', 'view')));
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
@@ -69,16 +69,41 @@ app.post('/autenticacao/login', async (req, res) => {
             return res.status(401).json({ erro: error.message });
         }
 
-        const perfilFinal = perfil || data.user?.user_metadata?.perfil || 'candidato';
+        const dbClient = supabaseAdmin || supabase;
+        const { data: dadosUsuarioBanco, error: erroUsuarioBanco } = await dbClient
+            .from('usuario')
+            .select('id_usuario, perfil_usuario, ativo')
+            .eq('id_usuario', data.user.id)
+            .single();
+
+        if (erroUsuarioBanco || !dadosUsuarioBanco) {
+            return res.status(403).json({
+                erro: 'Perfil de usuário não encontrado na tabela usuario.'
+            });
+        }
+
+        if (dadosUsuarioBanco.ativo === false) {
+            return res.status(403).json({
+                erro: 'Usuário inativo. Entre em contato com o suporte.'
+            });
+        }
+
+        const perfilFinal =
+            String(dadosUsuarioBanco.perfil_usuario || '').trim().toLowerCase() ||
+            String(perfil || '').trim().toLowerCase() ||
+            'candidato';
+
         const usuario = {
             ...data.user,
-            perfil: perfilFinal
+            perfil: perfilFinal,
+            perfil_usuario: dadosUsuarioBanco.perfil_usuario
         };
 
         return res.status(200).json({
             mensagem: 'Login realizado com sucesso!',
             token: data.session?.access_token,
             session: data.session,
+            perfil_usuario: dadosUsuarioBanco.perfil_usuario,
             user: usuario,
             usuario
         });

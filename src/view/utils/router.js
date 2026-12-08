@@ -41,6 +41,114 @@ import { renderCandidaturasRecebidasRecrutador } from '../pages/candidaturas-rec
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
 
+const ROTA_DASHBOARD_POR_PERFIL = {
+    administrador: '#dashboard-administrador',
+    empresa: '#dashboard-empresa',
+    recrutador: '#dashboard-recrutador',
+    candidato: '#dashboard-candidato'
+};
+
+// Rotas que exigem autenticação e definem quais perfis podem acessá-las
+const PERMISSOES_POR_ROTA = {
+    // Candidato
+    '#dashboard-candidato': ['candidato'],
+    '#candidato-vagas': ['candidato'],
+    '#vagas-inicio': ['candidato'],
+    '#vagas-favoritas': ['candidato'],
+    '#vagas-favoritas-candidato': ['candidato'],
+    '#minhas-candidaturas': ['candidato'],
+    '#curriculo': ['candidato'],
+    '#curriculo-candidato': ['candidato'],
+    '#meus-dados': ['candidato'],
+    '#meus-dados-candidato': ['candidato'],
+    '#alterar-senha-candidato': ['candidato'],
+    '#seguranca-candidato': ['candidato'],
+
+    // Empresa
+    '#dashboard-empresa': ['empresa'],
+    '#dados-empresa': ['empresa'],
+    '#meus-dados-empresa': ['empresa'],
+    '#alterar-senha-empresa': ['empresa'],
+    '#seguranca-empresa': ['empresa'],
+    '#gerenciar-recrutadores': ['empresa'],
+    '#cadastrar-recrutador': ['empresa'],
+    '#candidaturas-recebidas-empresa': ['empresa'],
+    '#candidaturas-recebidas': ['empresa'],
+    '#meu-plano': ['empresa'],
+    '#meus-planos-empresa': ['empresa'],
+    '#alterar-planos': ['empresa'],
+
+    // Recrutador
+    '#dashboard-recrutador': ['recrutador'],
+    '#meus-dados-recrutador': ['recrutador'],
+    '#minhas-vagas-recrutador': ['recrutador'],
+    '#candidaturas-recebidas-recrutador': ['recrutador'],
+    '#recebidas-recrutador': ['recrutador'],
+
+    // Rotas compartilhadas entre Empresa e Recrutador
+    '#gerenciar-vagas': ['empresa', 'recrutador'],
+    '#criar-vaga': ['empresa', 'recrutador'],
+    '#gerenciar-candidaturas': ['empresa', 'recrutador'],
+    '#buscar-candidatos': ['empresa', 'recrutador'],
+    '#banco-talentos': ['empresa', 'recrutador'],
+    '#candidatos-favoritos': ['empresa', 'recrutador'],
+
+    // Administrador
+    '#dashboard-administrador': ['administrador'],
+    '#relatorio-vagas': ['administrador'],
+    '#relatorio-recrutador': ['administrador'],
+
+    // Telas de 2FA / MFA (qualquer usuário autenticado)
+    '#verificacao': ['administrador', 'empresa', 'recrutador', 'candidato'],
+    '#2fa': ['administrador', 'empresa', 'recrutador', 'candidato'],
+    '#mfa-config': ['administrador', 'empresa', 'recrutador', 'candidato'],
+    '#mfa': ['administrador', 'empresa', 'recrutador', 'candidato']
+};
+
+function obterPerfilUsuarioLogado() {
+    try {
+        const usuarioRaw = localStorage.getItem('usuarioLogado');
+        const usuario = usuarioRaw ? JSON.parse(usuarioRaw) : null;
+
+        const perfilBruto =
+            usuario?.perfil_usuario ||
+            usuario?.perfil ||
+            usuario?.user_metadata?.perfil ||
+            localStorage.getItem('perfilUsuario') ||
+            '';
+
+        return String(perfilBruto).trim().toLowerCase();
+    } catch {
+        return '';
+    }
+}
+
+function verificarAcesso(hash) {
+    const rotaLimpa = (hash || '').split('?')[0];
+    const perfisPermitidos = PERMISSOES_POR_ROTA[rotaLimpa];
+
+    // Rota pública
+    if (!perfisPermitidos) {
+        return { permitido: true, redirecionarPara: null };
+    }
+
+    const token = localStorage.getItem('token');
+    const perfil = obterPerfilUsuarioLogado();
+
+    if (!token || !perfil) {
+        return { permitido: false, redirecionarPara: '#login' };
+    }
+
+    if (!perfisPermitidos.includes(perfil)) {
+        return {
+            permitido: false,
+            redirecionarPara: ROTA_DASHBOARD_POR_PERFIL[perfil] || '#login'
+        };
+    }
+
+    return { permitido: true, redirecionarPara: null };
+}
+
 function garantirCssModal() {
     if (!document.getElementById('estilo-modal-global')) {
         const linkModal = document.createElement('link');
@@ -191,6 +299,17 @@ export function iniciarRouter() {
             hash === '#/redefinir-senha' ||
             params.get('type') === 'recovery' ||
             hash.includes('type=recovery');
+
+        if (!ehRecuperacao) {
+            const acesso = verificarAcesso(hash);
+            if (!acesso.permitido && acesso.redirecionarPara) {
+                alert('Você não tem permissão para acessar esta tela.');
+                if (window.location.hash !== acesso.redirecionarPara) {
+                    window.location.hash = acesso.redirecionarPara;
+                    return;
+                }
+            }
+        }
 
         app.innerHTML = '';
 
