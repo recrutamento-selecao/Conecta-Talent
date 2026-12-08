@@ -222,6 +222,33 @@ const CSS_CADASTRO_CANDIDATO = `
     color: var(--text-primary, #0f172a);
 }
 
+.cadastro-container .campo-caixa input[type="date"].campo-input {
+    position: relative;
+    padding-right: 34px !important;
+}
+
+.cadastro-container .campo-caixa input[type="date"].campo-input::-webkit-datetime-edit {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+}
+
+.cadastro-container .campo-caixa input[type="date"].campo-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.72;
+    transition: opacity 0.15s ease;
+}
+
+.cadastro-container .campo-caixa input[type="date"].campo-input::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
 .cadastro-container .campo-caixa .campo-input:-webkit-autofill,
 .cadastro-container .campo-caixa .campo-input:-webkit-autofill:hover,
 .cadastro-container .campo-caixa .campo-input:-webkit-autofill:focus,
@@ -399,8 +426,9 @@ function formatarCPF(valor) {
         .replace(/\.(\d{3})(\d)/, '.$1-$2');
 }
 
-function formatarTelefone(valor) {
-    const digitos = valor.replace(/\D/g, '').slice(0, 11);
+function formatarTelefone(valor, tipo = 'Celular') {
+    const limite = tipo === 'Celular' ? 11 : 10;
+    const digitos = valor.replace(/\D/g, '').slice(0, limite);
     if (digitos.length <= 2) {
         return digitos.length ? `(${digitos}` : '';
     }
@@ -471,6 +499,7 @@ export function renderCadastroCandidato() {
             nome: '',
             email: '',
             cpf: '',
+            tipo_telefone: 'Celular',
             telefone: '',
             data_nascimento: '',
             senha: '',
@@ -527,6 +556,7 @@ export function renderCadastroCandidato() {
     function aplicarMascarasEtapa1(form) {
         const inputEmail = form.querySelector('input[name="email"]');
         const inputCpf = form.querySelector('input[name="cpf"]');
+        const selectTipoTelefone = form.querySelector('select[name="tipo_telefone"]');
         const inputTelefone = form.querySelector('input[name="telefone"]');
 
         if (inputEmail) {
@@ -547,11 +577,21 @@ export function renderCadastroCandidato() {
         }
 
         if (inputTelefone) {
+            const atualizarFormatoTelefone = () => {
+                const tipoAtual = selectTipoTelefone ? selectTipoTelefone.value : 'Celular';
+                const isCelular = tipoAtual === 'Celular';
+                inputTelefone.placeholder = isCelular ? '(00) 00000-0000' : '(00) 0000-0000';
+                inputTelefone.setAttribute('maxlength', isCelular ? '15' : '14');
+                inputTelefone.value = formatarTelefone(inputTelefone.value, tipoAtual);
+            };
+
             inputTelefone.setAttribute('inputmode', 'tel');
-            inputTelefone.setAttribute('maxlength', '15');
-            inputTelefone.addEventListener('input', () => {
-                inputTelefone.value = formatarTelefone(inputTelefone.value);
-            });
+            atualizarFormatoTelefone();
+
+            inputTelefone.addEventListener('input', atualizarFormatoTelefone);
+            if (selectTipoTelefone) {
+                selectTipoTelefone.addEventListener('change', atualizarFormatoTelefone);
+            }
         }
     }
 
@@ -675,6 +715,7 @@ export function renderCadastroCandidato() {
     }
 
     function renderizarEtapa1() {
+        const tipoAtual = estadoCandidato.dadosPessoais.tipo_telefone || 'Celular';
         const form1 = document.createElement('form');
         form1.className = 'cadastro-form grade-dois-campos';
         form1.innerHTML = `
@@ -703,14 +744,26 @@ export function renderCadastroCandidato() {
             </div>
 
             <div class="grupo-campo">
-                <label>Telefone <span class="asterisco">*</span></label>
+                <label>Tipo de telefone <span class="asterisco">*</span></label>
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/telephone-cinza.svg" alt="" width="15" height="15"></span>
-                    <input type="tel" name="telefone" class="campo-input" placeholder="(00) 00000-0000" value="${formatarTelefone(estadoCandidato.dadosPessoais.telefone)}" required>
+                    <select name="tipo_telefone" class="campo-input" required>
+                        <option value="Celular" ${tipoAtual === 'Celular' ? 'selected' : ''}>Celular</option>
+                        <option value="Residencial" ${tipoAtual === 'Residencial' ? 'selected' : ''}>Residencial</option>
+                        <option value="Comercial" ${tipoAtual === 'Comercial' ? 'selected' : ''}>Comercial</option>
+                    </select>
                 </div>
             </div>
 
-            <div class="grupo-campo linha-inteira">
+            <div class="grupo-campo">
+                <label>Telefone <span class="asterisco">*</span></label>
+                <div class="campo-caixa">
+                    <span class="campo-icone"><img src="/assets/icons/telephone-cinza.svg" alt="" width="15" height="15"></span>
+                    <input type="tel" name="telefone" class="campo-input" placeholder="${tipoAtual === 'Celular' ? '(00) 00000-0000' : '(00) 0000-0000'}" value="${formatarTelefone(estadoCandidato.dadosPessoais.telefone, tipoAtual)}" required>
+                </div>
+            </div>
+
+            <div class="grupo-campo">
                 <label>Data de nascimento <span class="asterisco">*</span></label>
                 <div class="campo-caixa">
                     <span class="campo-icone"><img src="/assets/icons/calendar-cinza.svg" alt="" width="15" height="15" onerror="this.style.display='none'"></span>
@@ -766,7 +819,8 @@ export function renderCadastroCandidato() {
             dados.nome = String(dados.nome || '').trim();
             dados.email = normalizarEmail(dados.email).trim();
             dados.cpf = formatarCPF(dados.cpf);
-            dados.telefone = formatarTelefone(dados.telefone);
+            dados.tipo_telefone = String(dados.tipo_telefone || 'Celular').trim();
+            dados.telefone = formatarTelefone(dados.telefone, dados.tipo_telefone);
 
             const erroSenha = validarSenhaForte(dados.senha);
             if (erroSenha) {
@@ -885,12 +939,15 @@ export function renderCadastroCandidato() {
             const btnSubmit = form2.querySelector('#btn-finalizar-cadastro');
             if (btnSubmit) btnSubmit.disabled = true;
 
+            const tipoTelefoneFinal = String(estadoCandidato.dadosPessoais.tipo_telefone || 'Celular').trim();
+
             const payload = {
                 nome: String(estadoCandidato.dadosPessoais.nome || '').trim(),
                 email: normalizarEmail(estadoCandidato.dadosPessoais.email).trim(),
                 senha: estadoCandidato.dadosPessoais.senha,
                 cpf: formatarCPF(estadoCandidato.dadosPessoais.cpf),
-                telefone: formatarTelefone(estadoCandidato.dadosPessoais.telefone),
+                tipo_telefone: tipoTelefoneFinal,
+                telefone: formatarTelefone(estadoCandidato.dadosPessoais.telefone, tipoTelefoneFinal),
                 data_nascimento: estadoCandidato.dadosPessoais.data_nascimento,
                 endereco: {
                     cep: formatarCEP(estadoCandidato.endereco.cep),

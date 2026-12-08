@@ -1,37 +1,39 @@
-//VALIDA as permissões de acesso por cada tipo de usuário(gera um token a cada usuário se autentica)
-
-import supabase from "../config/supabase";
-
+import { supabase } from "../config/supabase.js";
 
 class AuthMiddleware {
-    static async validarToken(req, res) {
+    static async validarToken(req, res, next) {
         try {
-            const authorization = req.headers.authorization;
-            if (!authorization?.startsWith("Bearer")) {
+            const authorization = req.headers.authorization || "";
+            if (!authorization.startsWith("Bearer ")) {
                 return res.status(401).json({
-                    erro: `Token não informado: ${erro.message}`
+                    erro: "Token de autenticação não fornecido."
                 });
             }
-            const tokenExtraction = authorization.slice(7);
-            const {
-                data,
-                erro
-            } = await supabase.auth.getUser(tokenExtraction);
 
-            if (erro || !data.user) {
+            const token = authorization.slice(7).trim();
+            if (!token) {
                 return res.status(401).json({
-                    erro: `Token inválido ou expirado: ${erro.message}`
+                    erro: "Token de autenticação não fornecido."
+                });
+            }
+
+            const { data, error } = await supabase.auth.getUser(token);
+
+            if (error || !data?.user) {
+                return res.status(401).json({
+                    erro: `Token inválido ou expirado: ${error?.message || "sessão não encontrada"}`
                 });
             }
 
             req.usuario = data.user;
-            req.tokenExtraction = tokenExtraction;
-        }
-
-        catch (erro) {
+            req.token = token;
+            return next();
+        } catch (err) {
             return res.status(500).json({
-                erro: `Erro ao validar a autenticação: ${erro.message}`
+                erro: `Erro ao validar a autenticação: ${err.message}`
             });
         }
     }
 }
+
+export default AuthMiddleware;
