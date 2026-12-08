@@ -5,11 +5,11 @@ import { listar, criar, atualizar, excluir } from '../controllers/filialControll
 const router = Router();
 
 // Todas as rotas exigem usuário autenticado e vinculado a uma empresa
-router.use(empresaAutenticada);
 
-router.get('/', listar);
-router.post('/', criar);
-router.put('/:id', atualizar);
-router.delete('/:id', excluir);
+router.get('/listar', empresaAutenticada, listar);
+router.post('/criar', empresaAutenticada, criar);
+
+router.put('/atualizar/:id', empresaAutenticada, atualizar);
+router.delete('/excluir/:id', empresaAutenticada, excluir);
 
 export default router;
