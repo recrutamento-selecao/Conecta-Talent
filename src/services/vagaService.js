@@ -2,7 +2,8 @@ import conn, { connAdmin } from "../config/database.js";
 import vagaModel from "../models/vagaModel.js";
 
 class VagaService {
-    static async criarVaga(id_usuario, dados = {}) {
+  static async criarVaga(id_usuario, dados = {}) {
+        console.log("DEBUG criarVaga:", { id_usuario, dados });
         const {
             titulo_vaga,
             descricao,

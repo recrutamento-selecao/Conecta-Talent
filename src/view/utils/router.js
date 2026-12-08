@@ -4,7 +4,7 @@ import { renderRecursos } from '../pages/recursos.js';
 import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderCandidatoVagas } from '../pages/candidato-vagas.js';
-import  {renderLogin}    from '../pages/login.js'
+import { renderLogin } from '../pages/login.js';
 import { renderVagasInicio } from '../pages/vagas-inicio.js';
 import { renderCadastroConcluido } from '../pages/cadastro-concluido.js';
 import { renderRecrutadorCadastrado } from '../pages/recrutador-cadastrado.js';
@@ -21,7 +21,16 @@ import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderCriarVaga } from '../pages/criar-vagas.js';
 import { renderMinhasVagas } from '../pages/gerenciar-vagas.js';
 import { renderMinhasVagasRecrutador } from '../pages/minhas-vagas-recrutador.js';
-import { renderDashboardRecrutador} from '../pages/dashboard-recrutador.js' ;
+import { renderDashboardRecrutador } from '../pages/dashboard-recrutador.js';
+import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
+import { renderModalDetalhesVaga } from '../pages/modal-detalhes-vaga.js';
+import { criarBannerCookies, obterConsentimentoCookies } from '../components/banner-cookies.js';
+
+if (!obterConsentimentoCookies()) {
+    criarBannerCookies({
+        linkPoliticaPrivacidade: "#sobre-nos"
+    });
+}
 
 function trocarEstiloPagina(nomePagina) {
     const estiloAnterior = document.getElementById('estilo-Dinamico-pagina');
@@ -30,29 +39,31 @@ function trocarEstiloPagina(nomePagina) {
     }
 
     const estilosMap = {
-        "dashboard-recrutador": './view/css/dashboard-recrutador.css',
-        "minhas-vagas": './view/css/minhas-vagas.css',
-        "gerenciar-vagas": './view/css/gerenciar-vagas.css',
-        "criar-vagas": './view/css/criar-vagas.css',
-        "relatorio-vagas": './view/css/relatorio-vagas.css',
-        "configuracao-conta": './view/css/configuracao-conta.css',
-        "relatorio-recrutadores": './view/css/relatorio-recrutadores.css',
-        "alterar-planos": './view/css/alterar-planos.css',
-        "minha-assinatura": './view/css/minha-assinatura.css',
-        "minhas-candidaturas": './view/css/minhas-candidaturas.css',
-        'cadastro': './view/css/cadastro.css',
-        'recrutador-cadastrado': './view/css/recrutador-cadastrado.css',
-        'plano-alterado': './view/css/plano-alterado.css',
-        'cadastro-concluido': './view/css/cadastro-concluido.css',
-        'login': './view/css/login.css',
-        'candidato-vagas': './view/css/candidato-vagas.css',
-        'candidatura-enviada': './view/css/candidatura-enviada.css',
-        'vagas-inicio': './view/css/vagas-inicio.css',
-        'home': './view/css/home.css',
-        'sobre-nos': './view/css/sobre-nos.css',
-        'recursos': './view/css/recursos.css',
-        'planos': './view/css/planos.css',
-        'suporte': './view/css/suporte.css'
+        "modal-detalhes-vaga": './css/modal-detalhes-vaga.css',
+        "dashboard-empresa": './css/dashboard-empresa.css',
+        "dashboard-recrutador": './css/dashboard-recrutador.css',
+        "minhas-vagas": './css/minhas-vagas.css',
+        "gerenciar-vagas": './css/gerenciar-vagas.css',
+        "criar-vagas": './css/criar-vagas.css',
+        "relatorio-vagas": './css/relatorio-vagas.css',
+        "configuracao-conta": './css/configuracao-conta.css',
+        "relatorio-recrutadores": './css/relatorio-recrutadores.css',
+        "alterar-planos": './css/alterar-planos.css',
+        "minha-assinatura": './css/minha-assinatura.css',
+        "minhas-candidaturas": './css/minhas-candidaturas.css',
+        'cadastro': './css/cadastro.css',
+        'recrutador-cadastrado': './css/recrutador-cadastrado.css',
+        'plano-alterado': './css/plano-alterado.css',
+        'cadastro-concluido': './css/cadastro-concluido.css',
+        'login': './css/login.css',
+        'candidato-vagas': './css/candidato-vagas.css',
+        'candidatura-enviada': './css/candidatura-enviada.css',
+        'vagas-inicio': './css/vagas-inicio.css',
+        'home': './css/home.css',
+        'sobre-nos': './css/sobre-nos.css',
+        'recursos': './css/recursos.css',
+        'planos': './css/planos.css',
+        'suporte': './css/suporte.css'
     };
 
     const caminhoCss = estilosMap[nomePagina];
@@ -80,6 +91,15 @@ export function iniciarRouter() {
         app.innerHTML = '';
 
         switch (hash) {
+            
+            case "#detalhes-vaga":
+                trocarEstiloPagina('modal-detalhes-vaga');
+                app.appendChild(renderModalDetalhesVaga());
+                break;
+            case '#dashboard-empresa':
+                trocarEstiloPagina('dashboard-empresa');
+                app.appendChild(renderDashboardEmpresa());
+                break;
             case '#dashboard-recrutador':
                 trocarEstiloPagina('dashboard-recrutador');
                 app.appendChild(renderDashboardRecrutador());
@@ -122,7 +142,7 @@ export function iniciarRouter() {
                 break;
             case '#cadastro':
                 trocarEstiloPagina('cadastro');
-                app.appendChild(renderCadastroPage());
+                app.appendChild(renderCadastro());
                 break;
             case '#plano-alterado':
                 trocarEstiloPagina('plano-alterado');
@@ -174,6 +194,7 @@ export function iniciarRouter() {
                 trocarEstiloPagina('home');
                 app.appendChild(renderHome());
                 break;
+                
         }
 
         window.scrollTo(0, 0);

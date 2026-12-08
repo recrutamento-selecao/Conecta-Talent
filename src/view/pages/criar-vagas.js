@@ -1009,6 +1009,28 @@ export function renderCriarVaga() {
     vagasRecrutadorEstado.unshift(novaVaga);
   }
 
+  function validarCamposObrigatorios(payload) {
+    if (!payload.titulo_vaga) {
+      return "Preencha o título da vaga antes de publicar.";
+    }
+    if (!payload.tipo_contrato || !payload.modalidade || !payload.carga_horaria) {
+      return "Preencha tipo de contrato, modalidade e carga horária antes de publicar.";
+    }
+    if (!payload.data_abertura || !payload.data_encerramento) {
+      return "Informe as datas de abertura e encerramento da vaga.";
+    }
+    if (payload.data_encerramento < payload.data_abertura) {
+      return "A data de encerramento não pode ser anterior à data de abertura.";
+    }
+    if (!Number.isInteger(payload.quantidade_vagas) || payload.quantidade_vagas <= 0) {
+      return "Informe uma quantidade de vagas maior que zero.";
+    }
+    if (!Number.isInteger(payload.id_unidade) || payload.id_unidade <= 0) {
+      return "Informe um ID da unidade válido antes de publicar a vaga.";
+    }
+    return null;
+  }
+
   async function publicarVagaNoBackend() {
     const token = obterToken();
     if (!token) {
@@ -1019,20 +1041,6 @@ export function renderCriarVaga() {
 
     const idUnidade = Number(estado.basicos.id_unidade);
     const quantidadeVagas = Number(estado.basicos.quantidade_vagas);
-
-    if (!idUnidade || !Number.isInteger(idUnidade) || idUnidade <= 0) {
-      alert("Informe um ID da unidade válido antes de publicar a vaga.");
-      etapaAtual = 1;
-      renderizarEtapa();
-      return;
-    }
-
-    if (!Number.isInteger(quantidadeVagas) || quantidadeVagas <= 0) {
-      alert("Informe uma quantidade de vagas maior que zero.");
-      etapaAtual = 1;
-      renderizarEtapa();
-      return;
-    }
 
     const requisicaoTexto = [
       ...estado.requisitos.responsabilidades,
@@ -1054,6 +1062,14 @@ export function renderCriarVaga() {
       status_vaga: "Ativa",
       id_unidade: idUnidade
     };
+
+    const erroValidacao = validarCamposObrigatorios(payload);
+    if (erroValidacao) {
+      alert(erroValidacao);
+      etapaAtual = 1;
+      renderizarEtapa();
+      return;
+    }
 
     enviando = true;
     avancar.disabled = true;

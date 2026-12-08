@@ -33,7 +33,18 @@ class VagaController {
 
     static async criar(req, res) {
         try {
-            const resultado = await vagaService.criarVaga(req.body, req.usuario.id);
+            const body = req.body || {};
+            const payload = {
+                ...body,
+                ...(body.quantidade_vagas !== undefined && body.quantidade_vagas !== ""
+                    ? { quantidade_vagas: Number(body.quantidade_vagas) }
+                    : {}),
+                ...(body.id_unidade !== undefined && body.id_unidade !== ""
+                    ? { id_unidade: Number(body.id_unidade) }
+                    : {}),
+            };
+
+            const resultado = await vagaService.criarVaga(req.usuario.id, payload);
             return res.status(201).json(resultado);
         } catch (erro) {
             return res.status(400).json({ mensagem: erro.message });

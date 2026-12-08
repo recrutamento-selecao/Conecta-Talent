@@ -44,7 +44,12 @@ export function criarHeader() {
     btnCadastrar.classList.add('btn-cadastrar');
     btnCadastrar.textContent = "Cadastrar-se";
 
-    // --- Redirecionamento correto para a rota da SPA via Hash ---
+    // --- Redirecionamento correto para as rotas da SPA via Hash ---
+    btnEntrar.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.location.hash = '#login';
+    });
+
     btnCadastrar.addEventListener('click', (e) => {
         e.preventDefault();
         window.location.hash = '#tipo-cadastro';

@@ -2,6 +2,7 @@ import { criarBarraBusca } from '../components/barra-busca.js';
 import { criarFiltrosVagas } from '../components/filtros-vaga.js';
 import { criarListaVagas } from '../components/lista-vagas.js';
 import { criarHeader } from '../components/header.js';
+import { abrirModalDetalhesVaga } from './modal-detalhes-vaga.js';
 
 const FILTROS_DO_BANCO = [
     {
@@ -61,28 +62,45 @@ function formatarSalarioCard(valor) {
     return numero.toLocaleString("pt-BR");
 }
 
-function normalizarVagaInicio(vaga) {
+function normalizarVagaInicio(vaga = {}) {
     const cidade = vaga.unidade?.endereco?.cidade || vaga.cidade || "";
     const estado = vaga.unidade?.endereco?.estado || vaga.estado || "";
     const cidadeEstado = [cidade, estado].filter(Boolean).join(", ");
+    const tituloNormalizado = vaga.titulo || vaga.cargo || vaga.titulo_vaga || "Vaga";
+    const empresaNormalizada =
+        vaga.unidade?.empresa?.nome_fantasia ||
+        vaga.unidade?.empresa?.razao_social ||
+        vaga.empresa_nome ||
+        vaga.empresa ||
+        "Empresa";
+    const localizacaoNormalizada =
+        cidadeEstado ||
+        vaga.localizacao ||
+        (vaga.modalidade === "Remoto" ? "Remoto" : "Local a definir");
+    const modeloNormalizado = vaga.modalidade || vaga.modelo || "Presencial";
+    const contratoNormalizado = vaga.tipo_contrato || vaga.contrato || "CLT";
 
     return {
+        ...vaga,
         id: vaga.id ?? vaga.id_vaga,
-        titulo: vaga.titulo || vaga.cargo || vaga.titulo_vaga,
-        empresa:
-            vaga.unidade?.empresa?.nome_fantasia ||
-            vaga.unidade?.empresa?.razao_social ||
-            vaga.empresa_nome ||
-            vaga.empresa ||
-            "Empresa",
-        localizacao:
-            cidadeEstado ||
-            vaga.localizacao ||
-            (vaga.modalidade === "Remoto" ? "Remoto" : "Local a definir"),
-        modelo: vaga.modalidade || vaga.modelo || "Presencial",
-        contrato: vaga.tipo_contrato || vaga.contrato || "CLT",
+        id_vaga: vaga.id_vaga ?? vaga.id,
+        titulo: tituloNormalizado,
+        titulo_vaga: vaga.titulo_vaga || tituloNormalizado,
+        empresa: empresaNormalizada,
+        localizacao: localizacaoNormalizada,
+        modelo: modeloNormalizado,
+        modalidade: modeloNormalizado,
+        contrato: contratoNormalizado,
+        tipo_contrato: contratoNormalizado,
         nivel: vaga.nivel_experiencia || vaga.nivel || "Júnior",
         salario: formatarSalarioCard(vaga.remuneracao ?? vaga.salario),
+        remuneracao: vaga.remuneracao ?? vaga.salario ?? null,
+        carga_horaria: vaga.carga_horaria || "",
+        descricao: vaga.descricao || "",
+        requisicao: vaga.requisicao || "",
+        data_abertura: vaga.data_abertura || "",
+        data_encerramento: vaga.data_encerramento || "",
+        quantidade_vagas: vaga.quantidade_vagas ?? 1,
         dias: calcularDiasPublicacao(vaga.created_at || vaga.data_abertura)
     };
 }
@@ -92,6 +110,7 @@ export function renderVagasInicio() {
     filtrosCheckbox = {};
 
     let todasAsVagas = [];
+    let vagasAtualmenteExibidas = [];
 
     const buscaSalva = sessionStorage.getItem('buscaInicial');
     if (buscaSalva) {
@@ -154,6 +173,65 @@ export function renderVagasInicio() {
 
     areaCentralVagas.appendChild(containerListaVagasWrapper);
 
+    function encontrarVagaDoCard(elementoClicado) {
+        const botao = elementoClicado.closest("button, a");
+        if (!botao) return null;
+
+        let card = botao.parentElement;
+        while (card && card !== containerListaVagasWrapper) {
+            const tituloEl = card.querySelector("h2, h3, h4, .vaga-titulo, .titulo-vaga");
+            if (tituloEl) {
+                const textoTitulo = tituloEl.textContent.trim();
+                const textoCard = card.textContent || "";
+                const encontrada =
+                    vagasAtualmenteExibidas.find(
+                        (v) => v.titulo === textoTitulo && (!v.empresa || textoCard.includes(v.empresa))
+                    ) ||
+                    vagasAtualmenteExibidas.find((v) => v.titulo === textoTitulo);
+                if (encontrada) return encontrada;
+            }
+            card = card.parentElement;
+        }
+
+        const todosBotoesMesmoTexto = Array.from(
+            containerListaVagasWrapper.querySelectorAll("button, a")
+        ).filter((el) => el.textContent.trim() === botao.textContent.trim());
+
+        const idx = todosBotoesMesmoTexto.indexOf(botao);
+        return idx >= 0 ? vagasAtualmenteExibidas[idx] || null : null;
+    }
+
+    containerListaVagasWrapper.addEventListener("click", (e) => {
+        const acaoEl = e.target.closest("button, a");
+        if (!acaoEl) return;
+
+        const textoBotao = acaoEl.textContent.trim().toLowerCase();
+        const ehVerDetalhes = textoBotao.includes("detalhe");
+        const ehCandidatar = textoBotao.includes("candidatar");
+
+        if (!ehVerDetalhes && !ehCandidatar) return;
+
+        const vagaClicada = encontrarVagaDoCard(acaoEl);
+        if (!vagaClicada) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        sessionStorage.setItem("vagaSelecionada", JSON.stringify(vagaClicada));
+        sessionStorage.setItem("vagaCandidatura", JSON.stringify(vagaClicada));
+
+        if (ehVerDetalhes) {
+            abrirModalDetalhesVaga(vagaClicada, {
+                onCandidatar: (vagaSelecionada) => {
+                    sessionStorage.setItem("vagaCandidatura", JSON.stringify(vagaSelecionada));
+                    window.location.hash = "#candidatura-enviada";
+                }
+            });
+        } else {
+            window.location.hash = "#candidatura-enviada";
+        }
+    }, true);
+
     const atualizarVagasExibidas = () => {
         const vagasFiltradas = todasAsVagas.filter((vaga) => {
             const atendeCargo = !filtroTextoBusca.cargo ||
@@ -171,6 +249,7 @@ export function renderVagasInicio() {
             return atendeCargo && atendeLocalTexto && atendeLocal && atendeModelo && atendeContrato && atendeNivel;
         });
 
+        vagasAtualmenteExibidas = vagasFiltradas;
         containerListaVagasWrapper.innerHTML = "";
         containerListaVagasWrapper.appendChild(criarListaVagas(vagasFiltradas, true));
     };

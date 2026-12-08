@@ -153,8 +153,13 @@ function criarSecaoIntermedia() {
         </div>
         <h3>Criar Nova Vaga</h3>
         <p>Publique uma nova oportunidade e comece a receber candidatos qualificados.</p>
-        <button class="btn-acao-primario">Criar Vaga</button>
+        <button type="button" class="btn-acao-primario">Criar Vaga</button>
     `;
+
+    const btnCriarVaga = cardCriar.querySelector(".btn-acao-primario");
+    btnCriarVaga.addEventListener("click", () => {
+        window.location.hash = "#criar-vagas";
+    });
 
     const cardGerenciar = document.createElement("div");
     cardGerenciar.classList.add("tabela-card", "card-acao-rapida");
@@ -171,8 +176,13 @@ function criarSecaoIntermedia() {
         </div>
         <h3>Gerenciar Vagas</h3>
         <p>Visualize, edite e acompanhe o status das suas vagas publicadas.</p>
-        <button class="btn-acao-secundario">Ver Vagas</button>
+        <button type="button" class="btn-acao-secundario">Ver Vagas</button>
     `;
+
+    const btnVerVagas = cardGerenciar.querySelector(".btn-acao-secundario");
+    btnVerVagas.addEventListener("click", () => {
+        window.location.hash = "#gerenciar-vagas";
+    });
 
     containerAcoes.appendChild(cardCriar);
     containerAcoes.appendChild(cardGerenciar);
