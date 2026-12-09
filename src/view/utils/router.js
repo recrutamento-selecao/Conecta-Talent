@@ -23,8 +23,9 @@ import { renderMinhasVagasRecrutador } from '../pages/minhas-vagas-recrutador.js
 import { renderDashboardRecrutador } from '../pages/dashboard-recrutador.js';
 import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
 import { renderModalDetalhesVaga } from '../pages/modal-detalhes-vaga.js';
+import { abrirModalConfirmacaoCandidatura } from '../components/modal-confirmar-candidatura.js';
 import { criarBannerCookies, obterConsentimentoCookies } from '../components/banner-cookies.js';
-
+import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
 
 function removerBannerCookies() {
     const banner = document.getElementById('banner-cookies-conectatalent');
@@ -53,6 +54,7 @@ function trocarEstiloPagina(nomePagina) {
     }
 
     const estilosMap = {
+        "tipo-cadastro": './view/css/tipo-cadastro.css',
         "modal-detalhes-vaga": './css/modal-detalhes-vaga.css',
         "dashboard-empresa": './css/dashboard-empresa.css',
         "dashboard-recrutador": './css/dashboard-recrutador.css',

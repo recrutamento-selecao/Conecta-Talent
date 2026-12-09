@@ -81,7 +81,7 @@ const MENUS_POR_PERFIL = {
         {
             id: "vagas", icone: "assets/icons/briefcase-branco.svg", texto: "Vagas",
             submenu: [
-                { texto: "Criar Vaga", href: "#criar-vaga" },
+                { texto: "Criar Vaga", href: "#criar-vagas" },
                 { texto: "Minhas Vagas", href: "#minhas-vagas" },
                 { texto: "Vagas Ativas", href: "#vagas-ativas" },
                 { texto: "Vagas Encerradas", href: "#vagas-encerradas" }

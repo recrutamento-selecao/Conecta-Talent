@@ -3,6 +3,7 @@ import { criarBarraBusca } from '../components/barra-busca.js';
 import { criarFiltrosVagas } from '../components/filtros-vaga.js';
 import { criarListaVagas } from '../components/lista-vagas.js';
 import { abrirModalDetalhesVaga } from './modal-detalhes-vaga.js';
+import { abrirModalConfirmacaoCandidatura } from '../components/modal-confirmar-candidatura.js';
 
 const FILTROS_DO_BANCO = [
     {
@@ -152,6 +153,12 @@ export function renderCandidatoVagas() {
         return idx >= 0 ? vagasAtualmenteExibidas[idx] || null : null;
     }
 
+    const confirmarEEnviarCandidatura = (vagaAlvo) => {
+        sessionStorage.setItem("vagaSelecionada", JSON.stringify(vagaAlvo));
+        sessionStorage.setItem("vagaCandidatura", JSON.stringify(vagaAlvo));
+        window.location.hash = "#candidatura-enviada";
+    };
+
     containerListaVagasWrapper.addEventListener("click", (e) => {
         const acaoEl = e.target.closest("button, a");
         if (!acaoEl) return;
@@ -169,17 +176,15 @@ export function renderCandidatoVagas() {
         e.stopPropagation();
 
         sessionStorage.setItem("vagaSelecionada", JSON.stringify(vagaClicada));
-        sessionStorage.setItem("vagaCandidatura", JSON.stringify(vagaClicada));
 
         if (ehVerDetalhes) {
             abrirModalDetalhesVaga(vagaClicada, {
                 onCandidatar: (vagaSelecionada) => {
-                    sessionStorage.setItem("vagaCandidatura", JSON.stringify(vagaSelecionada));
-                    window.location.hash = "#candidatura-enviada";
+                    abrirModalConfirmacaoCandidatura(vagaSelecionada, confirmarEEnviarCandidatura);
                 }
             });
         } else {
-            window.location.hash = "#candidatura-enviada";
+            abrirModalConfirmacaoCandidatura(vagaClicada, confirmarEEnviarCandidatura);
         }
     }, true);
 

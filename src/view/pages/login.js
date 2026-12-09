@@ -359,7 +359,7 @@ export function renderLoginPage() {
                 alert('Login realizado com sucesso!');
 
                 if (perfilReal === 'recrutador') {
-                    window.location.hash = '#criar-vagas';
+                    window.location.hash = '#dashboard-recrutador';
                 } else if (perfilReal === 'empresa') {
                     window.location.hash = '#dashboard-empresa';
                 } else {

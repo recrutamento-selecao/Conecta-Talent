@@ -181,7 +181,7 @@ function criarSecaoIntermedia() {
 
     const btnVerVagas = cardGerenciar.querySelector(".btn-acao-secundario");
     btnVerVagas.addEventListener("click", () => {
-        window.location.hash = "#gerenciar-vagas";
+        window.location.hash = "#minhas-vagas";
     });
 
     containerAcoes.appendChild(cardCriar);
