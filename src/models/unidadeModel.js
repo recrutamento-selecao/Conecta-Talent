@@ -2,6 +2,9 @@ import { supabaseAdmin } from "../config/supabase.js";
 
 class UnidadeModel {
     static async criar(id_empresa, id_endereco, dados) {
+        const tipoEstabelecimento =
+            dados.tipo_estabelecimento || dados.tipo_unidade || "Matriz";
+
         const { data, error } = await supabaseAdmin
             .from("unidade")
             .insert({
@@ -9,7 +12,7 @@ class UnidadeModel {
                 id_endereco,
                 nome_fantasia: dados.nome_fantasia,
                 cnpj: dados.cnpj,
-                tipo_unidade: dados.tipo_unidade || "Matriz"
+                tipo_estabelecimento: tipoEstabelecimento
             })
             .select()
             .single();
@@ -53,7 +56,11 @@ class UnidadeModel {
 
         if (dados.nome_fantasia !== undefined) camposAtualizaveis.nome_fantasia = dados.nome_fantasia;
         if (dados.cnpj !== undefined) camposAtualizaveis.cnpj = dados.cnpj;
-        if (dados.tipo_unidade !== undefined) camposAtualizaveis.tipo_unidade = dados.tipo_unidade;
+        if (dados.tipo_estabelecimento !== undefined) {
+            camposAtualizaveis.tipo_estabelecimento = dados.tipo_estabelecimento;
+        } else if (dados.tipo_unidade !== undefined) {
+            camposAtualizaveis.tipo_estabelecimento = dados.tipo_unidade;
+        }
         if (dados.id_endereco !== undefined) camposAtualizaveis.id_endereco = dados.id_endereco;
 
         const { data, error } = await supabaseAdmin

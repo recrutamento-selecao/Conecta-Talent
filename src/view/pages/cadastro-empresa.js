@@ -450,7 +450,7 @@ async function buscarEnderecoPorCEP(cepFormatado) {
             endereco: dados.logradouro || '',
             bairro: dados.bairro || '',
             cidade: dados.localidade || '',
-            estado: dados.estado || dados.uf || ''
+            estado: dados.uf || ''
         };
     } catch {
         return null;
@@ -900,66 +900,80 @@ export function renderCadastroEmpresa() {
             };
 
             try {
-                let token = localStorage.getItem('token');
+                const resAuth = await fetch('/autenticacao/cadastro/empresa', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ...estadoEmpresa.dadosIniciais,
+                        ...estadoEmpresa.complementares
+                    })
+                });
 
-                if (!token) {
-                    const resAuth = await fetch('/autenticacao/cadastro/empresa', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            ...estadoEmpresa.dadosIniciais,
-                            ...estadoEmpresa.complementares
-                        })
-                    });
+                const dadosAuth = await resAuth.json();
 
-                    const dadosAuth = await resAuth.json();
-
-                    if (!resAuth.ok) {
-                        alert(dadosAuth.erro || 'Erro ao criar conta da empresa!');
-                        return;
-                    }
-
-                    token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
-                    if (token) {
-                        localStorage.setItem('token', token);
-                    }
+                if (!resAuth.ok) {
+                    alert(dadosAuth.erro || 'Erro ao criar conta da empresa!');
+                    return;
                 }
 
+                const token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
                 if (token) {
-                    const payloadEmpresa = {
-                        razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
-                        tipo_empresa: estadoEmpresa.complementares.tipo,
-                        porte: estadoEmpresa.complementares.porte,
-                        unidade: {
-                            nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
-                            cnpj: estadoEmpresa.dadosIniciais.cnpj,
-                            endereco: {
-                                logradouro: estadoEmpresa.complementares.endereco,
-                                numero: estadoEmpresa.complementares.numero,
-                                complemento: estadoEmpresa.complementares.complemento || null,
-                                bairro: estadoEmpresa.complementares.bairro,
-                                cidade: estadoEmpresa.complementares.cidade,
-                                estado: estadoEmpresa.complementares.estado,
-                                cep: estadoEmpresa.complementares.cep
-                            }
+                    localStorage.setItem('token', token);
+                }
+
+                if (!token) {
+                    alert('Conta criada! Se necessário, confirme o e-mail e faça login para completar o perfil da empresa.');
+                    window.location.hash = '#login';
+                    return;
+                }
+
+                const payloadEmpresa = {
+                    razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
+                    nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
+                    cnpj: estadoEmpresa.dadosIniciais.cnpj,
+                    tipo_empresa: estadoEmpresa.complementares.tipo,
+                    porte: estadoEmpresa.complementares.porte,
+                    telefone: estadoEmpresa.dadosIniciais.telefone,
+                    tipo_telefone: 'Comercial',
+                    endereco: {
+                        logradouro: estadoEmpresa.complementares.endereco,
+                        numero: estadoEmpresa.complementares.numero,
+                        complemento: estadoEmpresa.complementares.complemento || null,
+                        bairro: estadoEmpresa.complementares.bairro,
+                        cidade: estadoEmpresa.complementares.cidade,
+                        estado: estadoEmpresa.complementares.estado,
+                        cep: estadoEmpresa.complementares.cep
+                    },
+                    unidade: {
+                        nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
+                        cnpj: estadoEmpresa.dadosIniciais.cnpj,
+                        tipo_unidade: 'Matriz',
+                        endereco: {
+                            logradouro: estadoEmpresa.complementares.endereco,
+                            numero: estadoEmpresa.complementares.numero,
+                            complemento: estadoEmpresa.complementares.complemento || null,
+                            bairro: estadoEmpresa.complementares.bairro,
+                            cidade: estadoEmpresa.complementares.cidade,
+                            estado: estadoEmpresa.complementares.estado,
+                            cep: estadoEmpresa.complementares.cep
                         }
-                    };
-
-                    const resPerfil = await fetch('/autenticacao/empresa/completar-perfil', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify(payloadEmpresa)
-                    });
-
-                    const dadosPerfil = await resPerfil.json();
-
-                    if (!resPerfil.ok) {
-                        alert(dadosPerfil.mensagem || 'Erro ao salvar dados da empresa!');
-                        return;
                     }
+                };
+
+                const resPerfil = await fetch('/autenticacao/empresa/completar-perfil', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payloadEmpresa)
+                });
+
+                const dadosPerfil = await resPerfil.json();
+
+                if (!resPerfil.ok) {
+                    alert(dadosPerfil.erro || dadosPerfil.mensagem || 'Erro ao salvar dados da empresa!');
+                    return;
                 }
 
                 alert('Cadastro da empresa realizado com sucesso!');

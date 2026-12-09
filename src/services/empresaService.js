@@ -20,6 +20,12 @@ function formatarCEP(cep) {
     return String(cep || "").trim().slice(0, 9);
 }
 
+function normalizarTipoEstabelecimento(valor) {
+    const limpo = String(valor || "").trim().toLowerCase();
+    if (limpo === "filial") return "Filial";
+    return "Matriz";
+}
+
 function separarTelefone(dados) {
     if (dados && typeof dados.telefone === "object" && dados.telefone !== null) {
         return {
@@ -75,9 +81,18 @@ class EmpresaService {
             dados.tipo_empresa || dados.tipo || "Privada"
         ).trim().slice(0, 50);
         const porte = String(dados.porte || "Média").trim().slice(0, 50);
-        const tipoUnidade = String(
-            dados.tipo_unidade || dados.tipoUnidade || "Matriz"
-        ).trim().slice(0, 50);
+        const unidadeOrigem = typeof dados.unidade === "object" && dados.unidade !== null
+            ? dados.unidade
+            : {};
+        const tipoEstabelecimento = normalizarTipoEstabelecimento(
+            unidadeOrigem.tipo_estabelecimento ||
+            unidadeOrigem.tipoEstabelecimento ||
+            unidadeOrigem.tipo_unidade ||
+            dados.tipo_estabelecimento ||
+            dados.tipoEstabelecimento ||
+            dados.tipo_unidade ||
+            "Matriz"
+        );
 
         const enderecoOrigem = typeof dados.endereco === "object" && dados.endereco !== null
             ? dados.endereco
@@ -136,7 +151,7 @@ class EmpresaService {
                 {
                     nome_fantasia: nomeFantasia.slice(0, 150),
                     cnpj: cnpjFormatado,
-                    tipo_unidade: tipoUnidade
+                    tipo_estabelecimento: tipoEstabelecimento
                 }
             );
 
