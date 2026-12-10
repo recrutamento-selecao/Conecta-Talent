@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import empresaAutenticada from '../middlewares/empresaAutenticada.js';
-import { listar, criar, atualizar, excluir } from '../controllers/filialController.js';
+import { listar, criar, atualizar, excluir } from '../controllers/unidadeController.js';
 
 const router = Router();
 

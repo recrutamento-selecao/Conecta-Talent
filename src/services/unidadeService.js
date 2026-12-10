@@ -8,7 +8,7 @@ import {
     excluirFilial,
     excluirEndereco,
     enderecoEmUso
-} from '../models/filialModel.js';
+} from '../models/unidadeModel.js';
 
 // Listar filiais de uma empresa
 export async function listarFiliais(id_empresa) {

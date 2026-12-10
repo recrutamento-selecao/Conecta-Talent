@@ -6,7 +6,7 @@ import {
     cadastrarFilial,
     editarFilial,
     removerFilial
-} from '../services/filialService.js';
+} from '../services/unidadeService.js';
 
 // Formatar dados para a resposta da API
 const paraApi = (linha) => {

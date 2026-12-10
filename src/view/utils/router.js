@@ -191,17 +191,47 @@ export function iniciarRouter() {
                     },
 
                     aoSalvar: async (dados, original) => {
-                        console.log('Salvar nova filial:', { dados, original });
+                        const token = sessionStorage.getItem('access_token');
 
-                        sessionStorage.setItem(
-                            'conecta_talent_nova_filial',
-                            JSON.stringify(dados)
-                        );
+                        if (!token) {
+                            throw new Error(
+                                'Sessão não encontrada. Faça login novamente.'
+                            );
+                        }
+
+                        const resposta = await fetch('/filiais/criar', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(dados)
+                        });
+
+                        let resultado = {};
+
+                        try {
+                            resultado = await resposta.json();
+                        } catch {
+                            // Mantém o resultado vazio se a resposta não for JSON.
+                        }
+
+                        if (!resposta.ok) {
+                            throw new Error(
+                                resultado.error ||
+                                resultado.erro ||
+                                'Não foi possível cadastrar a filial.'
+                            );
+                        }
 
                         sessionStorage.setItem(
                             'conecta_talent_filial_cadastrada',
-                            JSON.stringify(dados)
+                            JSON.stringify(resultado)
                         );
+
+                        sessionStorage.removeItem('conecta_talent_nova_filial');
+
+                        console.log('Filial cadastrada:', resultado);
                     }
                 }));
                 break;
