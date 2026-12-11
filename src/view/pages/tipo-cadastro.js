@@ -1,9 +1,9 @@
 import { criarModal } from '../components/modal.js';
-
+ 
 export function renderTipoCadastro() {
     const container = document.createElement('div');
     container.classList.add('page-tipo-cadastro');
-
+ 
     const conteudoPerfis = `
         <div class="modal-cards-perfil">
             <!-- Card Candidato -->
@@ -19,7 +19,7 @@ export function renderTipoCadastro() {
                     <li>Acompanhar candidaturas</li>
                 </ul>
             </div>
-
+ 
             <!-- Card Empresa -->
             <div class="card-perfil-opcao" data-perfil="empresa">
                 <div class="perfil-icone-avatar">
@@ -35,31 +35,31 @@ export function renderTipoCadastro() {
             </div>
         </div>
     `;
-
+ 
     const modalTipoConta = criarModal({
         titulo: "Crie sua conta no Conecta Talent",
         subtitulo: "Escolha o tipo de conta para continuar.",
         conteudoHTML: conteudoPerfis,
         aoFechar: () => {
             console.log("Modal fechado. Redirecionando para a home...");
-            window.location.hash = '#home'; 
+            window.location.hash = '#home';
         }
     });
-
+ 
     modalTipoConta.querySelectorAll(".card-perfil-opcao").forEach(card => {
         card.addEventListener("click", () => {
             const perfil = card.getAttribute("data-perfil");
             modalTipoConta.remove();
-            
+           
             // Alterado para SPA Hash Routing em conformidade com o router.js
             if (perfil === 'candidato') {
-                window.location.hash = '#cadastro-candidato'; 
+                window.location.hash = '#'; //falta arrumar
             } else {
-                window.location.hash = '#cadastro-empresa';
+                window.location.hash = '#'; //falta arrumar
             }
         });
     });
-
+ 
     container.appendChild(modalTipoConta);
-    return container;   
+    return container;
 }

@@ -171,6 +171,10 @@
     font-weight: bold;
 }
 
+/* ==================================================================== */
+/* --- RESPONSIVIDADE DO MODAL BASE                                 --- */
+/* ==================================================================== */
+
 @media (max-width: 768px) {
     .modal-overlay {
         padding: 1rem;
@@ -179,6 +183,6 @@
     .modal-conteudo {
         padding: 1.25rem 1.5rem;
         max-height: 90vh;
-        overflow-y: auto; /
+        overflow-y: auto; /* Apenas em ecrãs móveis pequenos caso o conteúdo ultrapasse */
     }
 }
