@@ -375,6 +375,44 @@ class AuthService {
         };
     }
 
+    static async alterarSenhaLogado(idUsuario, novaSenha) {
+        if (!idUsuario) {
+            throw new Error("Usuário não autenticado.");
+        }
+
+        if (!novaSenha || novaSenha.length < 8) {
+            throw new Error("A nova senha deve ter pelo menos 8 caracteres.");
+        }
+
+        const requisitos =
+            /[A-Z]/.test(novaSenha) &&
+            /[a-z]/.test(novaSenha) &&
+            /\d/.test(novaSenha) &&
+            /[@#$%]/.test(novaSenha);
+
+        if (!requisitos) {
+            throw new Error(
+                "A nova senha deve conter letra maiúscula, minúscula, número e caractere especial (@, #, $, %)."
+            );
+        }
+
+        if (!supabaseAdmin) {
+            throw new Error("Configuração administrativa do Supabase indisponível no servidor.");
+        }
+
+        const { error } = await supabaseAdmin.auth.admin.updateUserById(idUsuario, {
+            password: novaSenha
+        });
+
+        if (error) {
+            throw new Error(error.message || "Erro ao atualizar a senha no Supabase.");
+        }
+
+        return {
+            mensagem: "Senha atualizada com sucesso!"
+        };
+    }
+
     static async buscarPorIdUsuario(idUsuario) {
         return UsuarioModel.buscarPorId(idUsuario);
     }

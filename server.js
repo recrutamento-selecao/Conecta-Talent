@@ -5,6 +5,10 @@ import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import { supabase, supabaseAdmin } from './src/config/supabase.js';
 import authRoutes from './src/routes/authRoutes.js';
+import AuthMiddleware from './src/middlewares/authMiddleware.js';
+import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
+import AuthController from './src/controllers/authController.js';
+import EmpresaController from './src/controllers/empresaController.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -227,8 +231,30 @@ app.post('/autenticacao/redefinir-senha', async (req, res) => {
     }
 });
 
-// --- ROTAS DE CADASTRO E PERFIL ---
+// --- ROTAS DE CADASTRO E AUTENTICAÇÃO ---
 app.use('/autenticacao', authRoutes);
+
+// --- ROTA PROTEGIDA PARA ALTERAR SENHA DO UTILIZADOR LOGADO ---
+app.put(
+    '/autenticacao/alterar-senha',
+    AuthMiddleware.validarToken,
+    AuthController.alterarSenha
+);
+
+// --- ROTAS PROTEGIDAS DA EMPRESA (MEUS DADOS) ---
+app.get(
+    '/empresa/meus-dados',
+    AuthMiddleware.validarToken,
+    EmpresaMiddleware.validarPerfil,
+    EmpresaController.obterMeusDados
+);
+
+app.put(
+    '/empresa/meus-dados',
+    AuthMiddleware.validarToken,
+    EmpresaMiddleware.validarPerfil,
+    EmpresaController.atualizarMeusDados
+);
 
 // --- ROTA DE BACKEND PARA ENVIAR/DISPARAR O OTP POR E-MAIL ---
 app.post('/api/auth/send-otp', async (req, res) => {

@@ -128,6 +128,25 @@ class AuthController {
             return res.status(400).json({ erro: err.message || "Erro ao atualizar dados da empresa." });
         }
     }
+
+    static async alterarSenha(req, res) {
+        const { novaSenha, confirmarSenha } = req.body;
+
+        if (!novaSenha || !confirmarSenha) {
+            return res.status(400).json({ erro: "Preencha a nova senha e a confirmação." });
+        }
+
+        if (novaSenha !== confirmarSenha) {
+            return res.status(400).json({ erro: "A confirmação da senha não coincide com a nova senha." });
+        }
+
+        try {
+            const resultado = await AuthService.alterarSenhaLogado(req.usuario?.id, novaSenha);
+            return res.status(200).json(resultado);
+        } catch (err) {
+            return res.status(400).json({ erro: err.message || "Erro ao alterar senha." });
+        }
+    }
 }
 
 export default AuthController;

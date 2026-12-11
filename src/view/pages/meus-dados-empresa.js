@@ -1,27 +1,27 @@
 import { criarSidebar } from "../components/sidebar.js";
 
-const DADOS_INICIAIS_EMPRESA = {
-  razaoSocial: "Banco do Brasil S.A.",
-  nomeFantasia: "Banco do Brasil",
-  cnpj: "00.000.000/0001-91",
-  unidade: "Unidade Sorocaba - Campolim",
-  tipoEmpresa: "Filial",
-  porteEmpresa: "Grande porte",
+const DADOS_VAZIOS_EMPRESA = {
+  razaoSocial: "",
+  nomeFantasia: "",
+  cnpj: "",
+  unidade: "Matriz",
+  tipoEmpresa: "Matriz",
+  porteEmpresa: "Microempresa",
   telefones: [
     {
       id: "tel-1",
       ddi: "55",
-      ddd: "15",
-      numero: "3211-0000",
+      ddd: "",
+      numero: "",
       tipoTelefone: "Comercial"
     }
   ],
-  cep: "18035-000",
-  logradouro: "Av. Antônio Carlos Comitre",
-  numero: "1200",
-  complemento: "Conjunto 42",
-  bairro: "Parque Campolim",
-  cidade: "Sorocaba",
+  cep: "",
+  logradouro: "",
+  numero: "",
+  complemento: "",
+  bairro: "",
+  cidade: "",
   estado: "SP"
 };
 
@@ -49,7 +49,7 @@ function clonarDados(dados) {
 }
 
 function formatarCnpj(valor = "") {
-  const digitos = valor.replace(/\D/g, "").slice(0, 14);
+  const digitos = String(valor).replace(/\D/g, "").slice(0, 14);
   return digitos
     .replace(/^(\d{2})(\d)/, "$1.$2")
     .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
@@ -58,7 +58,7 @@ function formatarCnpj(valor = "") {
 }
 
 function formatarNumeroTelefone(valor = "") {
-  const digitos = valor.replace(/\D/g, "").slice(0, 9);
+  const digitos = String(valor).replace(/\D/g, "").slice(0, 9);
   if (digitos.length <= 8) {
     return digitos.replace(/^(\d{4})(\d)/, "$1-$2");
   }
@@ -66,8 +66,62 @@ function formatarNumeroTelefone(valor = "") {
 }
 
 function formatarCep(valor = "") {
-  const digitos = valor.replace(/\D/g, "").slice(0, 8);
+  const digitos = String(valor).replace(/\D/g, "").slice(0, 8);
   return digitos.replace(/^(\d{5})(\d)/, "$1-$2");
+}
+
+function obterTokenSessao() {
+  const direto =
+    localStorage.getItem("token") ||
+    localStorage.getItem("access_token") ||
+    sessionStorage.getItem("token") ||
+    sessionStorage.getItem("access_token");
+  if (direto) return direto;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const chave = localStorage.key(i);
+    if (chave && chave.includes("auth-token")) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(chave));
+        if (parsed?.access_token) return parsed.access_token;
+      } catch {
+        // Ignora chaves que não são JSON
+      }
+    }
+  }
+  return "";
+}
+
+function normalizarDadosRecebidos(dados = {}) {
+  const telefonesRecebidos =
+    Array.isArray(dados.telefones) && dados.telefones.length > 0
+      ? dados.telefones.map((t, index) => ({
+          id: t.id || `tel-${index + 1}`,
+          ddi: String(t.ddi || "55").replace(/\D/g, "").slice(0, 3) || "55",
+          ddd: String(t.ddd || "").replace(/\D/g, "").slice(0, 2),
+          numero: formatarNumeroTelefone(t.numero || ""),
+          tipoTelefone: t.tipoTelefone || t.tipo_telefone || "Comercial"
+        }))
+      : clonarDados(DADOS_VAZIOS_EMPRESA).telefones;
+
+  return {
+    ...DADOS_VAZIOS_EMPRESA,
+    ...dados,
+    razaoSocial: dados.razaoSocial || "",
+    nomeFantasia: dados.nomeFantasia || "",
+    cnpj: formatarCnpj(dados.cnpj || ""),
+    unidade: dados.unidade || "Matriz",
+    tipoEmpresa: dados.tipoEmpresa || "Matriz",
+    porteEmpresa: dados.porteEmpresa || "Microempresa",
+    telefones: telefonesRecebidos,
+    cep: formatarCep(dados.cep || ""),
+    logradouro: dados.logradouro || "",
+    numero: dados.numero || "",
+    complemento: dados.complemento || "",
+    bairro: dados.bairro || "",
+    cidade: dados.cidade || "",
+    estado: dados.estado || "SP"
+  };
 }
 
 export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
@@ -81,9 +135,11 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
   main.className = "conteudo-principal de-main";
   container.appendChild(main);
 
-  let dadosSalvos = clonarDados(DADOS_INICIAIS_EMPRESA);
+  let dadosSalvos = clonarDados(DADOS_VAZIOS_EMPRESA);
   let rascunho = clonarDados(dadosSalvos);
   let modoEdicao = false;
+  let carregando = true;
+  let salvando = false;
   let mensagemFeedback = null;
   let contadorTelefone = rascunho.telefones.length + 1;
 
@@ -119,7 +175,7 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
   function renderizarTelefones(telefones, disabledAttr) {
     return telefones
       .map((tel, index) => {
-        const podeRemover = modoEdicao && telefones.length > 1;
+        const podeRemover = modoEdicao && !salvando && telefones.length > 1;
 
         return `
           <div class="de-telefone-item" data-tel-index="${index}">
@@ -200,7 +256,7 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
   }
 
   function renderizar() {
-    const disabledAttr = modoEdicao ? "" : "disabled";
+    const disabledAttr = modoEdicao && !salvando ? "" : "disabled";
 
     main.innerHTML = `
       <header class="de-header">
@@ -211,12 +267,16 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
 
         <div class="de-header-actions">
           ${
-            !modoEdicao
-              ? `<button type="button" id="btn-editar-empresa" class="de-btn-primary">Editar dados</button>`
-              : `
-                <button type="button" id="btn-cancelar-empresa" class="de-btn-secondary">Cancelar</button>
-                <button type="submit" form="form-dados-empresa" id="btn-salvar-empresa" class="de-btn-primary">Salvar alterações</button>
-              `
+            carregando
+              ? ""
+              : !modoEdicao
+                ? `<button type="button" id="btn-editar-empresa" class="de-btn-primary">Editar dados</button>`
+                : `
+                  <button type="button" id="btn-cancelar-empresa" class="de-btn-secondary" ${salvando ? "disabled" : ""}>Cancelar</button>
+                  <button type="submit" form="form-dados-empresa" id="btn-salvar-empresa" class="de-btn-primary" ${salvando ? "disabled" : ""}>
+                    ${salvando ? "A guardar..." : "Salvar alterações"}
+                  </button>
+                `
           }
         </div>
       </header>
@@ -227,6 +287,10 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
           : ""
       }
 
+      ${
+        carregando
+          ? `<div class="de-card"><p>A carregar dados da empresa...</p></div>`
+          : `
       <form id="form-dados-empresa" class="de-form" novalidate>
         <section class="de-card" aria-labelledby="sec-institucional">
           <div class="de-card-header">
@@ -326,7 +390,7 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
 
             ${
               modoEdicao
-                ? `<button type="button" id="btn-adicionar-telefone" class="de-btn-adicionar-tel">+ Novo telefone</button>`
+                ? `<button type="button" id="btn-adicionar-telefone" class="de-btn-adicionar-tel" ${salvando ? "disabled" : ""}>+ Novo telefone</button>`
                 : ""
             }
           </div>
@@ -434,13 +498,17 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
           modoEdicao
             ? `
               <div class="de-footer-actions">
-                <button type="button" id="btn-cancelar-empresa-rodape" class="de-btn-secondary">Cancelar</button>
-                <button type="submit" class="de-btn-primary">Salvar alterações</button>
+                <button type="button" id="btn-cancelar-empresa-rodape" class="de-btn-secondary" ${salvando ? "disabled" : ""}>Cancelar</button>
+                <button type="submit" class="de-btn-primary" ${salvando ? "disabled" : ""}>
+                  ${salvando ? "A guardar..." : "Salvar alterações"}
+                </button>
               </div>
             `
             : ""
         }
       </form>
+      `
+      }
     `;
 
     const form = main.querySelector("#form-dados-empresa");
@@ -537,7 +605,7 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
       rascunho[target.name] = target.value;
     });
 
-    form?.addEventListener("submit", e => {
+    form?.addEventListener("submit", async e => {
       e.preventDefault();
       const erro = validarFormulario(rascunho);
       if (erro) {
@@ -546,16 +614,73 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
         return;
       }
 
-      dadosSalvos = clonarDados(rascunho);
-      modoEdicao = false;
-      mensagemFeedback = {
-        tipo: "sucesso",
-        texto: "Dados da empresa atualizados com sucesso."
-      };
+      salvando = true;
+      mensagemFeedback = null;
       renderizar();
+
+      try {
+        const token = obterTokenSessao();
+        const resposta = await fetch("/empresa/meus-dados", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(rascunho)
+        });
+
+        const resultado = await resposta.json();
+        if (!resposta.ok) {
+          throw new Error(resultado.erro || "Erro ao guardar alterações.");
+        }
+
+        const atualizados = normalizarDadosRecebidos(resultado.dados || rascunho);
+        dadosSalvos = clonarDados(atualizados);
+        rascunho = clonarDados(atualizados);
+        contadorTelefone = rascunho.telefones.length + 1;
+        modoEdicao = false;
+        mensagemFeedback = {
+          tipo: "sucesso",
+          texto: resultado.mensagem || "Dados da empresa atualizados com sucesso."
+        };
+      } catch (err) {
+        mensagemFeedback = { tipo: "erro", texto: err.message };
+      } finally {
+        salvando = false;
+        renderizar();
+      }
     });
   }
 
-  renderizar();
+  async function carregarDadosDoServidor() {
+    carregando = true;
+    renderizar();
+
+    try {
+      const token = obterTokenSessao();
+      const resposta = await fetch("/empresa/meus-dados", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const resultado = await resposta.json();
+      if (!resposta.ok) {
+        throw new Error(resultado.erro || "Não foi possível carregar os dados da empresa.");
+      }
+
+      const dadosFormatados = normalizarDadosRecebidos(resultado);
+      dadosSalvos = clonarDados(dadosFormatados);
+      rascunho = clonarDados(dadosFormatados);
+      contadorTelefone = rascunho.telefones.length + 1;
+    } catch (err) {
+      mensagemFeedback = { tipo: "erro", texto: err.message };
+    } finally {
+      carregando = false;
+      renderizar();
+    }
+  }
+
+  carregarDadosDoServidor();
   return container;
 }
