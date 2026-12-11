@@ -79,7 +79,7 @@ class Authcontroller {
 
     async login(req, res) {
         try {
-            const { email, senha } = req.body;
+            const { email, senha, perfil } = req.body;
 
             if (!email || !senha) {
                 return res.status(400).json({
@@ -88,24 +88,47 @@ class Authcontroller {
             }
 
             const { data, error } = await conn.auth.signInWithPassword({
-                email,
+                email: String(email).trim(),
                 password: senha
             });
 
             if (error) {
+                console.error("Supabase signInWithPassword error:", error);
                 return res.status(401).json({
-                    erro: "E-mail ou senha inválidos."
+                    erro: "E-mail ou senha inválidos.",
+                    detalhe: error.message
                 });
             }
+
+            if (!data?.session) {
+                return res.status(401).json({
+                    erro: "Sessão não iniciada. Verifique se o e-mail foi confirmado."
+                });
+            }
+
+            const tipoUsuario = data.user?.user_metadata?.tipo;
+            if (
+                perfil &&
+                tipoUsuario &&
+                String(tipoUsuario).toLowerCase() !== String(perfil).toLowerCase()
+            ) {
+                return res.status(403).json({
+                    erro: `Esta conta não está cadastrada como ${perfil}.`
+                });
+            }
+
+            const sessaoFormatada = {
+                access_token: data.session.access_token,
+                refresh_token: data.session.refresh_token,
+                expires_at: data.session.expires_at
+            };
 
             return res.status(200).json({
                 mensagem: "Login realizado com sucesso!",
                 usuario: data.user,
-                sessao: {
-                    access_token: data.session.access_token,
-                    refresh_token: data.session.refresh_token,
-                    expires_at: data.session.expires_at
-                }
+                token: data.session.access_token,
+                session: sessaoFormatada,
+                sessao: sessaoFormatada
             });
 
         } catch (erro) {

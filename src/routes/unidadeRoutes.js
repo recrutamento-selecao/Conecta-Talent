@@ -1,15 +1,12 @@
 import { Router } from 'express';
-import empresaAutenticada from '../middlewares/empresaAutenticada.js';
-import { listar, criar, atualizar, excluir } from '../controllers/unidadeController.js';
+import * as unidadeController from '../controllers/unidadeController.js';
+import empresaMiddleware from '../middlewares/empresaMiddleware.js';
 
 const router = Router();
 
-// Todas as rotas exigem usuário autenticado e vinculado a uma empresa
-
-router.get('/listar', empresaAutenticada, listar);
-router.post('/criar', empresaAutenticada, criar);
-
-router.put('/atualizar/:id', empresaAutenticada, atualizar);
-router.delete('/excluir/:id', empresaAutenticada, excluir);
+router.get('/', empresaMiddleware, unidadeController.listar);
+router.post('/', empresaMiddleware, unidadeController.criar);
+router.put('/:id', empresaMiddleware, unidadeController.atualizar);
+router.delete('/:id', empresaMiddleware, unidadeController.excluir);
 
 export default router;
