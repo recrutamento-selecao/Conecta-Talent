@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import authRoutes from './src/routes/authRoutes.js';
+import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,6 +14,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use('/autenticacao', authRoutes);
+app.use('/recrutadores', recrutadorRoutes);
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
 app.use(express.static(path.join(__dirname, 'src', 'view')));

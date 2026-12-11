@@ -6,6 +6,7 @@ import { renderSuporte } from '../pages/suporte.js';
 import renderLoginPage from '../pages/login.js';
 import renderCadastroPage from '../pages/cadastro.js';
 import renderCadastroEmpresaPage from '../pages/cadastro-empresa.js';
+import renderCadastrarRecrutadorPage from '../pages/cadastrar-recrutador.js';
 
 function trocarEstiloPagina(nomePagina) {
     const estiloAnterior = document.getElementById('estilo-Dinamico-pagina');
@@ -32,6 +33,8 @@ function trocarEstiloPagina(nomePagina) {
         caminhoCss = './view/css/login.css';
     } else if (nomePagina === 'candidato-vagas') {
         caminhoCss = './view/css/candidato-vagas.css';
+    } else if (nomePagina === 'cadastrar-recrutador') {
+        caminhoCss = './view/css/cadastrar-recrutador.css';
     }
 
     if (caminhoCss) {
@@ -74,6 +77,11 @@ export function iniciarRouter() {
             case '#cadastro-empresa':
                 trocarEstiloPagina('cadastro');
                 app.appendChild(renderCadastroEmpresaPage());
+                break;
+            case '#cadastrar-recrutador':
+            case '#adicionar-recrutador':
+                trocarEstiloPagina('cadastrar-recrutador');
+                app.appendChild(renderCadastrarRecrutadorPage());
                 break;
             case '#tipo-cadastro':
             case '#cadastro':
