@@ -1,12 +1,52 @@
 import { criarSidebar } from '../components/sidebar.js';
 import { criarCampo } from '../components/campos.js';
 
+function obterTokenSessao() {
+    const direto =
+        localStorage.getItem('token') ||
+        localStorage.getItem('access_token') ||
+        sessionStorage.getItem('token') ||
+        sessionStorage.getItem('access_token');
+    if (direto) return direto;
+
+    for (let i = 0; i < localStorage.length; i++) {
+        const chave = localStorage.key(i);
+        if (chave && chave.includes('auth-token')) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(chave));
+                if (parsed?.access_token) return parsed.access_token;
+            } catch {
+                // Ignora chaves que não são JSON
+            }
+        }
+    }
+    return '';
+}
+
+function validarPoliticaSenha(senha) {
+    if (senha.length < 8) {
+        return 'A senha deve ter no mínimo 8 caracteres.';
+    }
+    if (!/[a-z]/.test(senha)) {
+        return 'A senha deve conter pelo menos uma letra minúscula.';
+    }
+    if (!/[A-Z]/.test(senha)) {
+        return 'A senha deve conter pelo menos uma letra maiúscula.';
+    }
+    if (!/\d/.test(senha)) {
+        return 'A senha deve conter pelo menos um número.';
+    }
+    if (!/[^A-Za-z0-9]/.test(senha)) {
+        return 'A senha deve conter pelo menos um símbolo (ex: @, #, $, !).';
+    }
+    return '';
+}
+
 export function renderCadastrarRecrutador() {
-    // Contentor principal da página com layout de dashboard (Sidebar + Conteúdo)
     const container = document.createElement('div');
-    container.classList.add('page-cadastrar-recrutador', 'layout-dashboard-com-sidebar'); 
-    
-    const sidebar = criarSidebar('gerenciar-recrutadores'); 
+    container.classList.add('page-cadastrar-recrutador', 'layout-dashboard-com-sidebar');
+
+    const sidebar = criarSidebar('gerenciar-recrutadores');
     container.appendChild(sidebar);
 
     const conteudoPrincipal = document.createElement('div');
@@ -18,7 +58,6 @@ export function renderCadastrarRecrutador() {
         overflow-y: auto;
     `;
 
-    // Título Principal
     const headerTitulo = document.createElement('div');
     headerTitulo.className = 'header-titulo-pagina';
     headerTitulo.innerHTML = `
@@ -27,7 +66,24 @@ export function renderCadastrarRecrutador() {
     `;
     conteudoPrincipal.appendChild(headerTitulo);
 
-    // Formulário Principal
+    const feedbackBox = document.createElement('div');
+    feedbackBox.style.cssText = 'display:none;margin-bottom:1rem;padding:0.85rem 1rem;border-radius:8px;font-size:0.95rem;';
+    conteudoPrincipal.appendChild(feedbackBox);
+
+    function mostrarFeedback(tipo, mensagem) {
+        feedbackBox.style.display = 'block';
+        if (tipo === 'erro') {
+            feedbackBox.style.background = '#fef2f2';
+            feedbackBox.style.color = '#991b1b';
+            feedbackBox.style.border = '1px solid #fecaca';
+        } else {
+            feedbackBox.style.background = '#f0fdf4';
+            feedbackBox.style.color = '#166534';
+            feedbackBox.style.border = '1px solid #bbf7d0';
+        }
+        feedbackBox.textContent = mensagem;
+    }
+
     const form = document.createElement('form');
     form.className = 'form-adicionar-recrutador';
 
@@ -41,7 +97,7 @@ export function renderCadastrarRecrutador() {
             <span class="icone-secao">👤</span>
             <div>
                 <h2>Dados do recrutador</h2>
-                <p>Informe os dados básicos do profissional que terá acesso ao módulo de recrutamento.</p>
+                <p>Informe os dados básicos e a senha de acesso do profissional ao módulo de recrutamento.</p>
             </div>
         </div>
     `;
@@ -49,7 +105,6 @@ export function renderCadastrarRecrutador() {
     const gridCampos = document.createElement('div');
     gridCampos.className = 'grid-campos-duplos';
 
-    // Utilizando o componente criarCampo para os inputs
     const campoNome = criarCampo({
         rotulo: 'Nome completo',
         nome: 'nome',
@@ -68,7 +123,7 @@ export function renderCadastrarRecrutador() {
     const campoCargo = criarCampo({
         rotulo: 'Cargo',
         nome: 'cargo',
-        tipo: 'text', 
+        tipo: 'text',
         placeholder: 'Digite o cargo (ex: Analista de RH)',
         obrigatorio: true
     });
@@ -85,13 +140,35 @@ export function renderCadastrarRecrutador() {
         ]
     });
 
-    gridCampos.append(campoNome.grupo, campoEmail.grupo, campoCargo.grupo, campoStatus.grupo);
+    const campoSenha = criarCampo({
+        rotulo: 'Senha de acesso',
+        nome: 'senha',
+        tipo: 'password',
+        placeholder: 'Mín. 8 caracteres, maiúscula, minúscula, número e símbolo',
+        obrigatorio: true
+    });
+
+    const campoConfirmarSenha = criarCampo({
+        rotulo: 'Confirmar senha',
+        nome: 'confirmarSenha',
+        tipo: 'password',
+        placeholder: 'Digite a senha novamente',
+        obrigatorio: true
+    });
+
+    gridCampos.append(
+        campoNome.grupo,
+        campoEmail.grupo,
+        campoCargo.grupo,
+        campoStatus.grupo,
+        campoSenha.grupo,
+        campoConfirmarSenha.grupo
+    );
     secaoDados.appendChild(gridCampos);
 
-    // Aviso informativo
     const aviso = document.createElement('div');
     aviso.className = 'aviso-alerta-caixa';
-    aviso.innerHTML = `<strong>Importante:</strong> ao cadastrar o recrutador, um convite será enviado para o e-mail informado para que ele possa criar sua senha e acessar a plataforma.`;
+    aviso.innerHTML = `<strong>Importante:</strong> a senha deve ter no mínimo 8 caracteres e incluir letra maiúscula, letra minúscula, número e símbolo (ex: <code>@</code>, <code>#</code>, <code>$</code>, <code>!</code>).`;
     secaoDados.appendChild(aviso);
 
     form.appendChild(secaoDados);
@@ -161,15 +238,85 @@ export function renderCadastrarRecrutador() {
     footerAcoes.append(btnCancelar, btnCadastrar);
     form.appendChild(footerAcoes);
 
-    // Evento de submissão do formulário
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        feedbackBox.style.display = 'none';
+
         const formData = new FormData(form);
         const dadosRecrutador = Object.fromEntries(formData.entries());
-        
-        console.log("Dados do recrutador a salvar:", dadosRecrutador);
-        alert("Recrutador cadastrado com sucesso!");
-        window.location.hash = '#gerenciar-recrutadores';
+
+        const nome = String(dadosRecrutador.nome || '').trim();
+        const email = String(dadosRecrutador.email || '').trim();
+        const cargo = String(dadosRecrutador.cargo || '').trim();
+        const senha = String(dadosRecrutador.senha || '');
+        const confirmarSenha = String(dadosRecrutador.confirmarSenha || '');
+        const status = dadosRecrutador.status || 'Ativo';
+
+        if (!nome || !email || !cargo || !senha || !confirmarSenha) {
+            mostrarFeedback('erro', 'Preencha nome completo, e-mail, cargo, senha e confirmação de senha.');
+            return;
+        }
+
+        const erroSenha = validarPoliticaSenha(senha);
+        if (erroSenha) {
+            mostrarFeedback('erro', erroSenha);
+            return;
+        }
+
+        if (senha !== confirmarSenha) {
+            mostrarFeedback('erro', 'A senha e a confirmação de senha não coincidem.');
+            return;
+        }
+
+        const token = obterTokenSessao();
+        if (!token) {
+            mostrarFeedback('erro', 'Sessão expirada. Faça login como empresa novamente.');
+            return;
+        }
+
+        const permissoes = {
+            gerenciar_vagas: Boolean(dadosRecrutador.gerenciar_vagas),
+            gerenciar_candidatos: Boolean(dadosRecrutador.gerenciar_candidatos),
+            processos_seletivos: Boolean(dadosRecrutador.processos_seletivos),
+            agenda: Boolean(dadosRecrutador.agenda),
+            relatorios: Boolean(dadosRecrutador.relatorios),
+            banco_talentos: Boolean(dadosRecrutador.banco_talentos)
+        };
+
+        btnCadastrar.disabled = true;
+        btnCadastrar.textContent = 'Cadastrando...';
+
+        try {
+            const resposta = await fetch('/recrutadores', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    nome,
+                    email,
+                    cargo,
+                    senha,
+                    confirmarSenha,
+                    status,
+                    permissoes
+                })
+            });
+
+            const resultado = await resposta.json();
+            if (!resposta.ok) {
+                throw new Error(resultado.erro || 'Não foi possível cadastrar o recrutador.');
+            }
+
+            mostrarFeedback('sucesso', resultado.mensagem || 'Recrutador cadastrado com sucesso!');
+            window.location.hash = '#gerenciar-recrutadores';
+        } catch (err) {
+            mostrarFeedback('erro', err.message || 'Erro ao cadastrar recrutador.');
+        } finally {
+            btnCadastrar.disabled = false;
+            btnCadastrar.textContent = 'Cadastrar recrutador';
+        }
     });
 
     conteudoPrincipal.appendChild(form);

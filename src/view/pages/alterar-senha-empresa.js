@@ -33,7 +33,7 @@ function obterTokenSessao() {
         const parsed = JSON.parse(localStorage.getItem(chave));
         if (parsed?.access_token) return parsed.access_token;
       } catch {
-        // Ignora chaves que não são JSON
+        
       }
     }
   }

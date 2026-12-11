@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import { supabase, supabaseAdmin } from './src/config/supabase.js';
 import authRoutes from './src/routes/authRoutes.js';
+import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
 import AuthController from './src/controllers/authController.js';
@@ -233,6 +234,9 @@ app.post('/autenticacao/redefinir-senha', async (req, res) => {
 
 // --- ROTAS DE CADASTRO E AUTENTICAÇÃO ---
 app.use('/autenticacao', authRoutes);
+
+// --- ROTAS PROTEGIDAS DE RECRUTADORES ---
+app.use('/recrutadores', recrutadorRoutes);
 
 // --- ROTA PROTEGIDA PARA ALTERAR SENHA DO UTILIZADOR LOGADO ---
 app.put(

@@ -18,7 +18,29 @@ function avaliarSenha(senha = "") {
   };
 }
 
-export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
+function obterTokenSessao() {
+  const direto =
+    localStorage.getItem("token") ||
+    localStorage.getItem("access_token") ||
+    sessionStorage.getItem("token") ||
+    sessionStorage.getItem("access_token");
+  if (direto) return direto;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const chave = localStorage.key(i);
+    if (chave && chave.includes("auth-token")) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(chave));
+        if (parsed?.access_token) return parsed.access_token;
+      } catch {
+        // Ignora chaves que não são JSON
+      }
+    }
+  }
+  return "";
+}
+
+export function renderAlterarSenhaCandidato(usuarioLogado = "Candidato") {
   const container = document.createElement("div");
   container.className = "pagina-layout-dashboard as-layout";
 
@@ -33,6 +55,7 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
   let confirmarSenha = "";
   let mostrarNovaSenha = false;
   let mostrarConfirmarSenha = false;
+  let salvando = false;
   let feedback = null; // { tipo: "sucesso" | "erro", texto: string }
 
   function validarFormulario() {
@@ -60,6 +83,7 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
 
   function renderizar() {
     const req = avaliarSenha(novaSenha);
+    const disabledAttr = salvando ? "disabled" : "";
 
     main.innerHTML = `
       <header class="as-page-header">
@@ -98,12 +122,14 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
                 autocomplete="new-password"
                 placeholder="Digite sua nova senha"
                 value="${escaparHtml(novaSenha)}"
+                ${disabledAttr}
               />
               <button
                 type="button"
                 id="btn-toggle-nova-senha"
                 class="as-toggle-btn"
                 aria-pressed="${mostrarNovaSenha}"
+                ${disabledAttr}
               >
                 ${mostrarNovaSenha ? "Ocultar" : "Mostrar"}
               </button>
@@ -123,12 +149,14 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
                 autocomplete="new-password"
                 placeholder="Digite novamente a nova senha"
                 value="${escaparHtml(confirmarSenha)}"
+                ${disabledAttr}
               />
               <button
                 type="button"
                 id="btn-toggle-confirmar-senha"
                 class="as-toggle-btn"
                 aria-pressed="${mostrarConfirmarSenha}"
+                ${disabledAttr}
               >
                 ${mostrarConfirmarSenha ? "Ocultar" : "Mostrar"}
               </button>
@@ -153,11 +181,11 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
           <div class="as-divider"></div>
 
           <div class="as-actions">
-            <button type="button" id="btn-cancelar-senha" class="as-btn-secondary">
+            <button type="button" id="btn-cancelar-senha" class="as-btn-secondary" ${disabledAttr}>
               Cancelar
             </button>
-            <button type="submit" id="btn-salvar-senha" class="as-btn-primary">
-              Salvar nova senha
+            <button type="submit" id="btn-salvar-senha" class="as-btn-primary" ${disabledAttr}>
+              ${salvando ? "Salvando..." : "Salvar nova senha"}
             </button>
           </div>
         </form>
@@ -206,7 +234,7 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
       renderizar();
     });
 
-    form?.addEventListener("submit", e => {
+    form?.addEventListener("submit", async e => {
       e.preventDefault();
       const erro = validarFormulario();
       if (erro) {
@@ -215,15 +243,47 @@ export function renderAlterarSenhaCandidato(usuarioLogado = "João Oliveira") {
         return;
       }
 
-      novaSenha = "";
-      confirmarSenha = "";
-      mostrarNovaSenha = false;
-      mostrarConfirmarSenha = false;
-      feedback = {
-        tipo: "sucesso",
-        texto: "Sua senha foi atualizada com sucesso."
-      };
+      salvando = true;
+      feedback = null;
       renderizar();
+
+      try {
+        const token = obterTokenSessao();
+        if (!token) {
+          throw new Error("Sessão expirada. Faça login novamente para alterar a senha.");
+        }
+
+        const resposta = await fetch("/autenticacao/alterar-senha", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            novaSenha,
+            confirmarSenha
+          })
+        });
+
+        const resultado = await resposta.json();
+        if (!resposta.ok) {
+          throw new Error(resultado.erro || "Não foi possível atualizar a senha.");
+        }
+
+        novaSenha = "";
+        confirmarSenha = "";
+        mostrarNovaSenha = false;
+        mostrarConfirmarSenha = false;
+        feedback = {
+          tipo: "sucesso",
+          texto: resultado.mensagem || "Sua senha foi atualizada com sucesso."
+        };
+      } catch (err) {
+        feedback = { tipo: "erro", texto: err.message };
+      } finally {
+        salvando = false;
+        renderizar();
+      }
     });
   }
 

@@ -1,11 +1,51 @@
 import { criarTabela } from '../components/table.js';
 import { criarSidebar } from '../components/sidebar.js';
 
+function obterTokenSessao() {
+    const direto =
+        localStorage.getItem('token') ||
+        localStorage.getItem('access_token') ||
+        sessionStorage.getItem('token') ||
+        sessionStorage.getItem('access_token');
+    if (direto) return direto;
+
+    for (let i = 0; i < localStorage.length; i++) {
+        const chave = localStorage.key(i);
+        if (chave && chave.includes('auth-token')) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(chave));
+                if (parsed?.access_token) return parsed.access_token;
+            } catch {
+                // Ignora chaves que não são JSON
+            }
+        }
+    }
+    return '';
+}
+
+function obterNomeEmpresaLogada() {
+    try {
+        const userRaw = localStorage.getItem('user') || localStorage.getItem('usuario');
+        if (userRaw) {
+            const user = JSON.parse(userRaw);
+            return (
+                user?.user_metadata?.nomeFantasia ||
+                user?.user_metadata?.nomeEmpresa ||
+                user?.user_metadata?.name ||
+                'Empresa'
+            );
+        }
+    } catch {
+        // Ignora falha de parse
+    }
+    return 'Empresa';
+}
+
 export function renderGerenciarRecrutadores() {
     const containerPagina = document.createElement('div');
     containerPagina.className = 'pagina-layout-dashboard';
 
-    const sidebar = criarSidebar('empresa', 'Thaeny Soares');
+    const sidebar = criarSidebar('empresa', obterNomeEmpresaLogada());
     containerPagina.appendChild(sidebar);
 
     const conteudoPrincipal = document.createElement('main');
@@ -18,11 +58,11 @@ export function renderGerenciarRecrutadores() {
     const h1 = document.createElement('h1');
     h1.className = 'titulo-pagina';
     h1.textContent = 'Gerenciar Recrutadores';
-    
+
     const pSub = document.createElement('p');
     pSub.className = 'subtitulo-pagina';
-    pSub.textContent = 'Visualize, cadastre e gerencie os recrutadores das empresas.';
-    
+    pSub.textContent = 'Visualize, cadastre e gerencie os recrutadores vinculados à sua empresa.';
+
     blocoTitulos.appendChild(h1);
     blocoTitulos.appendChild(pSub);
 
@@ -31,7 +71,6 @@ export function renderGerenciarRecrutadores() {
     btnNovo.className = 'btn-primario';
     btnNovo.innerHTML = `+ Novo recrutador`;
     btnNovo.addEventListener('click', () => {
-        // Redireciona para a rota de cadastro de recrutador
         window.location.hash = '#cadastrar-recrutador';
     });
 
@@ -39,138 +78,23 @@ export function renderGerenciarRecrutadores() {
     cabecalhoSecao.appendChild(btnNovo);
     conteudoPrincipal.appendChild(cabecalhoSecao);
 
-    // Dados base completos com permissões mockadas para cada recrutador
-    const dadosRecrutadores = [
-        { 
-            id: 1, 
-            nome: 'Ana Souza', 
-            iniciais: 'AS', 
-            cargo: 'Recrutador(a)', 
-            email: 'ana.souza@bluecore.com', 
-            empresa: 'BlueCore Sistemas', 
-            status: 'Ativo', 
-            ultimoAcesso: '22/09/2026 às 14:30', 
-            telefone: '(15) 99876-5432', 
-            dataCadastro: '10/03/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: true, processos_seletivos: true, agenda: true, relatorios: false, banco_talentos: false }
-        },
-        { 
-            id: 2, 
-            nome: 'Carlos Mendes', 
-            iniciais: 'CM', 
-            cargo: 'Recrutador(a)', 
-            email: 'carlos.mendes@vagaspro.com', 
-            empresa: 'VagasPro', 
-            status: 'Ativo', 
-            ultimoAcesso: '21/08/2026 às 10:15', 
-            telefone: '(15) 98812-3344', 
-            dataCadastro: '12/04/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: true, processos_seletivos: false, agenda: true, relatorios: true, banco_talentos: true }
-        },
-        { 
-            id: 3, 
-            nome: 'Juliana Lima', 
-            iniciais: 'JL', 
-            cargo: 'Recrutador(a)', 
-            email: 'juliana.lima@techsol.com', 
-            empresa: 'TechSol', 
-            status: 'Ativo', 
-            ultimoAcesso: '20/09/2026 às 16:42', 
-            telefone: '(11) 97766-1122', 
-            dataCadastro: '05/01/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: true, processos_seletivos: true, agenda: true, relatorios: true, banco_talentos: true }
-        },
-        { 
-            id: 4, 
-            nome: 'Rafael Costa', 
-            iniciais: 'RC', 
-            cargo: 'Recrutador(a)', 
-            email: 'rafael.costa@innovare.com', 
-            empresa: 'Innovare', 
-            status: 'Pendente', 
-            ultimoAcesso: '—', 
-            telefone: '(11) 96655-4433', 
-            dataCadastro: '15/05/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: false, processos_seletivos: false, agenda: false, relatorios: false, banco_talentos: false }
-        },
-        { 
-            id: 5, 
-            nome: 'Mariana Alves', 
-            iniciais: 'MA', 
-            cargo: 'Recrutador(a)', 
-            email: 'mariana.alves@nextdigital.com', 
-            empresa: 'NextDigital', 
-            status: 'Ativo', 
-            ultimoAcesso: '19/09/2026 às 11:20', 
-            telefone: '(19) 95544-3322', 
-            dataCadastro: '20/02/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: true, processos_seletivos: true, agenda: false, relatorios: false, banco_talentos: true }
-        },
-        { 
-            id: 6, 
-            nome: 'Bruno Ferreira', 
-            iniciais: 'BF', 
-            cargo: 'Recrutador(a)', 
-            email: 'bruno.ferreira@dataon.com', 
-            empresa: 'DataOn', 
-            status: 'Inativo', 
-            ultimoAcesso: '15/09/2026 às 09:10', 
-            telefone: '(12) 94433-2211', 
-            dataCadastro: '01/02/2026',
-            permissoes: { gerenciar_vagas: false, gerenciar_candidatos: false, processos_seletivos: false, agenda: false, relatorios: false, banco_talentos: false }
-        },
-        { 
-            id: 7, 
-            nome: 'Camila Rocha', 
-            iniciais: 'CR', 
-            cargo: 'Recrutador(a)', 
-            email: 'camila.rocha@horizonte.com', 
-            empresa: 'Horizonte', 
-            status: 'Ativo', 
-            ultimoAcesso: '18/09/2026 às 13:55', 
-            telefone: '(18) 93322-1100', 
-            dataCadastro: '18/03/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: true, processos_seletivos: true, agenda: true, relatorios: true, banco_talentos: false }
-        },
-        { 
-            id: 8, 
-            nome: 'Lucas Martins', 
-            iniciais: 'LM', 
-            cargo: 'Recrutador(a)', 
-            email: 'lucas.martins@talenthub.com', 
-            empresa: 'TalentHub', 
-            status: 'Ativo', 
-            ultimoAcesso: '17/09/2026 às 08:30', 
-            telefone: '(16) 92211-0099', 
-            dataCadastro: '25/03/2026',
-            permissoes: { gerenciar_vagas: true, gerenciar_candidatos: true, processos_seletivos: false, agenda: true, relatorios: false, banco_talentos: true }
-        }
-    ];
-
-    // Extrair opções únicas para os filtros dinamicamente
-    const empresasUnicas = [...new Set(dadosRecrutadores.map(item => item.empresa))];
-    const statusUnicos = [...new Set(dadosRecrutadores.map(item => item.status))];
-    const cargosUnicos = [...new Set(dadosRecrutadores.map(item => item.cargo))];
+    let dadosRecrutadores = [];
+    let dadosAtuais = [];
+    let instanciaTabela = null;
 
     // Barra de Filtros Interativa
     const barraFiltros = document.createElement('div');
     barraFiltros.className = 'barra-filtros-tabela';
     barraFiltros.innerHTML = `
         <div class="filtro-busca">
-            <input type="text" placeholder="Buscar por nome, e-mail ou empresa..." id="input-busca-recrutador" />
+            <input type="text" placeholder="Buscar por nome, e-mail ou cargo..." id="input-busca-recrutador" />
         </div>
         <div class="filtro-selects">
-            <select id="filtro-empresa">
-                <option value="">Empresa: Todas</option>
-                ${empresasUnicas.map(emp => `<option value="${emp}">${emp}</option>`).join('')}
-            </select>
             <select id="filtro-status">
                 <option value="">Status: Todos</option>
-                ${statusUnicos.map(st => `<option value="${st}">${st}</option>`).join('')}
             </select>
             <select id="filtro-cargo">
                 <option value="">Cargo: Todos</option>
-                ${cargosUnicos.map(cg => `<option value="${cg}">${cg}</option>`).join('')}
             </select>
         </div>
     `;
@@ -181,7 +105,8 @@ export function renderGerenciarRecrutadores() {
 
     const containerTabelaWrapper = document.createElement('div');
     containerTabelaWrapper.className = 'container-tabela-principal';
-    
+    containerTabelaWrapper.innerHTML = `<p style="padding: 1.5rem; color: #64748b;">Carregando recrutadores da empresa...</p>`;
+
     const containerDetalhes = document.createElement('div');
     containerDetalhes.className = 'painel-detalhes-lateral';
     containerDetalhes.style.display = 'none';
@@ -217,7 +142,12 @@ export function renderGerenciarRecrutadores() {
             alinhamento: 'centro',
             render: (valor) => {
                 const badge = document.createElement('span');
-                const classeStatus = valor.toLowerCase() === 'ativo' ? 'badge-ativo' : (valor.toLowerCase() === 'pendente' ? 'badge-pendente' : 'badge-inativo');
+                const classeStatus =
+                    valor.toLowerCase() === 'ativo'
+                        ? 'badge-ativo'
+                        : valor.toLowerCase() === 'pendente'
+                        ? 'badge-pendente'
+                        : 'badge-inativo';
                 badge.className = `badge-status ${classeStatus}`;
                 badge.textContent = valor;
                 return badge;
@@ -225,6 +155,59 @@ export function renderGerenciarRecrutadores() {
         },
         { chave: 'ultimoAcesso', titulo: 'Último acesso' }
     ];
+
+    function atualizarOpcoesFiltros() {
+        const selectStatus = barraFiltros.querySelector('#filtro-status');
+        const selectCargo = barraFiltros.querySelector('#filtro-cargo');
+
+        const statusUnicos = [...new Set(dadosRecrutadores.map(item => item.status).filter(Boolean))];
+        const cargosUnicos = [...new Set(dadosRecrutadores.map(item => item.cargo).filter(Boolean))];
+
+        if (selectStatus) {
+            selectStatus.innerHTML = `
+                <option value="">Status: Todos</option>
+                ${statusUnicos.map(st => `<option value="${st}">${st}</option>`).join('')}
+            `;
+        }
+
+        if (selectCargo) {
+            selectCargo.innerHTML = `
+                <option value="">Cargo: Todos</option>
+                ${cargosUnicos.map(cg => `<option value="${cg}">${cg}</option>`).join('')}
+            `;
+        }
+    }
+
+    async function excluirRecrutador(item) {
+        if (!confirm(`Deseja realmente excluir ${item.nome}?`)) return;
+
+        const token = obterTokenSessao();
+        if (!token) {
+            alert('Sessão expirada. Faça login novamente.');
+            return;
+        }
+
+        try {
+            const resposta = await fetch(`/recrutadores/${item.id_usuario}`, {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            const resultado = await resposta.json();
+            if (!resposta.ok) {
+                throw new Error(resultado.erro || 'Erro ao excluir recrutador.');
+            }
+
+            dadosRecrutadores = dadosRecrutadores.filter(r => r.id_usuario !== item.id_usuario);
+            containerDetalhes.style.display = 'none';
+            atualizarOpcoesFiltros();
+            aplicarFiltros();
+        } catch (err) {
+            alert(err.message || 'Não foi possível excluir o recrutador.');
+        }
+    }
 
     function mostrarDetalhesRecrutador(item) {
         containerDetalhes.style.display = 'block';
@@ -242,11 +225,11 @@ export function renderGerenciarRecrutadores() {
             const corpoDetalhes = containerDetalhes.querySelector('.corpo-detalhes-dinamico');
             const btnInfo = containerDetalhes.querySelector('#aba-info');
             const btnPerm = containerDetalhes.querySelector('#aba-permissoes');
-            
+
             if (abaAtiva === 'info') {
                 btnInfo.classList.add('ativo');
                 btnPerm.classList.remove('ativo');
-                
+
                 corpoDetalhes.innerHTML = `
                     <div class="lista-infos-detalhes">
                         <div class="item-info"><span class="rotulo-info">E-mail</span><span class="valor-info">${item.email}</span></div>
@@ -270,20 +253,22 @@ export function renderGerenciarRecrutadores() {
                     { chave: 'banco_talentos', titulo: 'Banco de talentos', desc: 'Acessar o banco de talentos da empresa.' }
                 ];
 
-                const htmlPermissoes = listaOpcoesPermissao.map(p => {
-                    const ativo = permissoesRecrutador[p.chave];
-                    return `
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid ${ativo ? '#e2e8f0' : '#f1f5f9'}; background-color: ${ativo ? '#ffffff' : '#f8fafc'}; border-radius: 8px; margin-bottom: 6px; text-align: left; width: 100%; box-sizing: border-box; opacity: ${ativo ? '1' : '0.6'};">
-                            <div style="display: flex; flex-direction: column; gap: 2px;">
-                                <strong style="font-size: 13px; color: #0f172a; font-weight: 500;">${p.titulo}</strong>
-                                <span style="font-size: 11px; color: #64748b;">${p.desc}</span>
+                const htmlPermissoes = listaOpcoesPermissao
+                    .map(p => {
+                        const ativo = permissoesRecrutador[p.chave];
+                        return `
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid ${ativo ? '#e2e8f0' : '#f1f5f9'}; background-color: ${ativo ? '#ffffff' : '#f8fafc'}; border-radius: 8px; margin-bottom: 6px; text-align: left; width: 100%; box-sizing: border-box; opacity: ${ativo ? '1' : '0.6'};">
+                                <div style="display: flex; flex-direction: column; gap: 2px;">
+                                    <strong style="font-size: 13px; color: #0f172a; font-weight: 500;">${p.titulo}</strong>
+                                    <span style="font-size: 11px; color: #64748b;">${p.desc}</span>
+                                </div>
+                                <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 4px; background-color: ${ativo ? '#dcfce7' : '#fee2e2'}; color: ${ativo ? '#166534' : '#991b1b'};">
+                                    ${ativo ? 'Liberado' : 'Restrito'}
+                                </span>
                             </div>
-                            <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 4px; background-color: ${ativo ? '#dcfce7' : '#fee2e2'}; color: ${ativo ? '#166534' : '#991b1b'};">
-                                ${ativo ? 'Liberado' : 'Restrito'}
-                            </span>
-                        </div>
-                    `;
-                }).join('');
+                        `;
+                    })
+                    .join('');
 
                 corpoDetalhes.innerHTML = `
                     <div style="width: 100%; display: flex; flex-direction: column; text-align: left;">
@@ -296,6 +281,8 @@ export function renderGerenciarRecrutadores() {
             }
         }
 
+        const badgeClasse = item.status.toLowerCase() === 'ativo' ? 'badge-ativo' : 'badge-inativo';
+
         containerDetalhes.innerHTML = `
             <div class="cabecalho-detalhes">
                 <h3>Detalhes do recrutador</h3>
@@ -305,7 +292,7 @@ export function renderGerenciarRecrutadores() {
                 <div class="avatar-grande">${item.iniciais}</div>
                 <h4 class="nome-destaque">${item.nome}</h4>
                 <p class="sub-destaque">${item.cargo} na ${item.empresa}</p>
-                <div class="status-centralizado"><span class="badge-status badge-ativo">${item.status}</span></div>
+                <div class="status-centralizado"><span class="badge-status ${badgeClasse}">${item.status}</span></div>
 
                 <div class="abas-detalhes">
                     <button class="aba-btn ativo" id="aba-info">Informações</button>
@@ -321,7 +308,6 @@ export function renderGerenciarRecrutadores() {
             </div>
         `;
 
-        // Renderizar Informações por padrão
         renderizarConteudoPainel('info');
 
         containerDetalhes.querySelector('#aba-info').addEventListener('click', () => renderizarConteudoPainel('info'));
@@ -336,76 +322,102 @@ export function renderGerenciarRecrutadores() {
         });
 
         containerDetalhes.querySelector('#btn-excluir-detalhes').addEventListener('click', () => {
-            alert(`Excluir recrutador: ${item.nome}`);
+            excluirRecrutador(item);
         });
     }
 
-    let dadosAtuais = [...dadosRecrutadores];
+    function renderizarTabela() {
+        containerTabelaWrapper.innerHTML = '';
 
-    let instanciaTabela = criarTabela(colunas, dadosAtuais, {
-        container: containerTabelaWrapper,
-        selecionavel: true,
-        zebra: false,
-        rodape: {
-            esquerda: `Mostrando 1 a ${dadosAtuais.length} de ${dadosRecrutadores.length} recrutadores`,
-            direita: `
-                <div class="paginacao-container">
-                    <button class="pag-btn">‹</button>
-                    <button class="pag-btn ativo">1</button>
-                    <button class="pag-btn">›</button>
-                    <span class="texto-itens-pagina">Itens por página</span>
-                    <select class="select-itens-pagina"><option>8</option><option>15</option></select>
+        if (dadosAtuais.length === 0) {
+            containerTabelaWrapper.innerHTML = `
+                <div style="padding: 2rem; text-align: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;">
+                    <p style="color: #475569; margin: 0 0 0.5rem; font-weight: 500;">Nenhum recrutador encontrado para esta empresa.</p>
+                    <p style="color: #64748b; margin: 0; font-size: 0.9rem;">Clique em "+ Novo recrutador" para cadastrar o primeiro membro da equipe.</p>
                 </div>
-            `
-        },
-        aoEditar: (item) => mostrarDetalhesRecrutador(item),
-        aoExcluir: (item) => {
-            if(confirm(`Deseja realmente excluir ${item.nome}?`)) {
-                alert('Recrutador excluído com sucesso.');
-            }
+            `;
+            return;
         }
-    });
 
-    // Função de Filtragem
+        instanciaTabela = criarTabela(colunas, dadosAtuais, {
+            container: containerTabelaWrapper,
+            selecionavel: true,
+            zebra: false,
+            rodape: {
+                esquerda: `Mostrando 1 a ${dadosAtuais.length} de ${dadosRecrutadores.length} recrutador(es)`,
+                direita: `
+                    <div class="paginacao-container">
+                        <button class="pag-btn">‹</button>
+                        <button class="pag-btn ativo">1</button>
+                        <button class="pag-btn">›</button>
+                        <span class="texto-itens-pagina">Itens por página</span>
+                        <select class="select-itens-pagina"><option>8</option><option>15</option></select>
+                    </div>
+                `
+            },
+            aoEditar: (item) => mostrarDetalhesRecrutador(item),
+            aoExcluir: (item) => excluirRecrutador(item)
+        });
+    }
+
     function aplicarFiltros() {
-        const inputBusca = document.getElementById('input-busca-recrutador');
-        const selectEmpresa = document.getElementById('filtro-empresa');
-        const selectStatus = document.getElementById('filtro-status');
-        const selectCargo = document.getElementById('filtro-cargo');
+        const inputBusca = barraFiltros.querySelector('#input-busca-recrutador');
+        const selectStatus = barraFiltros.querySelector('#filtro-status');
+        const selectCargo = barraFiltros.querySelector('#filtro-cargo');
 
         const termoBusca = inputBusca ? inputBusca.value.toLowerCase().trim() : '';
-        const empresaSelecionada = selectEmpresa ? selectEmpresa.value : '';
         const statusSelecionado = selectStatus ? selectStatus.value : '';
         const cargoSelecionado = selectCargo ? selectCargo.value : '';
 
         dadosAtuais = dadosRecrutadores.filter(item => {
-            const matchBusca = !termoBusca || 
-                               item.nome.toLowerCase().includes(termoBusca) ||
-                               item.email.toLowerCase().includes(termoBusca) ||
-                               item.empresa.toLowerCase().includes(termoBusca);
-            
-            const matchEmpresa = !empresaSelecionada || item.empresa === empresaSelecionada;
+            const matchBusca =
+                !termoBusca ||
+                item.nome.toLowerCase().includes(termoBusca) ||
+                item.email.toLowerCase().includes(termoBusca) ||
+                item.cargo.toLowerCase().includes(termoBusca);
+
             const matchStatus = !statusSelecionado || item.status === statusSelecionado;
             const matchCargo = !cargoSelecionado || item.cargo === cargoSelecionado;
 
-            return matchBusca && matchEmpresa && matchStatus && matchCargo;
+            return matchBusca && matchStatus && matchCargo;
         });
 
-        instanciaTabela.atualizar(dadosAtuais);
+        renderizarTabela();
     }
 
-    // Associar os eventos aos filtros
-    setTimeout(() => {
-        const inputBusca = document.getElementById('input-busca-recrutador');
-        const selectEmpresa = document.getElementById('filtro-empresa');
-        const selectStatus = document.getElementById('filtro-status');
-        const selectCargo = document.getElementById('filtro-cargo');
+    async function carregarRecrutadoresDaEmpresa() {
+        const token = obterTokenSessao();
+        if (!token) {
+            containerTabelaWrapper.innerHTML = `<p style="padding: 1.5rem; color: #991b1b;">Sessão expirada. Faça login como empresa novamente.</p>`;
+            return;
+        }
 
-        if (inputBusca) inputBusca.addEventListener('input', aplicarFiltros);
-        if (selectEmpresa) selectEmpresa.addEventListener('change', aplicarFiltros);
-        if (selectStatus) selectStatus.addEventListener('change', aplicarFiltros);
-        if (selectCargo) selectCargo.addEventListener('change', aplicarFiltros);
-    }, 50);
+        try {
+            const resposta = await fetch('/recrutadores', {
+                method: 'GET',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            const resultado = await resposta.json();
+            if (!resposta.ok) {
+                throw new Error(resultado.erro || 'Erro ao carregar recrutadores.');
+            }
+
+            dadosRecrutadores = Array.isArray(resultado.recrutadores) ? resultado.recrutadores : [];
+            dadosAtuais = [...dadosRecrutadores];
+
+            atualizarOpcoesFiltros();
+            renderizarTabela();
+        } catch (err) {
+            containerTabelaWrapper.innerHTML = `<p style="padding: 1.5rem; color: #991b1b;">${err.message}</p>`;
+        }
+    }
+
+    barraFiltros.querySelector('#input-busca-recrutador')?.addEventListener('input', aplicarFiltros);
+    barraFiltros.querySelector('#filtro-status')?.addEventListener('change', aplicarFiltros);
+    barraFiltros.querySelector('#filtro-cargo')?.addEventListener('change', aplicarFiltros);
 
     containerTabelaWrapper.addEventListener('click', (e) => {
         const linha = e.target.closest('tr');
@@ -416,6 +428,8 @@ export function renderGerenciarRecrutadores() {
             }
         }
     });
+
+    carregarRecrutadoresDaEmpresa();
 
     return containerPagina;
 }
