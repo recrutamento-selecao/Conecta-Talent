@@ -55,7 +55,7 @@ async function adicionarUnidade(req, res) {
 
     const nome = String(nome_fantasia || '').trim();
     const cnpjLimpo = soDigitos(cnpj);
-    const empresaId = Number(id_empresa) || null;
+    const empresaId = usuario.id_empresa || null;
     const tipo = normalizarTipo(tipo_estabelecimento);
 
     if (nome.length < 2) {
@@ -179,7 +179,7 @@ async function listarUnidades(req, res) {
           cep, logradouro, numero, complemento, bairro, cidade, estado
         )
       `)
-      .eq('id_empresa', Number(req.query.id_empresa) || usuario.id_empresa || 0)
+      .eq('id_empresa', usuario.id_empresa || 0)
       .order('nome_fantasia', { ascending: true });
 
     if (error) {

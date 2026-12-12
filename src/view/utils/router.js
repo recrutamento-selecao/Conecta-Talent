@@ -1,4 +1,3 @@
-
 import { renderHome } from '../pages/home.js';
 import { renderPlanos } from '../pages/planos.js';
 import { renderRecursos } from '../pages/recursos.js';
@@ -6,7 +5,7 @@ import { renderSobreNos } from '../pages/sobre-nos.js';
 import { renderSuporte } from '../pages/suporte.js';
 import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
 import { renderGerenciarFiliais } from '../pages/filial.js';
-import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
+import { renderAdicionarFilial, salvarFilialNoBackend } from '../pages/adicionar-filial.js';
 import { renderFilialCadastrada } from '../pages/filial-cadastrada.js';
 import { criarSidebar } from '../components/sidebar.js';
 import { renderLoginPage } from '../pages/login.js';
@@ -78,7 +77,7 @@ export function iniciarRouter() {
     // Busca as filiais cadastradas no backend.
     async function carregarFiliais(area, hashAtual) {
         try {
-            const token = sessionStorage.getItem('access_token');
+            const token = localStorage.getItem('token');
 
             if (!token) {
                 throw new Error(
@@ -86,7 +85,7 @@ export function iniciarRouter() {
                 );
             }
 
-            const resposta = await fetch('/filiais/listar', {
+            const resposta = await fetch('/adicionar/filial', {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -99,7 +98,7 @@ export function iniciarRouter() {
 
                 try {
                     const erro = await resposta.json();
-                    mensagem = erro.error || mensagem;
+                    mensagem = erro.mensagem || erro.erro || erro.error || mensagem;
                 } catch {
                     // Mantém a mensagem padrão caso a resposta não seja JSON.
                 }
@@ -107,7 +106,8 @@ export function iniciarRouter() {
                 throw new Error(mensagem);
             }
 
-            const filiais = await resposta.json();
+            const dados = await resposta.json();
+            const filiais = dados.unidades;
 
             if (!Array.isArray(filiais)) {
                 throw new Error('O servidor retornou um formato inválido de filiais.');
@@ -197,39 +197,8 @@ export function iniciarRouter() {
                         window.location.hash = '#gerenciar-filial';
                     },
 
-                    aoSalvar: async (dados, original) => {
-                        const token = sessionStorage.getItem('access_token');
-
-                        if (!token) {
-                            throw new Error(
-                                'Sessão não encontrada. Faça login novamente.'
-                            );
-                        }
-
-                        const resposta = await fetch('/filiais/criar', {
-                            method: 'POST',
-                            headers: {
-                                'Authorization': `Bearer ${token}`,
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify(dados)
-                        });
-
-                        let resultado = {};
-
-                        try {
-                            resultado = await resposta.json();
-                        } catch {
-                            // Mantém o resultado vazio se a resposta não for JSON.
-                        }
-
-                        if (!resposta.ok) {
-                            throw new Error(
-                                resultado.error ||
-                                resultado.erro ||
-                                'Não foi possível cadastrar a filial.'
-                            );
-                        }
+                    aoSalvar: async (dados) => {
+                        const resultado = await salvarFilialNoBackend(dados);
 
                         sessionStorage.setItem(
                             'conecta_talent_filial_cadastrada',
@@ -237,8 +206,6 @@ export function iniciarRouter() {
                         );
 
                         sessionStorage.removeItem('conecta_talent_nova_filial');
-
-                        console.log('Filial cadastrada:', resultado);
                     }
                 }));
                 break;

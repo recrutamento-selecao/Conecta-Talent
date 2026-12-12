@@ -24,7 +24,7 @@ export default async function authMiddleware(req, res, next) {
 
     const userId = authData.user.id;
 
-    // 2) busca o perfil na tabela usuario (colunas reais do banco)
+    // 2) busca o perfil na tabela usuario
     const { data: perfil, error: perfilError } = await supabaseAdmin
       .from('usuario')
       .select('id_usuario, perfil_usuario, ativo')
@@ -47,11 +47,41 @@ export default async function authMiddleware(req, res, next) {
     // 3) normaliza o tipo para o resto da aplicação
     const tipo = String(perfil.perfil_usuario || '').toLowerCase();
 
+    // 4) descobre a empresa do usuário (empresa ou recrutador)
+    let idEmpresa = null;
+
+    if (tipo === 'empresa') {
+      const { data: empresa, error: erroEmpresa } = await supabaseAdmin
+        .from('empresa')
+        .select('id_empresa')
+        .eq('id_usuario', userId)
+        .maybeSingle();
+
+      if (erroEmpresa) {
+        console.error('Erro ao buscar empresa:', erroEmpresa);
+        return res.status(500).json({ mensagem: 'Erro ao buscar a empresa.' });
+      }
+      idEmpresa = empresa?.id_empresa ?? null;
+    } else if (tipo === 'recrutador') {
+      const { data: recrutador, error: erroRecrutador } = await supabaseAdmin
+        .from('recrutador')
+        .select('id_empresa')
+        .eq('id_usuario', userId)
+        .maybeSingle();
+
+      if (erroRecrutador) {
+        console.error('Erro ao buscar recrutador:', erroRecrutador);
+        return res.status(500).json({ mensagem: 'Erro ao buscar o recrutador.' });
+      }
+      idEmpresa = recrutador?.id_empresa ?? null;
+    }
+
     req.usuario = {
       id: perfil.id_usuario,
       id_usuario: perfil.id_usuario,
       tipo,
       perfil_usuario: perfil.perfil_usuario,
+      id_empresa: idEmpresa,
       email: authData.user.email,
       token
     };
