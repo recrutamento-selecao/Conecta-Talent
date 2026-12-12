@@ -50,11 +50,26 @@ export function renderGerenciarRecrutadores() {
 
     const conteudoPrincipal = document.createElement('main');
     conteudoPrincipal.className = 'conteudo-principal';
+    conteudoPrincipal.style.cssText = `
+        flex: 1;
+        width: 100%;
+        box-sizing: border-box;
+    `;
 
     const cabecalhoSecao = document.createElement('div');
     cabecalhoSecao.className = 'cabecalho-secao-acao';
+    cabecalhoSecao.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        max-width: none;
+        gap: 1rem;
+    `;
 
     const blocoTitulos = document.createElement('div');
+    blocoTitulos.style.flex = '1';
+
     const h1 = document.createElement('h1');
     h1.className = 'titulo-pagina';
     h1.textContent = 'Gerenciar Recrutadores';
@@ -69,6 +84,10 @@ export function renderGerenciarRecrutadores() {
     const btnNovo = document.createElement('button');
     btnNovo.type = 'button';
     btnNovo.className = 'btn-primario';
+    btnNovo.style.cssText = `
+        margin-left: auto;
+        flex-shrink: 0;
+    `;
     btnNovo.innerHTML = `+ Novo recrutador`;
     btnNovo.addEventListener('click', () => {
         window.location.hash = '#cadastrar-recrutador';
@@ -85,6 +104,11 @@ export function renderGerenciarRecrutadores() {
     // Barra de Filtros Interativa
     const barraFiltros = document.createElement('div');
     barraFiltros.className = 'barra-filtros-tabela';
+    barraFiltros.style.cssText = `
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+    `;
     barraFiltros.innerHTML = `
         <div class="filtro-busca">
             <input type="text" placeholder="Buscar por nome, e-mail ou cargo..." id="input-busca-recrutador" />
@@ -102,9 +126,19 @@ export function renderGerenciarRecrutadores() {
 
     const layoutGrid = document.createElement('div');
     layoutGrid.className = 'layout-tabela-detalhes';
+    layoutGrid.style.cssText = `
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+    `;
 
     const containerTabelaWrapper = document.createElement('div');
     containerTabelaWrapper.className = 'container-tabela-principal';
+    containerTabelaWrapper.style.cssText = `
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+    `;
     containerTabelaWrapper.innerHTML = `<p style="padding: 1.5rem; color: #64748b;">Carregando recrutadores da empresa...</p>`;
 
     const containerDetalhes = document.createElement('div');

@@ -14,7 +14,7 @@ const VAGAS_EXEMPLO = [
     id: 1,
     titulo: "Analista de Dados Pleno",
     empresa: "Conecta Talent",
-    recrutador: "Thaeny Soares",
+    recrutador: "Recrutador",
     area: "Dados",
     contrato: "CLT",
     modalidade: "Híbrido",
@@ -43,7 +43,6 @@ const VAGAS_EXEMPLO = [
   }
 ];
 
-// Estado em memória compartilhado entre Criar Vaga e Minhas Vagas
 export const vagasRecrutadorEstado = VAGAS_EXEMPLO.map(v => ({
   ...v,
   responsabilidades: [...v.responsabilidades],
@@ -51,6 +50,47 @@ export const vagasRecrutadorEstado = VAGAS_EXEMPLO.map(v => ({
   diferenciais: [...v.diferenciais],
   etapas: v.etapas.map(e => ({ ...e, perguntas: [...(e.perguntas || [])] }))
 }));
+
+function obterTokenSessao() {
+  const direto =
+    localStorage.getItem("token") ||
+    localStorage.getItem("access_token") ||
+    sessionStorage.getItem("token") ||
+    sessionStorage.getItem("access_token");
+  if (direto) return direto;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const chave = localStorage.key(i);
+    if (chave && chave.includes("auth-token")) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(chave));
+        if (parsed?.access_token) return parsed.access_token;
+      } catch {
+        // Ignora chaves não-JSON
+      }
+    }
+  }
+  return "";
+}
+
+function obterUsuarioLogado() {
+  try {
+    const raw = localStorage.getItem("user") || localStorage.getItem("usuario");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function hojeISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function dataDaquiADiasISO(dias = 30) {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
 
 function extrairLinhas(valor) {
   if (!valor) return [];
@@ -73,12 +113,18 @@ function ehEtapaDeTeste(nome = "") {
 }
 
 export function renderCriarVaga() {
-  const recrutadorLogado = "Thaeny Soares";
+  const usuarioSessao = obterUsuarioLogado();
+  const metaUsuario = usuarioSessao?.user_metadata || {};
+  const recrutadorLogado =
+    metaUsuario.full_name ||
+    metaUsuario.display_name ||
+    metaUsuario.name ||
+    usuarioSessao?.email ||
+    "Recrutador";
 
   const containerPagina = document.createElement("div");
   containerPagina.className = "pagina-layout-dashboard";
 
-  // Sidebar lateral
   const sidebar = criarSidebar("recrutador", recrutadorLogado);
   containerPagina.appendChild(sidebar);
 
@@ -86,7 +132,6 @@ export function renderCriarVaga() {
   conteudoPrincipal.className = "conteudo-principal";
   containerPagina.appendChild(conteudoPrincipal);
 
-  // Cabeçalho da Página
   const cabecalhoSecao = document.createElement("div");
   cabecalhoSecao.className = "cabecalho-secao-acao";
   cabecalhoSecao.innerHTML = `
@@ -97,15 +142,39 @@ export function renderCriarVaga() {
   `;
   conteudoPrincipal.appendChild(cabecalhoSecao);
 
-  // Estado local do formulário iniciado vazio
+  const feedbackBox = document.createElement("div");
+  feedbackBox.style.cssText =
+    "display:none;margin-bottom:1rem;padding:0.85rem 1rem;border-radius:8px;font-size:0.95rem;";
+  conteudoPrincipal.appendChild(feedbackBox);
+
+  function mostrarFeedback(tipo, mensagem) {
+    feedbackBox.style.display = "block";
+    if (tipo === "erro") {
+      feedbackBox.style.background = "#fef2f2";
+      feedbackBox.style.color = "#991b1b";
+      feedbackBox.style.border = "1px solid #fecaca";
+    } else {
+      feedbackBox.style.background = "#f0fdf4";
+      feedbackBox.style.color = "#166534";
+      feedbackBox.style.border = "1px solid #bbf7d0";
+    }
+    feedbackBox.textContent = mensagem;
+  }
+
   const estado = {
     basicos: {
       titulo: "",
-      empresa: "",
+      empresa: metaUsuario.nomeEmpresa || metaUsuario.nomeFantasia || "",
       area: "",
-      contratacao: "",
-      modalidade: "",
+      contratacao: "CLT",
+      modalidade: "Presencial",
       local: "",
+      quantidade_vagas: "1",
+      remuneracao: "0.00",
+      carga_horaria: "40",
+      data_abertura: hojeISO(),
+      data_encerramento: dataDaquiADiasISO(30),
+      status_vaga: "Aberta",
       descricao: ""
     },
     requisitos: {
@@ -126,12 +195,10 @@ export function renderCriarVaga() {
 
   let etapaAtual = 1;
 
-  // Área do Stepper
   const stepperArea = document.createElement("section");
   stepperArea.className = "cartao stepper-cartao";
   conteudoPrincipal.appendChild(stepperArea);
 
-  // Layout Principal (Formulário à esquerda / Preview à direita)
   const layout = document.createElement("div");
   layout.className = "layout-vaga";
 
@@ -141,7 +208,6 @@ export function renderCriarVaga() {
   const corpoFormulario = document.createElement("div");
   corpoFormulario.className = "corpo-formulario";
 
-  // Rodapé com botões de ação
   const rodape = document.createElement("footer");
   rodape.className = "acoes-formulario-vaga";
 
@@ -158,7 +224,6 @@ export function renderCriarVaga() {
   rodape.append(anterior, avancar);
   cartaoFormulario.append(corpoFormulario, rodape);
 
-  // Painel de Pré-visualização (Direita)
   const preview = document.createElement("aside");
   preview.className = "cartao preview-vaga";
 
@@ -209,6 +274,11 @@ export function renderCriarVaga() {
       `;
     }).join("");
 
+    const remNum = Number(estado.basicos.remuneracao);
+    const remFormatada = !Number.isNaN(remNum) && remNum > 0
+      ? remNum.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+      : "A combinar";
+
     preview.innerHTML = `
       <div class="preview-cabecalho-bloco">
         <strong class="preview-titulo-principal">Pré-visualização da vaga</strong>
@@ -258,16 +328,16 @@ export function renderCriarVaga() {
         </div>
         <div class="preview-grid-detalhes">
           <div class="preview-item-detalhe">
-            <span class="preview-detalhe-rotulo">Área</span>
-            <strong class="preview-detalhe-valor">${escaparHtml(estado.basicos.area || "—")}</strong>
+            <span class="preview-detalhe-rotulo">Vagas</span>
+            <strong class="preview-detalhe-valor">${escaparHtml(estado.basicos.quantidade_vagas || "1")}</strong>
           </div>
           <div class="preview-item-detalhe">
-            <span class="preview-detalhe-rotulo">Contrato</span>
-            <strong class="preview-detalhe-valor">${escaparHtml(estado.basicos.contratacao || "—")}</strong>
+            <span class="preview-detalhe-rotulo">Remuneração</span>
+            <strong class="preview-detalhe-valor">${escaparHtml(remFormatada)}</strong>
           </div>
           <div class="preview-item-detalhe">
-            <span class="preview-detalhe-rotulo">Modalidade</span>
-            <strong class="preview-detalhe-valor">${escaparHtml(estado.basicos.modalidade || "—")}</strong>
+            <span class="preview-detalhe-rotulo">Status</span>
+            <strong class="preview-detalhe-valor">${escaparHtml(estado.basicos.status_vaga || "Aberta")}</strong>
           </div>
         </div>
       </div>
@@ -297,7 +367,7 @@ export function renderCriarVaga() {
       rotulo: "Empresa",
       nome: "empresa",
       tipo: "text",
-      obrigatorio: true,
+      obrigatorio: false,
       valor: estado.basicos.empresa,
       placeholder: "Ex: Tech Soluções"
     });
@@ -317,7 +387,7 @@ export function renderCriarVaga() {
       tipo: "select",
       obrigatorio: true,
       valor: estado.basicos.contratacao,
-      opcoes: ["CLT", "PJ", "Estágio"]
+      opcoes: ["CLT", "PJ", "Estágio", "Temporário"]
     });
 
     const cModalidade = criarCampo({
@@ -326,7 +396,7 @@ export function renderCriarVaga() {
       tipo: "select",
       obrigatorio: true,
       valor: estado.basicos.modalidade,
-      opcoes: ["Presencial", "Híbrido", "Remoto"]
+      opcoes: ["Presencial", "Hibrido", "Remoto", "Trabalho externo"]
     });
 
     const cLocal = criarCampo({
@@ -335,6 +405,58 @@ export function renderCriarVaga() {
       obrigatorio: true,
       valor: estado.basicos.local,
       placeholder: "Ex: Sorocaba - SP"
+    });
+
+    const cQtdVagas = criarCampo({
+      rotulo: "Quantidade de vagas",
+      nome: "quantidade_vagas",
+      tipo: "number",
+      obrigatorio: true,
+      valor: estado.basicos.quantidade_vagas,
+      placeholder: "1"
+    });
+
+    const cRemuneracao = criarCampo({
+      rotulo: "Remuneração (R$)",
+      nome: "remuneracao",
+      tipo: "number",
+      obrigatorio: true,
+      valor: estado.basicos.remuneracao,
+      placeholder: "0.00"
+    });
+
+    const cCargaHoraria = criarCampo({
+      rotulo: "Carga horária (h/semana)",
+      nome: "carga_horaria",
+      tipo: "number",
+      obrigatorio: false,
+      valor: estado.basicos.carga_horaria,
+      placeholder: "40"
+    });
+
+    const cStatusVaga = criarCampo({
+      rotulo: "Status da vaga",
+      nome: "status_vaga",
+      tipo: "select",
+      obrigatorio: true,
+      valor: estado.basicos.status_vaga,
+      opcoes: ["Aberta", "Pausada", "Encerrada"]
+    });
+
+    const cDataAbertura = criarCampo({
+      rotulo: "Data de abertura",
+      nome: "data_abertura",
+      tipo: "date",
+      obrigatorio: true,
+      valor: estado.basicos.data_abertura
+    });
+
+    const cDataEncerramento = criarCampo({
+      rotulo: "Data de encerramento",
+      nome: "data_encerramento",
+      tipo: "date",
+      obrigatorio: true,
+      valor: estado.basicos.data_encerramento
     });
 
     const cDescricao = criarCampo({
@@ -376,6 +498,33 @@ export function renderCriarVaga() {
       atualizarPreview();
     });
 
+    cQtdVagas.campo.addEventListener("input", (e) => {
+      estado.basicos.quantidade_vagas = e.target.value;
+      atualizarPreview();
+    });
+
+    cRemuneracao.campo.addEventListener("input", (e) => {
+      estado.basicos.remuneracao = e.target.value;
+      atualizarPreview();
+    });
+
+    cCargaHoraria.campo.addEventListener("input", (e) => {
+      estado.basicos.carga_horaria = e.target.value;
+    });
+
+    cStatusVaga.campo.addEventListener("change", (e) => {
+      estado.basicos.status_vaga = e.target.value;
+      atualizarPreview();
+    });
+
+    cDataAbertura.campo.addEventListener("change", (e) => {
+      estado.basicos.data_abertura = e.target.value;
+    });
+
+    cDataEncerramento.campo.addEventListener("change", (e) => {
+      estado.basicos.data_encerramento = e.target.value;
+    });
+
     cDescricao.campo.addEventListener("input", (e) => {
       estado.basicos.descricao = e.target.value;
       atualizarPreview();
@@ -387,7 +536,13 @@ export function renderCriarVaga() {
       cArea.grupo,
       cContrato.grupo,
       cModalidade.grupo,
-      cLocal.grupo
+      cLocal.grupo,
+      cQtdVagas.grupo,
+      cRemuneracao.grupo,
+      cCargaHoraria.grupo,
+      cStatusVaga.grupo,
+      cDataAbertura.grupo,
+      cDataEncerramento.grupo
     );
 
     div.appendChild(grid);
@@ -413,16 +568,16 @@ export function renderCriarVaga() {
     });
 
     const cObrigatorios = criarCampo({
-      rotulo: "Requisitos obrigatórios (um por linha)",
+      rotulo: "Requisitos obrigatórios (uma por linha)",
       nome: "obrigatorios",
       tipo: "textarea",
-      obrigatorio: false,
+      obrigatorio: true,
       valor: estado.requisitos.obrigatorios.join("\n"),
       placeholder: "Ex: Domínio de SQL e Excel"
     });
 
     const cDiferenciais = criarCampo({
-      rotulo: "Diferenciais (um por linha)",
+      rotulo: "Diferenciais (uma por linha)",
       nome: "diferenciais",
       tipo: "textarea",
       obrigatorio: false,
@@ -792,8 +947,16 @@ export function renderCriarVaga() {
             <strong class="revisao-valor">${escaparHtml(estado.basicos.modalidade || "—")}</strong>
           </div>
           <div class="revisao-dado">
-            <span class="revisao-rotulo">Localização</span>
-            <strong class="revisao-valor">${escaparHtml(estado.basicos.local || "—")}</strong>
+            <span class="revisao-rotulo">Quantidade de vagas</span>
+            <strong class="revisao-valor">${escaparHtml(estado.basicos.quantidade_vagas || "1")}</strong>
+          </div>
+          <div class="revisao-dado">
+            <span class="revisao-rotulo">Remuneração</span>
+            <strong class="revisao-valor">${escaparHtml(estado.basicos.remuneracao || "0.00")}</strong>
+          </div>
+          <div class="revisao-dado">
+            <span class="revisao-rotulo">Abertura / Encerramento</span>
+            <strong class="revisao-valor">${escaparHtml(estado.basicos.data_abertura)} a ${escaparHtml(estado.basicos.data_encerramento)}</strong>
           </div>
         </div>
       </div>
@@ -846,34 +1009,101 @@ export function renderCriarVaga() {
     return div;
   }
 
-  function salvarVagaNoEstado() {
-    const novaVaga = {
-      id: Date.now(),
-      titulo: estado.basicos.titulo.trim() || "Título da vaga",
-      empresa: estado.basicos.empresa.trim() || "Nome da empresa",
-      recrutador: recrutadorLogado,
-      area: estado.basicos.area.trim() || "—",
-      contrato: estado.basicos.contratacao || "—",
-      modalidade: estado.basicos.modalidade || "—",
-      localizacao: estado.basicos.local.trim() || "Local",
-      status: "Ativa",
-      descricao: estado.basicos.descricao.trim() || "Sem descrição informada.",
-      responsabilidades: estado.requisitos.responsabilidades.length > 0
-        ? [...estado.requisitos.responsabilidades]
-        : ["Nenhuma responsabilidade informada."],
-      requisitosObrigatorios: estado.requisitos.obrigatorios.length > 0
-        ? [...estado.requisitos.obrigatorios]
-        : ["Nenhum requisito obrigatório informado."],
-      diferenciais: estado.requisitos.diferenciais.length > 0
-        ? [...estado.requisitos.diferenciais]
-        : ["Nenhum diferencial informado."],
-      etapas: estado.processo.etapas.map(e => ({
-        nome: e.nome,
-        perguntas: Array.isArray(e.perguntas) ? [...e.perguntas] : []
-      }))
+  async function publicarVagaNoBackend() {
+    feedbackBox.style.display = "none";
+
+    const token = obterTokenSessao();
+    if (!token) {
+      mostrarFeedback("erro", "Sessão expirada. Faça login como recrutador novamente.");
+      return false;
+    }
+
+    const textoRequisitos = [
+      estado.requisitos.responsabilidades.length
+        ? `Responsabilidades:\n- ${estado.requisitos.responsabilidades.join("\n- ")}`
+        : "",
+      estado.requisitos.obrigatorios.length
+        ? `Requisitos obrigatórios:\n- ${estado.requisitos.obrigatorios.join("\n- ")}`
+        : "",
+      estado.requisitos.diferenciais.length
+        ? `Diferenciais:\n- ${estado.requisitos.diferenciais.join("\n- ")}`
+        : ""
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const payload = {
+      titulo_vaga: estado.basicos.titulo.trim(),
+      descricao: estado.basicos.descricao.trim(),
+      tipo_contrato: estado.basicos.contratacao || "CLT",
+      modalidade: estado.basicos.modalidade || "Presencial",
+      carga_horaria: estado.basicos.carga_horaria ? Number(estado.basicos.carga_horaria) : null,
+      requisito: textoRequisitos || "Conforme perfil da vaga.",
+      data_abertura: estado.basicos.data_abertura,
+      data_encerramento: estado.basicos.data_encerramento,
+      quantidade_vagas: Number(estado.basicos.quantidade_vagas || 1),
+      remuneracao: Number(estado.basicos.remuneracao || 0),
+      status_vaga: estado.basicos.status_vaga || "Aberta",
+      area: estado.basicos.area.trim(),
+      localizacao: estado.basicos.local.trim(),
+      requisitos: estado.requisitos,
+      etapas: estado.processo.etapas
     };
 
-    vagasRecrutadorEstado.unshift(novaVaga);
+    avancar.disabled = true;
+    avancar.textContent = "Publicando...";
+
+    try {
+      const resposta = await fetch("/vagas", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const resultado = await resposta.json();
+      if (!resposta.ok) {
+        throw new Error(resultado.erro || "Não foi possível publicar a vaga.");
+      }
+
+      vagasRecrutadorEstado.unshift({
+        id: resultado.vaga?.id_vaga || Date.now(),
+        titulo: resultado.vaga?.titulo_vaga || payload.titulo_vaga,
+        empresa: estado.basicos.empresa.trim() || "Empresa",
+        recrutador: recrutadorLogado,
+        area: estado.basicos.area.trim() || "—",
+        contrato: resultado.vaga?.tipo_contrato || payload.tipo_contrato,
+        modalidade: resultado.vaga?.modalidade || payload.modalidade,
+        localizacao: estado.basicos.local.trim() || "—",
+        status: resultado.vaga?.status_vaga || "Aberta",
+        descricao: resultado.vaga?.descricao || payload.descricao,
+        responsabilidades: estado.requisitos.responsabilidades.length
+          ? [...estado.requisitos.responsabilidades]
+          : ["Nenhuma responsabilidade informada."],
+        requisitosObrigatorios: estado.requisitos.obrigatorios.length
+          ? [...estado.requisitos.obrigatorios]
+          : ["Nenhum requisito obrigatório informado."],
+        diferenciais: estado.requisitos.diferenciais.length
+          ? [...estado.requisitos.diferenciais]
+          : ["Nenhum diferencial informado."],
+        etapas: estado.processo.etapas.map(e => ({
+          nome: e.nome,
+          perguntas: Array.isArray(e.perguntas) ? [...e.perguntas] : []
+        }))
+      });
+
+      mostrarFeedback("sucesso", resultado.mensagem || "Vaga publicada com sucesso!");
+      window.location.hash = "#minhas-vagas";
+      return true;
+    } catch (err) {
+      mostrarFeedback("erro", err.message || "Erro ao publicar vaga.");
+      return false;
+    } finally {
+      avancar.disabled = false;
+      avancar.textContent = etapaAtual === 4 ? "Publicar vaga" : "Próximo";
+    }
   }
 
   function renderizarEtapa() {
@@ -906,14 +1136,12 @@ export function renderCriarVaga() {
     }
   });
 
-  avancar.addEventListener("click", () => {
+  avancar.addEventListener("click", async () => {
     if (etapaAtual < 4) {
       etapaAtual++;
       renderizarEtapa();
     } else {
-      salvarVagaNoEstado();
-      alert("Vaga publicada com sucesso!");
-      window.location.hash = "#gerenciar-vagas";
+      await publicarVagaNoBackend();
     }
   });
 
