@@ -68,6 +68,7 @@ const MENUS_POR_PERFIL = {
             id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
             submenu: [
                 { texto: "Meus dados", href: "#dados-empresa" },
+                { texto: "Adicionar filial", href: "#adicionar-filial" },
                 { texto: "Alterar senha", href: "#alterar-senha-empresa" }
             ]
         }

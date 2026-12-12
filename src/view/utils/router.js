@@ -30,6 +30,7 @@ import { renderGerenciarRecrutadores } from '../pages/gerenciar-recrutadores.js'
 import { renderGerenciarCandidaturas } from '../pages/gerenciar-candidaturas.js';
 import { renderVagasInicio } from '../pages/vagas-inicio.js';
 import { renderCadastrarRecrutador } from '../pages/cadastrar-recrutador.js';
+import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
 import { renderCriarVaga } from '../pages/criar-vagas.js';
 import { renderMinhaAssinatura } from '../pages/minhas-assinaturas.js';
 import { renderAlterarPlanos } from '../pages/alterar-planos.js';
@@ -68,6 +69,7 @@ const PERMISSOES_POR_ROTA = {
     '#dashboard-empresa': ['empresa'],
     '#dados-empresa': ['empresa'],
     '#meus-dados-empresa': ['empresa'],
+    '#adicionar-filial': ['empresa'],
     '#alterar-senha-empresa': ['empresa'],
     '#seguranca-empresa': ['empresa'],
     '#gerenciar-recrutadores': ['empresa'],
@@ -185,6 +187,7 @@ function trocarEstiloPagina(nomePagina) {
         'meus-dados': './view/css/meus-dados.css',
         'meus-dados-recrutador': './view/css/meus-dados.css',
         'dados-empresa': './view/css/meus-dados-empresa.css',
+        'adicionar-filial': './view/css/adicionar-filial.css',
         'alterar-senha-empresa': './view/css/alterar-senha-empresa.css',
         'alterar-senha-candidato': './view/css/alterar-senha-empresa.css',
         'minhas-vagas': './view/css/minhas-vagas.css',
@@ -200,7 +203,7 @@ function trocarEstiloPagina(nomePagina) {
         'banco-talentos': './view/css/banco-talentos.css',
         'candidatos-favoritados': './view/css/candidatos-favoritados.css',
         'candidaturas-recebidas-empresa': './view/css/banco-talentos.css',
-        'candidaturas-recebidas-recrutador': './view/css/candidaturas-recebidas-recrutador.css',
+        'candidaturas-recebidas-recrutador': './view/css/candidaturas-recebidas-recrutador.js',
         'sobre-nos': './view/css/sobre-nos.css',
         'recursos': './view/css/recursos.css',
         'planos': './view/css/planos.css',
@@ -439,6 +442,12 @@ export function iniciarRouter() {
             case '#meus-dados-empresa':
                 trocarEstiloPagina('dados-empresa');
                 app.appendChild(renderMeusDadosEmpresa('Empresa'));
+                break;
+            case '#adicionar-filial':
+                trocarEstiloPagina('adicionar-filial');
+                app.appendChild(renderAdicionarFilial({
+                    rotaVoltar: '#dashboard-empresa'
+                }));
                 break;
             case '#alterar-senha-empresa':
             case '#seguranca-empresa':

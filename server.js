@@ -7,6 +7,7 @@ import { supabase, supabaseAdmin } from './src/config/supabase.js';
 import authRoutes from './src/routes/authRoutes.js';
 import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 import vagaRoutes from './src/routes/vagaRoutes.js';
+import unidadeRoutes from './src/routes/unidadeRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
 import AuthController from './src/controllers/authController.js';
@@ -241,6 +242,9 @@ app.use('/recrutadores', recrutadorRoutes);
 
 // --- ROTAS PROTEGIDAS DE VAGAS ---
 app.use('/vagas', vagaRoutes);
+
+// --- ROTAS PROTEGIDAS DE UNIDADES / FILIAIS ---
+app.use('/adicionar/filial', unidadeRoutes);
 
 // --- ROTA PROTEGIDA PARA ALTERAR SENHA DO UTILIZADOR LOGADO ---
 app.put(
