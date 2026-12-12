@@ -18,7 +18,7 @@ app.use(express.json());
 // --- ROTAS DA API (ANTES DOS ESTÁTICOS) ---
 app.use('/autenticacao', authRoutes);
 app.use('/recrutadores', recrutadorRoutes);
-app.use('/filiais', filialRoutes);
+app.use('/adicionar/filial', filialRoutes);
  
 // --- CONFIGURAÇÃO DE ARQUIVOS ESTÁTICOS ---
 app.use(express.static(path.join(__dirname, 'src', 'view')));
@@ -105,7 +105,7 @@ app.post('/api/auth/verify-otp', async (req, res) => {
 });
  
 // --- FALLBACK SPA (DEPOIS DAS ROTAS DA API E ESTÁTICOS) ---
-app.get(/^\/(?!autenticacao|recrutadores|filiais|api|view|assets).*/, (req, res) => {
+app.get(/^\/(?!autenticacao|recrutadores|adicionar|api|view|assets).*/, (req, res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
  

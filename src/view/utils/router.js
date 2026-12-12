@@ -10,6 +10,7 @@ import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
 import { renderFilialCadastrada } from '../pages/filial-cadastrada.js';
 import { criarSidebar } from '../components/sidebar.js';
 import { renderLoginPage } from '../pages/login.js';
+import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
 import { renderModalExcluirConta } from '../pages/modal-excluir-conta.js';
 import { renderModalExcluirRecrutador } from '../pages/modal-excluir-recrutador.js';
 import { renderModalPausarVaga } from '../pages/modal-pausar-vaga.js';
@@ -44,6 +45,7 @@ function trocarEstiloPagina(nomePagina) {
         'suporte': './view/css/suporte.css',
         'tipo-cadastro': './view/css/tipo-cadastro.css',
         'login': './view/css/login.css',
+        'dashboard-empresa': './view/css/dashboard.css',
         'gerenciar-filial': './css/gerenciar-filial.css',
         'adicionar-filial': './css/adicionar-filial.css',
         'filial-cadastrada': './css/filial-cadastrada.css'
@@ -158,6 +160,11 @@ export function iniciarRouter() {
             case '#login':
                 trocarEstiloPagina('login');
                 app.appendChild(renderLoginPage());
+                break;
+
+            case '#dashboard-empresa':
+                trocarEstiloPagina('dashboard-empresa');
+                app.appendChild(renderDashboardEmpresa());
                 break;
 
             case '#tipo-cadastro':

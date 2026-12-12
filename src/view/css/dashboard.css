@@ -435,3 +435,251 @@ canvas {
         grid-template-columns: 1fr;
     }
 }
+
+/* Dashboard da empresa */
+.page-dashboard-empresa {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.page-dashboard-empresa .conteudo-principal {
+    margin-left: var(--sidebar-width);
+    padding: 2rem 2.5rem;
+    width: calc(100% - var(--sidebar-width));
+}
+
+.header-saudacao {
+    margin-bottom: 1.75rem;
+}
+
+.header-saudacao h1 {
+    margin: 0 0 0.25rem;
+}
+
+.header-saudacao p {
+    color: var(--text-secondary);
+}
+
+.grid-dashboard-empresa {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+    gap: 1.25rem;
+}
+
+.coluna-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.card-painel-header,
+.card-painel-footer,
+.recrutador-info,
+.recrutador-acoes,
+.lista-recrutadores,
+.item-recrutador,
+.grafico-barras-container,
+.legenda-grafico {
+    display: flex;
+}
+
+.card-painel-header,
+.card-painel-footer,
+.recrutador-acoes,
+.item-recrutador {
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-painel-header {
+    margin-bottom: 1rem;
+}
+
+.card-painel-header h3 {
+    margin: 0 0 0.2rem;
+}
+
+.card-painel-header small,
+.card-painel-footer {
+    color: var(--text-secondary);
+}
+
+.card-painel-footer {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.8rem;
+}
+
+.link-acao,
+.texto-positivo,
+.badge-subtil.verde {
+    color: var(--success-green);
+    font-weight: 600;
+}
+
+.btn-adicionar {
+    background: var(--primary-blue);
+    color: #fff;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+}
+
+.lista-recrutadores {
+    flex-direction: column;
+}
+
+.item-recrutador {
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.recrutador-info {
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.recrutador-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+}
+
+.recrutador-topo,
+.email-recrutador {
+    margin: 0;
+}
+
+.email-recrutador {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+}
+
+.recrutador-acoes {
+    gap: 0.35rem;
+}
+
+.btn-acao-sm {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: #f1f5f9;
+}
+
+.badge.status-ativa {
+    background: var(--success-bg);
+    color: var(--success-green);
+}
+
+.badge.status-pausada {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.badge.status-rascunho {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.ponto-etapa.azul { color: #2563eb; }
+.ponto-etapa.roxo { color: #7c3aed; }
+.ponto-etapa.laranja { color: #ea580c; }
+.ponto-etapa.cinza { color: #94a3b8; }
+
+.grafico-barras-container {
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 220px;
+    gap: 0.75rem;
+    padding-top: 1rem;
+}
+
+.coluna-grafico {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.valor-coluna {
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.barra-fundo-vert {
+    width: min(42px, 70%);
+    height: 150px;
+    display: flex;
+    align-items: flex-end;
+    background: #f1f5f9;
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+}
+
+.barra-preenchida-vert {
+    width: 100%;
+}
+
+.barra-preenchida-vert.azul { background: #2563eb; }
+.barra-preenchida-vert.verde { background: #16a34a; }
+
+.label-coluna {
+    min-height: 2rem;
+    margin-top: 0.35rem;
+    font-size: 0.7rem;
+    text-align: center;
+}
+
+.legenda-grafico {
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.quadrado-cor {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+.quadrado-cor.azul { background: #2563eb; }
+.quadrado-cor.verde { background: #16a34a; }
+
+@media (max-width: 1100px) {
+    .grid-dashboard-empresa {
+        grid-template-columns: 1fr;
+    }
+
+    .page-dashboard-empresa .conteudo-principal {
+        width: calc(100% - var(--sidebar-width));
+    }
+}
+
+@media (max-width: 768px) {
+    .page-dashboard-empresa .conteudo-principal {
+        margin-left: 0;
+        width: 100%;
+        padding: 1.25rem;
+    }
+
+    .item-recrutador {
+        align-items: flex-start;
+    }
+
+    .grafico-barras-container {
+        gap: 0.25rem;
+    }
+}

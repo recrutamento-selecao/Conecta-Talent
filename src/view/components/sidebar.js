@@ -188,7 +188,7 @@ export function criarSidebar(tipoUsuario, nomeUsuario) {
         }
 
         case 'empresa': {
-            menuSidebar.appendChild(criarDashboard('#/dashboard-empresa'));
+            menuSidebar.appendChild(criarDashboard('#dashboard-empresa'));
 
             menuSidebar.appendChild(
                 criarGrupoMenu(

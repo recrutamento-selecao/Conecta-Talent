@@ -1,295 +1,389 @@
-import conn from "../config/database.js";
-import { criarRecrutador } from '../models/recrutadorModel.js';
+// src/controllers/authController.js
+
+import conn from '../config/supabase.js';
  
-// Busca o perfil real na tabela public.usuario.
-// Retorna null se o usuário não tiver linha lá.
+// Normaliza o tipo vindo do banco (enum, texto com maiúscula, etc.)
+
+function normalizarTipo(tipo) {
+
+  return String(tipo || '').trim().toLowerCase();
+
+}
+ 
+// Busca o perfil na tabela usuario e devolve no formato que o front espera
+
 async function buscarPerfil(idUsuario) {
-  const { data, error } = await conn
+
+  const { data, error } = await supabase
+
     .from('usuario')
-    .select('id_usuario, perfil_usuario, ativo')
+
+    .select('id_usuario, nome, email, tipo, id_empresa, ativo')
+
     .eq('id_usuario', idUsuario)
-    .maybeSingle();
+
+    .single();
  
   if (error) {
-    console.error('Erro ao buscar perfil em usuario:', error.message);
-    return null;
+
+    console.error('[auth] Erro ao buscar perfil:', error);
+
+    return { perfil: null, erro: error };
+
   }
-  return data;
+ 
+  return { perfil: data, erro: null };
+
 }
  
-// id_empresa só existe para quem é empresa/recrutador; nunca derruba o login.
-async function buscarIdEmpresa(idUsuario, tipo) {
-  if (!['empresa', 'recrutador'].includes(tipo)) return null;
- 
-  const { data, error } = await conn
-    .from('empresa')
-    .select('id_empresa')
-    .eq('id_usuario', idUsuario)
-    .maybeSingle();
- 
-  if (error) {
-    console.warn('Não foi possível ler id_empresa:', error.message);
-    return null;
-  }
-  return data?.id_empresa ?? null;
-}
- 
-function montarUsuario(authUser, perfil, idEmpresa) {
+function montarUsuario(perfil) {
+
   return {
-    id: authUser.id,
-    email: authUser.email,
-    nome:
-      authUser.user_metadata?.display_name ||
-      authUser.user_metadata?.nome ||
-      null,
-    tipo: perfil.perfil_usuario,
-    perfil: perfil.perfil_usuario,
-    ativo: perfil.ativo,
-    id_empresa: idEmpresa
+
+    id: perfil.id_usuario,
+
+    nome: perfil.nome,
+
+    email: perfil.email,
+
+    tipo: normalizarTipo(perfil.tipo),
+
+    id_empresa: perfil.id_empresa ?? null
+
   };
+
 }
  
-class Authcontroller {
-  async cadastrar(req, res) {
-    try {
-      const { nome, email, senha, tipo, cargo, id_empresa } = req.body;
+// POST /autenticacao/login
+
+export async function login(req, res) {
+
+  try {
+
+    const { email, senha } = req.body || {};
  
-      if (!nome || !email || !senha) {
-        return res.status(400).json({
-          erro: "Preencha todos os campos obrigatórios"
-        });
-      }
- 
-      if (tipo === 'recrutador' && (!cargo || !cargo.trim() || !id_empresa)) {
-        return res.status(400).json({
-          erro: "Cargo e empresa são obrigatórios para recrutador"
-        });
-      }
- 
-      const { data, error } = await conn.auth.signUp({
-        email: String(email).trim(),
-        password: senha,
-        options: {
-          data: {
-            display_name: nome.trim(),
-            ...(tipo ? { tipo } : {})
-          }
-        }
-      });
- 
-      if (error) {
-        return res.status(400).json({ erro: error.message });
-      }
- 
-      if (!data?.user?.id) {
-        return res.status(500).json({
-          erro: "Usuário criado no Auth sem ID retornado."
-        });
-      }
- 
-      let recrutador = null;
- 
-      if (tipo === 'recrutador') {
-        recrutador = await criarRecrutador({
-          cargo: cargo.trim(),
-          id_usuario: data.user.id,
-          id_empresa
-        });
-      }
- 
-      return res.status(201).json({
-        mensagem: "Cadastro feito com sucesso!",
-        usuario: data.user,
-        recrutador,
-        requerConfirmacao: !data.session
-      });
- 
-    } catch (erro) {
-      if (erro.code === '23505') {
-        return res.status(409).json({
-          erro: "Este usuário já possui cadastro como recrutador."
-        });
-      }
- 
-      if (erro.code === '23503') {
-        return res.status(400).json({
-          erro: "Vínculo inválido: verifique usuário (public.usuario) e empresa (id_empresa)."
-        });
-      }
- 
-      return res.status(500).json({
-        erro: `Falha ao cadastrar: ${erro.message}`
-      });
+    if (!email || !senha) {
+
+      return res.status(400).json({ erro: 'Informe e-mail e senha.' });
+
     }
-  }
  
-  async login(req, res) {
-    try {
-      const { email, senha, perfil } = req.body;
- 
-      if (!email || !senha) {
-        return res.status(400).json({
-          erro: "Informe o e-mail e a senha."
-        });
-      }
- 
-      const { data, error } = await conn.auth.signInWithPassword({
-        email: String(email).trim(),
+    const { data: authData, error: authError } =
+
+      await supabase.auth.signInWithPassword({
+
+        email: String(email).trim().toLowerCase(),
+
         password: senha
+
       });
  
-      if (error) {
-        console.error("Supabase signInWithPassword error:", {
-          message: error.message,
-          status: error.status,
-          code: error.code,
-          email: String(email).trim()
-        });
- 
-        const mensagem = error.message || 'E-mail ou senha inválidos.';
-        const naoConfirmado = /confirm/i.test(mensagem);
- 
-        return res.status(401).json({
-          erro: naoConfirmado
-            ? "E-mail ainda não confirmado. Verifique sua caixa de entrada."
-            : "E-mail ou senha inválidos.",
-          detalhe: mensagem,
-          codigo: naoConfirmado ? 'EMAIL_NAO_CONFIRMADO' : 'CREDENCIAIS_INVALIDAS'
-        });
-      }
- 
-      if (!data?.session) {
-        return res.status(401).json({
-          erro: "Sessão não iniciada. Verifique se o e-mail foi confirmado.",
-          codigo: 'SEM_SESSAO'
-        });
-      }
- 
-      // O perfil vem da tabela usuario, nunca do user_metadata:
-      // contas criadas por SQL/Postman não têm metadata.tipo.
-      const perfilDb = await buscarPerfil(data.user.id);
- 
-      if (!perfilDb || !perfilDb.perfil_usuario) {
-        return res.status(403).json({
-          erro: "Login sem tipo de perfil definido. Contate o suporte.",
-          codigo: 'PERFIL_AUSENTE'
-        });
-      }
- 
-      if (perfilDb.ativo === false) {
-        return res.status(403).json({
-          erro: "Conta desativada. Contate o suporte.",
-          codigo: 'CONTA_INATIVA'
-        });
-      }
- 
-      const tipoUsuario = String(perfilDb.perfil_usuario).toLowerCase();
- 
-      if (perfil && tipoUsuario !== String(perfil).toLowerCase()) {
-        console.warn(
-          `Perfil selecionado (${perfil}) difere do perfil da conta (${tipoUsuario}) para ${data.user.email}.`
-        );
-      }
- 
-      const idEmpresa = await buscarIdEmpresa(data.user.id, tipoUsuario);
-      const usuario = montarUsuario(data.user, perfilDb, idEmpresa);
- 
-      const sessaoFormatada = {
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_at: data.session.expires_at
-      };
- 
-      return res.status(200).json({
-        mensagem: "Login realizado com sucesso!",
-        usuario,
-        user: usuario,
-        perfil: tipoUsuario,
-        tipo: tipoUsuario,
-        id_empresa: idEmpresa,
-        token: data.session.access_token,
-        access_token: data.session.access_token,
-        session: sessaoFormatada,
-        sessao: sessaoFormatada
+    if (authError || !authData?.user) {
+
+      console.error('[auth] Falha no signIn:', authError?.message);
+
+      return res.status(401).json({
+
+        erro: 'E-mail ou senha inválidos.',
+
+        codigo: 'CREDENCIAIS_INVALIDAS'
+
       });
- 
-    } catch (erro) {
-      console.error("Erro ao realizar login:", erro);
-      return res.status(500).json({
-        erro: "Falha interna ao realizar login."
-      });
+
     }
-  }
  
-  // GET /autenticacao/me
-  async me(req, res) {
-    try {
-      const authHeader = req.headers.authorization || req.headers.Authorization;
+    const { perfil, erro } = await buscarPerfil(authData.user.id);
  
-      if (!authHeader || !String(authHeader).startsWith('Bearer ')) {
-        return res.status(401).json({
-          erro: "Token não enviado.",
-          codigo: 'TOKEN_AUSENTE'
-        });
-      }
- 
-      const token = String(authHeader).replace('Bearer ', '').trim();
- 
-      if (!token) {
-        return res.status(401).json({
-          erro: "Token vazio.",
-          codigo: 'TOKEN_AUSENTE'
-        });
-      }
- 
-      // getUser precisa receber o token: sem argumento ele não lê o header.
-      const { data, error } = await conn.auth.getUser(token);
- 
-      if (error || !data?.user) {
-        console.error("getUser error:", {
-          message: error?.message,
-          status: error?.status
-        });
- 
-        return res.status(401).json({
-          erro: "Token inválido ou expirado.",
-          detalhe: error?.message || null,
-          codigo: 'TOKEN_INVALIDO'
-        });
-      }
- 
-      const authUser = data.user;
-      const perfilDb = await buscarPerfil(authUser.id);
- 
-      if (!perfilDb || !perfilDb.perfil_usuario) {
-        return res.status(403).json({
-          erro: "Usuário autenticado sem perfil em public.usuario.",
-          codigo: 'PERFIL_AUSENTE'
-        });
-      }
- 
-      const tipo = String(perfilDb.perfil_usuario).toLowerCase();
-      const idEmpresa = await buscarIdEmpresa(authUser.id, tipo);
-      const usuario = montarUsuario(authUser, perfilDb, idEmpresa);
- 
-      return res.status(200).json({
-        usuario,
-        user: usuario,
-        id: usuario.id,
-        email: usuario.email,
-        nome: usuario.nome,
-        perfil: tipo,
-        tipo,
-        id_empresa: idEmpresa
-      });
- 
-    } catch (erro) {
-      console.error("Erro no /me:", erro);
-      return res.status(500).json({
-        erro: "Falha interna ao buscar o usuário."
-      });
+    if (erro || !perfil) {
+
+      return res.status(500).json({ erro: 'Erro ao buscar perfil.' });
+
     }
+ 
+    if (perfil.ativo === false) {
+
+      return res.status(403).json({
+
+        erro: 'Conta desativada. Contate o suporte.',
+
+        codigo: 'CONTA_INATIVA'
+
+      });
+
+    }
+ 
+    const usuario = montarUsuario(perfil);
+ 
+    if (!usuario.tipo) {
+
+      return res.status(422).json({
+
+        erro: 'Usuário sem tipo de perfil definido. Contate o suporte.',
+
+        codigo: 'TIPO_AUSENTE'
+
+      });
+
+    }
+ 
+    return res.json({
+
+      mensagem: 'Login realizado com sucesso',
+
+      session: authData.session,
+
+      usuario
+
+    });
+
+  } catch (erro) {
+
+    console.error('[auth] Erro inesperado no login:', erro);
+
+    return res.status(500).json({ erro: 'Erro interno ao autenticar.' });
+
   }
+
 }
  
-export default new Authcontroller();
+// POST /autenticacao/cadastro
+
+export async function cadastro(req, res) {
+
+  try {
+
+    const { email, senha, nome, tipo, id_empresa } = req.body || {};
+ 
+    if (!email || !senha || !nome) {
+
+      return res.status(400).json({ erro: 'Informe nome, e-mail e senha.' });
+
+    }
+ 
+    const tipoNormalizado = normalizarTipo(tipo || 'candidato');
+ 
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+
+      email: String(email).trim().toLowerCase(),
+
+      password: senha,
+
+      options: {
+
+        data: { nome, tipo: tipoNormalizado }
+
+      }
+
+    });
+ 
+    if (authError || !authData?.user) {
+
+      console.error('[auth] Falha no signUp:', authError?.message);
+
+      return res.status(400).json({
+
+        erro: authError?.message || 'Não foi possível criar a conta.'
+
+      });
+
+    }
+ 
+    const { error: erroInsert } = await supabase.from('usuario').insert({
+
+      id_usuario: authData.user.id,
+
+      nome,
+
+      email: String(email).trim().toLowerCase(),
+
+      tipo: tipoNormalizado,
+
+      id_empresa: id_empresa ?? null,
+
+      ativo: true
+
+    });
+ 
+    if (erroInsert) {
+
+      console.error('[auth] Erro ao inserir usuário:', erroInsert);
+
+      return res.status(500).json({
+
+        erro: 'Conta criada no Auth, mas o perfil não foi salvo. Contate o suporte.'
+
+      });
+
+    }
+ 
+    return res.status(201).json({
+
+      mensagem: 'Conta criada com sucesso.',
+
+      session: authData.session,
+
+      usuario: {
+
+        id: authData.user.id,
+
+        nome,
+
+        email: String(email).trim().toLowerCase(),
+
+        tipo: tipoNormalizado,
+
+        id_empresa: id_empresa ?? null
+
+      }
+
+    });
+
+  } catch (erro) {
+
+    console.error('[auth] Erro inesperado no cadastro:', erro);
+
+    return res.status(500).json({ erro: 'Erro interno ao cadastrar.' });
+
+  }
+
+}
+ 
+// GET /autenticacao/me  (usado pelo front para revalidar o perfil)
+
+export async function me(req, res) {
+
+  try {
+
+    const usuario = req.usuario;
+ 
+    if (!usuario?.id) {
+
+      return res.status(401).json({ erro: 'Sessão não encontrada.' });
+
+    }
+ 
+    const { perfil, erro } = await buscarPerfil(usuario.id);
+ 
+    if (erro || !perfil) {
+
+      return res.status(500).json({ erro: 'Erro ao buscar perfil.' });
+
+    }
+ 
+    return res.json({ usuario: montarUsuario(perfil) });
+
+  } catch (erro) {
+
+    console.error('[auth] Erro inesperado no /me:', erro);
+
+    return res.status(500).json({ erro: 'Erro interno.' });
+
+  }
+
+}
+ 
+// POST /autenticacao/esqueci-senha
+
+export async function esqueciSenha(req, res) {
+
+  try {
+
+    const { email } = req.body || {};
+ 
+    if (!email) {
+
+      return res.status(400).json({ erro: 'Informe o e-mail.' });
+
+    }
+ 
+    const { error } = await supabase.auth.resetPasswordForEmail(
+
+      String(email).trim().toLowerCase()
+
+    );
+ 
+    if (error) {
+
+      console.error('[auth] Erro no reset de senha:', error.message);
+
+    }
+ 
+    // Resposta igual exista ou não a conta, para não vazar e-mails cadastrados
+
+    return res.json({ mensagem: 'Link de redefinição enviado! Verifique seu e-mail.' });
+
+  } catch (erro) {
+
+    console.error('[auth] Erro inesperado no esqueci-senha:', erro);
+
+    return res.status(500).json({ erro: 'Erro interno.' });
+
+  }
+
+}
+ 
+// POST /autenticacao/oauth
+
+export async function oauth(req, res) {
+
+  try {
+
+    const { provider, redirectTo } = req.body || {};
+ 
+    if (!provider) {
+
+      return res.status(400).json({ erro: 'Informe o provedor.' });
+
+    }
+ 
+    const { data, error } = await supabase.auth.signInWithOAuth({
+
+      provider,
+
+      options: { redirectTo }
+
+    });
+ 
+    if (error || !data?.url) {
+
+      console.error('[auth] Erro no OAuth:', error?.message);
+
+      return res.status(400).json({ erro: 'Não foi possível iniciar o login social.' });
+
+    }
+ 
+    return res.json({ url: data.url });
+
+  } catch (erro) {
+
+    console.error('[auth] Erro inesperado no OAuth:', erro);
+
+    return res.status(500).json({ erro: 'Erro interno.' });
+
+  }
+
+}
+ 
+// POST /autenticacao/logout
+
+export async function logout(req, res) {
+
+  try {
+
+    await supabase.auth.signOut();
+
+    return res.json({ mensagem: 'Sessão encerrada.' });
+
+  } catch (erro) {
+
+    console.error('[auth] Erro inesperado no logout:', erro);
+
+    return res.status(500).json({ erro: 'Erro interno.' });
+
+  }
+
+}
+ 
+export default { login, cadastro, me, esqueciSenha, oauth, logout };
+
+ 

@@ -1,44 +1,5 @@
 import { criarFormularioDinamico } from '../components/form.js';
 import { supabase } from '../utils/supabaseClient.js';
-import { renderMFAConfig } from './mfaConfig.js';
- 
-async function obterFator2FAPorToken(accessToken) {
-  if (!accessToken) return null;
- 
-  const supabaseUrl =
-    supabase?.supabaseUrl ||
-    supabase?.auth?.url?.replace(/\/auth\/v1$/, '') ||
-    '';
-  const supabaseKey =
-    supabase?.supabaseKey ||
-    supabase?.headers?.apikey ||
-    '';
- 
-  if (!supabaseUrl || !supabaseKey) {
-    return null;
-  }
- 
-  try {
-    const res = await fetch(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        apikey: supabaseKey
-      }
-    });
- 
-    if (!res.ok) return null;
-    const userData = await res.json();
-    const fatores = Array.isArray(userData?.factors) ? userData.factors : [];
-    const fatorTotpVerificado = fatores.find(
-      (f) => f.factor_type === 'totp' && f.status === 'verified'
-    );
- 
-    return fatorTotpVerificado?.id || null;
-  } catch (erro) {
-    console.warn('Não foi possível consultar fatores MFA via REST:', erro);
-    return null;
-  }
-}
  
 // Hash de dashboard a partir do tipo real vindo do backend
 function hashPorTipo(tipo) {
@@ -62,7 +23,6 @@ export function renderLoginPage() {
   const imagemPainel = document.createElement('img');
   imagemPainel.src = '/assets/images/banner-login.png';
   imagemPainel.alt = 'ConectaTalent - Talentos e oportunidades';
- 
   painelEsquerdo.appendChild(imagemPainel);
  
   const painelDireito = document.createElement('div');
@@ -88,20 +48,8 @@ export function renderLoginPage() {
     secoes: [
       {
         campos: [
-          {
-            id: 'email',
-            label: 'E-mail',
-            tipo: 'email',
-            placeholder: '',
-            obrigatorio: true
-          },
-          {
-            id: 'senha',
-            label: 'Senha',
-            tipo: 'password',
-            placeholder: '',
-            obrigatorio: true
-          }
+          { id: 'email', label: 'E-mail', tipo: 'email', placeholder: '', obrigatorio: true },
+          { id: 'senha', label: 'Senha', tipo: 'password', placeholder: '', obrigatorio: true }
         ]
       }
     ],
@@ -289,10 +237,7 @@ export function renderLoginPage() {
       const response = await fetch('/autenticacao/oauth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider,
-          redirectTo: destinoPosLogin
-        })
+        body: JSON.stringify({ provider, redirectTo: destinoPosLogin })
       });
  
       const dados = await response.json().catch(() => ({}));
@@ -344,14 +289,8 @@ export function renderLoginPage() {
     try {
       const response = await fetch('/autenticacao/login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          email,
-          senha,
-          perfil: perfilSelecionado
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, senha, perfil: perfilSelecionado })
       });
  
       const dados = await response.json().catch(() => ({}));
@@ -381,7 +320,6 @@ export function renderLoginPage() {
         return;
       }
  
-      // Se o backend disser que o tipo é diferente do botão escolhido, avisa
       if (String(tipoReal).toLowerCase() !== perfilSelecionado) {
         console.warn(
           `[login] Perfil selecionado (${perfilSelecionado}) difere do tipo da conta (${tipoReal}). Usando o tipo da conta.`
@@ -394,12 +332,8 @@ export function renderLoginPage() {
       );
       localStorage.setItem('perfilSelecionado', String(tipoReal).toLowerCase());
  
-      const temSetSession = typeof supabase?.auth?.setSession === 'function';
-      const temMfaSdk =
-        typeof supabase?.auth?.mfa?.getAuthenticatorAssuranceLevel === 'function' &&
-        typeof supabase?.auth?.mfa?.listFactors === 'function';
- 
-      if (session?.access_token && session?.refresh_token && temSetSession) {
+      // Mantém a sessão do SDK em dia (sem checar MFA)
+      if (session?.access_token && session?.refresh_token && typeof supabase?.auth?.setSession === 'function') {
         await supabase.auth.setSession({
           access_token: session.access_token,
           refresh_token: session.refresh_token
@@ -410,27 +344,6 @@ export function renderLoginPage() {
  
       if (!destinoDashboard) {
         alert(`Tipo de perfil desconhecido: ${tipoReal}`);
-        return;
-      }
- 
-      let factorId2FA = null;
- 
-      if (temSetSession && temMfaSdk) {
-        const { data: factorsData } = await supabase.auth.mfa.listFactors();
-        const fatoresVerificados = factorsData?.totp?.filter((f) => f.status === 'verified') || [];
-        factorId2FA = fatoresVerificados[0]?.id || null;
-      } else {
-        factorId2FA = await obterFator2FAPorToken(token);
-      }
- 
-      if (typeof renderMFAConfig === 'function') {
-        container.replaceChildren(
-          renderMFAConfig({
-            mode: factorId2FA ? 'verify' : 'enroll',
-            factorId: factorId2FA,
-            destinoSucesso: destinoDashboard
-          })
-        );
         return;
       }
  
@@ -446,15 +359,7 @@ export function renderLoginPage() {
     }
   });
  
-  painelDireito.append(
-    btnVoltar,
-    titulo,
-    form,
-    divisor,
-    botoesSociais,
-    linkCadastro
-  );
- 
+  painelDireito.append(btnVoltar, titulo, form, divisor, botoesSociais, linkCadastro);
   layout.append(painelEsquerdo, painelDireito);
   container.appendChild(layout);
  

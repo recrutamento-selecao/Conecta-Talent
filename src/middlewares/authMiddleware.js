@@ -1,57 +1,65 @@
-import conn from "../config/database.js";
+// src/middlewares/authMiddleware.js
+const { createClient } = require('@supabase/supabase-js');
  
-export async function autenticar(req, res, next) {
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { autoRefreshToken: false, persistSession: false } }
+);
+ 
+module.exports = async function authMiddleware(req, res, next) {
   try {
-    const header = req.headers.authorization || "";
-    const [tipo, token] = header.split(" ");
+    const header = req.headers.authorization || '';
+    const [esquema, token] = header.split(' ');
  
-    if (tipo !== "Bearer" || !token) {
-      return res.status(401).json({ mensagem: "Token não informado.", codigo: "TOKEN_AUSENTE" });
+    if (esquema !== 'Bearer' || !token) {
+      return res.status(401).json({ mensagem: 'Sessão não encontrada. Faça login novamente.' });
     }
  
-    const { data, error } = await conn.auth.getUser(token);
-    if (error || !data?.user) {
-      return res.status(401).json({ mensagem: "Token inválido.", codigo: "TOKEN_INVALIDO" });
+    // 1) valida o token no Supabase Auth
+    const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(token);
+ 
+    if (authError || !authData?.user) {
+      return res.status(401).json({ mensagem: 'Sessão inválida ou expirada. Faça login novamente.' });
     }
  
-    const authUser = data.user;
+    const userId = authData.user.id;
  
-    // Busca o perfil na tabela usuario — fonte da verdade do tipo e da empresa
-    const { data: perfil, error: erroPerfil } = await conn
-      .from("usuario")
-      .select("id, email, tipo, id_empresa")
-      .eq("id", authUser.id)
+    // 2) busca o perfil na tabela usuario (colunas reais do banco)
+    const { data: perfil, error: perfilError } = await supabaseAdmin
+      .from('usuario')
+      .select('id_usuario, perfil_usuario, ativo')
+      .eq('id_usuario', userId)
       .maybeSingle();
  
-    if (erroPerfil) {
-      console.error("[authMiddleware] erro ao buscar perfil:", erroPerfil);
-      return res.status(500).json({ mensagem: "Erro ao buscar perfil." });
+    if (perfilError) {
+      console.error('Erro ao buscar perfil:', perfilError);
+      return res.status(500).json({ mensagem: 'Erro ao buscar perfil.' });
     }
  
     if (!perfil) {
-      return res.status(401).json({ mensagem: "Perfil não encontrado.", codigo: "PERFIL_AUSENTE" });
+      return res.status(403).json({ mensagem: 'Usuário sem perfil cadastrado. Contate o suporte.' });
     }
  
-    // Fallback: se a tabela não tiver tipo, tenta o metadata
-    const tipoFinal = perfil.tipo ?? authUser.user_metadata?.tipo ?? null;
- 
-    if (!tipoFinal) {
-      return res.status(403).json({ mensagem: "Perfil sem tipo definido.", codigo: "TIPO_AUSENTE" });
+    if (perfil.ativo === false) {
+      return res.status(403).json({ mensagem: 'Usuário inativo. Contate o suporte.' });
     }
+ 
+    // 3) normaliza o tipo para o resto da aplicação
+    const tipo = String(perfil.perfil_usuario || '').toLowerCase();
  
     req.usuario = {
-      id: perfil.id,
-      email: perfil.email ?? authUser.email,
-      tipo: tipoFinal,
-      id_empresa: perfil.id_empresa ?? authUser.user_metadata?.id_empresa ?? null,
+      id: perfil.id_usuario,
+      id_usuario: perfil.id_usuario,
+      tipo,
+      perfil_usuario: perfil.perfil_usuario,
+      email: authData.user.email,
+      token
     };
  
     return next();
-  } catch (erro) {
-    console.error("[authMiddleware] erro:", erro);
-    return res.status(500).json({ mensagem: "Erro ao validar autenticação." });
+  } catch (err) {
+    console.error('authMiddleware:', err);
+    return res.status(500).json({ mensagem: 'Erro interno de autenticação.' });
   }
-}
- 
-export default { autenticar };
- 
+};
