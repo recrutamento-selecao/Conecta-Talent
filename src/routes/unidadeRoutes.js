@@ -1,49 +1,17 @@
 import express from 'express';
+import { adicionarUnidade, listarUnidades } from '../controllers/unidadeController.js';
+import authMiddleware from '../middlewares/authMiddleware.js';
 
-import * as unidadeController from '../controllers/unidadeController.js';
-
-import * as authMiddleware from '../middlewares/authMiddleware.js';
- 
-const autenticar =
-
-  typeof authMiddleware === 'function'
-
-    ? authMiddleware
-
-    : authMiddleware.autenticar ||
-
-      authMiddleware.authMiddleware ||
-
-      authMiddleware.verificarToken ||
-
-      authMiddleware.default;
- 
-if (typeof autenticar !== 'function') {
-
-  throw new Error(
-
-    'authMiddleware não exporta uma função de autenticação reconhecida. ' +
-
-      'Verifique os exports em src/middlewares/authMiddleware.js'
-
-  );
-
-}
- 
 const router = express.Router();
- 
-router.use(autenticar);
- 
-router.get('/', unidadeController.listar);
 
-router.get('/:id', unidadeController.buscarPorId);
+router.use(authMiddleware);
 
-router.post('/', unidadeController.criar);
+router.get('/', listarUnidades);
+router.post('/', adicionarUnidade);
 
-router.put('/:id', unidadeController.editar);
+// Ainda não implementados no controller:
+// router.get('/:id', buscarPorId);
+// router.put('/:id', editar);
+// router.delete('/:id', remover);
 
-router.delete('/:id', unidadeController.remover);
- 
 export default router;
-
- 

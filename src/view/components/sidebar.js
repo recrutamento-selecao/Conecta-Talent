@@ -1,489 +1,427 @@
+// Mapeamento das rotas por hash para cada perfil de utilizador
+const MENUS_POR_PERFIL = {
+    administrador: [
+        { id: "dashboard", icone: "assets/icons/home.svg", texto: "Dashboard", href: "#dashboard-administrador" },
+        {
+            id: "usuarios", icone: "assets/icons/users-branco.svg", texto: "Usuários",
+            submenu: [
+                { texto: "Gerenciar usuários", href: "#gerenciar-usuarios" }
+            ]
+        },
+        {
+            id: "planos", icone: "assets/icons/box-branco.svg", texto: "Planos",
+            submenu: [
+                { texto: "Gerenciar planos", href: "#gerenciar-planos" }
+            ]
+        },
+        {
+            id: "assinaturas", icone: "assets/icons/license-branco.svg", texto: "Assinaturas",
+            submenu: [
+                { texto: "Gerenciar assinaturas", href: "#gerenciar-assinaturas" },
+                { texto: "Pagamentos", href: "#pagamentos-admin" }
+            ]
+        },
+        {
+            id: "relatorios", icone: "assets/icons/file-analytics-branco.svg", texto: "Relatórios",
+            submenu: [
+                { texto: "Relatório de usuários", href: "#relatorio-usuarios" },
+                { texto: "Relatório de assinaturas", href: "#relatorio-assinaturas" }
+            ]
+        },
+        {
+            id: "configuracao", icone: "assets/icons/settings-branco.svg", texto: "Configurações",
+            submenu: [
+                { texto: "Geral", href: "#configuracoes-geral" },
+                { texto: "Segurança", href: "#configuracoes-seguranca" }
+            ]
+        }
+    ],
 
-function criarItemSidebar(icone, texto, href, alt, possuiSubmenu = false) {
-    const itemSidebar = document.createElement('div');
-    itemSidebar.classList.add('item-sidebar');
+    empresa: [
+        { id: "dashboard", icone: "assets/icons/home.svg", texto: "Dashboard", href: "#dashboard-empresa" },
+        {
+            id: "recrutadores", icone: "assets/icons/users-branco.svg", texto: "Recrutadores",
+            submenu: [
+                { texto: "Gerenciar recrutadores", href: "#gerenciar-recrutadores" }
+            ]
+        },
+        {
+            id: "vagas", icone: "assets/icons/clipboard-text-branco.svg", texto: "Gestão de vagas",
+            submenu: [
+                { texto: "Gerenciar vagas", href: "#gerenciar-vagas" }
+            ]
+        },
+        {
+            id: "assinaturas", icone: "assets/icons/license-branco.svg", texto: "Assinaturas",
+            submenu: [
+                { texto: "Meu plano", href: "#meu-plano" }
+            ]
+        },
+        {
+            id: "relatorios", icone: "assets/icons/file-analytics-branco.svg", texto: "Relatórios",
+            submenu: [
+                { texto: "Relatório de recrutador", href: "#relatorio-recrutador" },
+                { texto: "Relatório de vagas", href: "#relatorio-vagas" }
+            ]
+        },
+        {
+            id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
+            submenu: [
+                { texto: "Meus dados", href: "#dados-empresa" },
+                { texto: "Alterar senha", href: "#alterar-senha-empresa" }
+            ]
+        }
+    ],
 
-    const iconeSidebar = document.createElement('img');
-    iconeSidebar.classList.add('icone-sidebar');
-    iconeSidebar.src = icone;
-    iconeSidebar.alt = alt;
+    recrutador: [
+        { id: "dashboard", icone: "assets/icons/home.svg", texto: "Dashboard", href: "#dashboard-recrutador" },
+        {
+            id: "vagas", icone: "assets/icons/briefcase-branco.svg", texto: "Vagas",
+            submenu: [
+                { texto: "Criar Vaga", href: "#criar-vaga" },
+                { texto: "Minhas Vagas", href: "#minhas-vagas-recrutador" }
+            ]
+        },
+        {
+            id: "talentos", icone: "assets/icons/users-branco.svg", texto: "Banco de Talentos",
+            submenu: [
+                { texto: "Buscar Candidatos", href: "#buscar-candidatos" },
+                { texto: "Favoritos", href: "#candidatos-favoritos" }
+            ]
+        },
+        {
+            id: "candidaturas", icone: "assets/icons/file-description-branco.svg", texto: "Candidaturas",
+            submenu: [
+                { texto: "Recebidas", href: "#candidaturas-recebidas-empresa" }
+            ]
+        },
+        {
+            id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
+            submenu: [
+                { texto: "Meus Dados", href: "#meus-dados-recrutador" }
+            ]
+        }
+    ],
 
-    const linkSidebar = document.createElement('a');
-    linkSidebar.classList.add('link-sidebar');
-    linkSidebar.href = href;
-    linkSidebar.textContent = texto;
+    candidato: [
+        { id: "dashboard", icone: "assets/icons/home.svg", texto: "Dashboard", href: "#dashboard-candidato" },
+        {
+            id: "vagas", icone: "assets/icons/search-branco.svg", texto: "Vagas",
+            submenu: [
+                { texto: "Buscar vagas", href: "#candidato-vagas" },
+                { texto: "Vagas favoritas", href: "#vagas-favoritas" }
+            ]
+        },
+        {
+            id: "candidaturas", icone: "assets/icons/clipboard-text-branco.svg", texto: "Candidaturas",
+            submenu: [
+                { texto: "Minhas candidaturas", href: "#minhas-candidaturas" }
+            ]
+        },
+        {
+            id: "curriculo", icone: "assets/icons/file-description-branco.svg", texto: "Currículo",
+            submenu: [
+                { texto: "Meu currículo", href: "#curriculo-candidato" }
+            ]
+        },
+        {
+            id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
+            submenu: [
+                { texto: "Meus Dados", href: "#meus-dados-candidato" },
+                { texto: "Alterar Senha", href: "#alterar-senha-candidato" }
+            ]
+        }
+    ]
+};
 
-    itemSidebar.append(iconeSidebar, linkSidebar);
+const ROTULO_PERFIL = {
+    administrador: "Administrador",
+    empresa: "Empresa",
+    recrutador: "Recrutador",
+    candidato: "Candidato"
+};
 
-    if (possuiSubmenu) {
-        const iconeSetaDireita = document.createElement('img');
-        iconeSetaDireita.classList.add('seta-direita-menu');
-        iconeSetaDireita.src = 'assets/icons/arrow-right-branco.svg';
-        iconeSetaDireita.alt = 'Seta Direita';
-
-        itemSidebar.appendChild(iconeSetaDireita);
-    }
-
-    return itemSidebar;
+function limparValor(valor) {
+    if (typeof valor !== "string") return "";
+    const texto = valor.trim();
+    return texto === "-" ? "" : texto;
 }
 
-function criarSubmenu(opcoes) {
-    const submenu = document.createElement('div');
-    submenu.classList.add('submenu');
-
-    for (const opcao of opcoes) {
-        const itemSubmenu = document.createElement('a');
-        itemSubmenu.classList.add('item-submenu');
-        itemSubmenu.textContent = opcao.texto;
-        itemSubmenu.href = opcao.href;
-
-        submenu.appendChild(itemSubmenu);
+function obterUsuarioStorage() {
+    try {
+        const bruto = localStorage.getItem("usuarioLogado");
+        return bruto ? JSON.parse(bruto) : null;
+    } catch {
+        return null;
     }
-
-    return submenu;
 }
 
-function criarGrupoMenu(icone, texto, alt, opcoes) {
-    const container = document.createElement('div');
-    container.classList.add('container-submenu');
+function resolverChavePerfil(tipoUsuario, usuario) {
+    const origemPerfil =
+        usuario?.perfil_usuario ||
+        usuario?.perfil ||
+        usuario?.user_metadata?.perfil ||
+        localStorage.getItem("perfilUsuario") ||
+        tipoUsuario ||
+        "candidato";
 
-    const item = criarItemSidebar(
-        icone,
-        texto,
-        '#',
-        alt,
-        true
-    );
+    const chave = String(origemPerfil).trim().toLowerCase();
+    return MENUS_POR_PERFIL[chave] ? chave : "candidato";
+}
 
-    const submenu = criarSubmenu(opcoes);
-    const seta = item.querySelector('.seta-direita-menu');
+function resolverNomeExibicao(nomeParametro, usuario) {
+    const metadata = usuario?.user_metadata || {};
 
-    item.addEventListener('click', (event) => {
-        event.preventDefault();
+    const candidatosNome = [
+        limparValor(metadata.display_name),
+        limparValor(metadata.full_name),
+        limparValor(metadata.name),
+        limparValor(usuario?.display_name),
+        limparValor(usuario?.full_name),
+        limparValor(usuario?.nome),
+        limparValor(nomeParametro)
+    ].filter((item) => item && item !== "Utilizador");
 
-        submenu.classList.toggle('ativo');
-        seta.classList.toggle('ativa');
-    });
+    if (candidatosNome.length > 0) {
+        return candidatosNome[0];
+    }
 
-    container.append(item, submenu);
+    const email = limparValor(usuario?.email);
+    if (email && email.includes("@")) {
+        const prefixo = email.split("@")[0];
+        return prefixo.charAt(0).toUpperCase() + prefixo.slice(1);
+    }
+
+    return "Utilizador";
+}
+
+function criarItemMenu(item) {
+    const container = document.createElement("div");
+    container.classList.add("container-menu-item");
+
+    const linkPrincipal = document.createElement("a");
+    linkPrincipal.classList.add("item-sidebar");
+    linkPrincipal.href = item.submenu ? "#" : item.href;
+
+    const atualizarAtivo = () => {
+        const hashAtual = window.location.hash || "#dashboard-candidato";
+        if (!item.submenu && item.href === hashAtual) {
+            linkPrincipal.classList.add("ativo");
+        } else {
+            linkPrincipal.classList.remove("ativo");
+        }
+    };
+
+    atualizarAtivo();
+    window.addEventListener("hashchange", atualizarAtivo);
+
+    const icone = document.createElement("img");
+    icone.classList.add("icone-sidebar");
+    icone.src = item.icone;
+    icone.alt = `Ícone ${item.texto}`;
+
+    const textoItem = document.createElement("span");
+    textoItem.classList.add("link-sidebar");
+    textoItem.textContent = item.texto;
+
+    linkPrincipal.appendChild(icone);
+    linkPrincipal.appendChild(textoItem);
+
+    if (item.submenu && item.submenu.length > 0) {
+        const seta = document.createElement("img");
+        seta.classList.add("seta-direita-menu");
+        seta.src = "assets/icons/arrow-right-branco.svg";
+        seta.alt = "Seta";
+        linkPrincipal.appendChild(seta);
+
+        const submenuEl = document.createElement("div");
+        submenuEl.classList.add("submenu");
+
+        let contemHashAtual = false;
+
+        item.submenu.forEach((sub) => {
+            const linkSub = document.createElement("a");
+            linkSub.classList.add("item-submenu");
+            linkSub.href = sub.href;
+            linkSub.textContent = sub.texto;
+
+            const atualizarSubAtivo = () => {
+                const hashAtual = window.location.hash;
+                if (sub.href === hashAtual) {
+                    linkSub.classList.add("ativo");
+                    submenuEl.classList.add("ativo");
+                    seta.classList.add("ativa");
+                    linkPrincipal.classList.add("ativo");
+                } else {
+                    linkSub.classList.remove("ativo");
+                }
+            };
+
+            atualizarSubAtivo();
+            window.addEventListener("hashchange", atualizarSubAtivo);
+
+            if (sub.href === window.location.hash) {
+                contemHashAtual = true;
+            }
+
+            submenuEl.appendChild(linkSub);
+        });
+
+        if (contemHashAtual) {
+            submenuEl.classList.add("ativo");
+            seta.classList.add("ativa");
+            linkPrincipal.classList.add("ativo");
+        }
+
+        linkPrincipal.addEventListener("click", (evento) => {
+            evento.preventDefault();
+            const jaAberto = submenuEl.classList.contains("ativo");
+
+            document.querySelectorAll(".submenu.ativo").forEach((aberto) => {
+                if (aberto !== submenuEl) {
+                    aberto.classList.remove("ativo");
+                    aberto.parentElement.querySelector(".seta-direita-menu")?.classList.remove("ativa");
+                }
+            });
+
+            submenuEl.classList.toggle("ativo", !jaAberto);
+            seta.classList.toggle("ativa", !jaAberto);
+        });
+
+        container.appendChild(linkPrincipal);
+        container.appendChild(submenuEl);
+    } else {
+        container.appendChild(linkPrincipal);
+    }
 
     return container;
 }
 
-function criarDashboard(href) {
-    return criarItemSidebar(
-        'assets/icons/home.svg',
-        'Dashboard',
-        href,
-        'Ícone Dashboard',
-        false
-    );
-}
+export function criarSidebar(tipoUsuario = null, nomeUsuario = null) {
+    const usuarioStorage = obterUsuarioStorage();
+    const chavePerfil = resolverChavePerfil(tipoUsuario, usuarioStorage);
+    const nomeExibicao = resolverNomeExibicao(nomeUsuario, usuarioStorage);
+    const rotuloPerfil = ROTULO_PERFIL[chavePerfil] || "Candidato";
 
-export function criarSidebar(tipoUsuario, nomeUsuario) {
-    const sidebar = document.createElement('aside');
-    sidebar.classList.add('sidebar');
+    const sidebar = document.createElement("aside");
+    sidebar.classList.add("sidebar");
 
-    const cabecalhoSidebar = document.createElement('div');
-    cabecalhoSidebar.classList.add('cabecalho-sidebar');
+    // Cabeçalho
+    const cabecalho = document.createElement("div");
+    cabecalho.classList.add("cabecalho-sidebar");
 
-    const botaoMenu = document.createElement('button');
-    botaoMenu.type = 'button';
-    botaoMenu.classList.add('btn-menu-sidebar');
-    botaoMenu.setAttribute('aria-label', 'Recolher menu lateral');
-    botaoMenu.setAttribute('aria-expanded', 'true');
+    const campoLogo = document.createElement("div");
+    campoLogo.classList.add("campo-logo");
 
-    const iconeMenu = document.createElement('img');
-    iconeMenu.classList.add('icone-menu');
-    iconeMenu.src = 'assets/icons/menu-branco.svg';
-    iconeMenu.alt = '';
+    const imgLogo = document.createElement("img");
+    imgLogo.classList.add("img-logo");
+    imgLogo.src = "assets/images/icone-logo.png";
+    imgLogo.alt = "Logo Conecta Talent";
 
-    botaoMenu.appendChild(iconeMenu);
-    botaoMenu.addEventListener('click', () => {
-        const fechada = sidebar.classList.toggle('fechada');
-        botaoMenu.setAttribute('aria-expanded', String(!fechada));
-        botaoMenu.setAttribute(
-            'aria-label',
-            fechada ? 'Expandir menu lateral' : 'Recolher menu lateral'
-        );
+    const campoTextoLogo = document.createElement("div");
+    campoTextoLogo.classList.add("campo-texto");
+
+    const tituloLogo = document.createElement("h1");
+    tituloLogo.classList.add("primeiro-nome-logo");
+    tituloLogo.textContent = "Conecta";
+
+    const subtituloLogo = document.createElement("span");
+    subtituloLogo.classList.add("segundo-nome-logo");
+    subtituloLogo.textContent = "Talent";
+
+    campoTextoLogo.appendChild(tituloLogo);
+    campoTextoLogo.appendChild(subtituloLogo);
+    campoLogo.appendChild(imgLogo);
+    campoLogo.appendChild(campoTextoLogo);
+
+    const botaoRecolher = document.createElement("button");
+    botaoRecolher.classList.add("btn-menu");
+    botaoRecolher.title = "Recolher Menu";
+
+    const iconeMenu = document.createElement("img");
+    iconeMenu.classList.add("icone-menu");
+    iconeMenu.src = "assets/icons/menu-branco.svg";
+    iconeMenu.alt = "Ícone menu";
+    botaoRecolher.appendChild(iconeMenu);
+
+    cabecalho.appendChild(campoLogo);
+    cabecalho.appendChild(botaoRecolher);
+
+    // Navegação
+    const areaScroll = document.createElement("div");
+    areaScroll.classList.add("conteudo-menu-scroll");
+
+    const nav = document.createElement("nav");
+    nav.classList.add("menu-sidebar");
+
+    const itens = MENUS_POR_PERFIL[chavePerfil] || MENUS_POR_PERFIL.candidato;
+    itens.forEach((item) => {
+        nav.appendChild(criarItemMenu(item));
     });
 
-    const campoLogo = document.createElement('div');
-    campoLogo.classList.add('campo-logo');
+    areaScroll.appendChild(nav);
 
-    const imgLogo = document.createElement('img');
-    imgLogo.classList.add('img-logo');
-    imgLogo.src = 'assets/images/logo.png';
-    imgLogo.alt = 'Logo Conecta Talent';
+    // Rodapé do utilizador
+    const rodape = document.createElement("div");
+    rodape.classList.add("rodape-sidebar");
 
-    campoLogo.appendChild(imgLogo);
-    cabecalhoSidebar.append(campoLogo, botaoMenu);
+    const blocoPerfil = document.createElement("div");
+    blocoPerfil.classList.add("campo-perfil-logado");
 
-    const menuSidebar = document.createElement('nav');
-    menuSidebar.classList.add('menu-sidebar');
+    const iconePerfil = document.createElement("img");
+    iconePerfil.classList.add("icone-perfil");
+    iconePerfil.src = "assets/icons/user-circle-branco.svg";
+    iconePerfil.alt = "Foto Perfil";
 
-    switch (tipoUsuario) {
-        case 'administrador': {
-            menuSidebar.appendChild(criarDashboard('#/dashboard-administrador'));
+    const infoUsuario = document.createElement("div");
+    infoUsuario.classList.add("campo-informacoes-usuario");
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/users-branco.svg',
-                    'Usuários',
-                    'Ícone Usuários',
-                    [
-                        { texto: 'Gerenciar usuários', href: '#/usuarios' }
-                    ]
-                )
-            );
+    const nomeEl = document.createElement("p");
+    nomeEl.classList.add("nome-usuario");
+    nomeEl.textContent = nomeExibicao;
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/box-branco.svg',
-                    'Planos',
-                    'Ícone Planos',
-                    [
-                        { texto: 'Gerenciar planos', href: '#' }
-                    ]
-                )
-            );
+    const perfilEl = document.createElement("span");
+    perfilEl.classList.add("funcao-usuario");
+    perfilEl.textContent = rotuloPerfil;
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/license-branco.svg',
-                    'Assinaturas',
-                    'Ícone Assinaturas',
-                    [
-                        { texto: 'Gerenciar assinaturas', href: '#' },
-                        { texto: 'Pagamentos', href: '#' }
-                    ]
-                )
-            );
+    infoUsuario.appendChild(nomeEl);
+    infoUsuario.appendChild(perfilEl);
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/file-analytics-branco.svg',
-                    'Relatórios',
-                    'Ícone Relatórios',
-                    [
-                        { texto: 'Relatório de usuários', href: '#' },
-                        { texto: 'Relatório de assinaturas', href: '#' }
-                    ]
-                )
-            );
+    blocoPerfil.appendChild(iconePerfil);
+    blocoPerfil.appendChild(infoUsuario);
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/settings-branco.svg',
-                    'Configurações',
-                    'Ícone Configuração',
-                    [
-                        { texto: 'Preferências', href: '#' },
-                        { texto: 'Segurança', href: '#' }
-                    ]
-                )
-            );
+    const linkSair = document.createElement("a");
+    linkSair.classList.add("campo-sair");
+    linkSair.href = "#login";
+    linkSair.addEventListener("click", () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("supabaseSession");
+        localStorage.removeItem("usuarioLogado");
+        localStorage.removeItem("perfilUsuario");
+    });
 
-            break;
-        }
+    const iconeSair = document.createElement("img");
+    iconeSair.classList.add("icone-sair");
+    iconeSair.src = "assets/icons/logout.svg";
+    iconeSair.alt = "Sair";
 
-        case 'empresa': {
-            menuSidebar.appendChild(criarDashboard('#dashboard-empresa'));
+    const textoSair = document.createElement("span");
+    textoSair.classList.add("texto-sair");
+    textoSair.textContent = "Sair";
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/users-branco.svg',
-                    'Recrutadores',
-                    'Ícone Recrutadores',
-                    [
-                        { texto: 'Gerenciar recrutadores', href: '#' }
-                    ]
-                )
-            );
+    linkSair.appendChild(iconeSair);
+    linkSair.appendChild(textoSair);
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/clipboard-text-branco.svg',
-                    'Gestão de vagas',
-                    'Ícone Gestão de vagas',
-                    [
-                        { texto: 'Gerenciar vagas', href: '#' },
-                        { texto: 'Vagas ativas', href: '#' },
-                        { texto: 'Vagas encerradas', href: '#' }
-                    ]
-                )
-            );
+    rodape.appendChild(blocoPerfil);
+    rodape.appendChild(linkSair);
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/license-branco.svg',
-                    'Assinaturas',
-                    'Ícone Assinaturas',
-                    [
-                        { texto: 'Meu plano', href: '#' },
-                        { texto: 'Pagamentos', href: '#' },
-                        { texto: 'Histórico', href: '#' }
-                    ]
-                )
-            );
+    botaoRecolher.addEventListener("click", () => {
+        sidebar.classList.toggle("fechada");
+    });
 
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/file-analytics-branco.svg',
-                    'Relatórios',
-                    'Ícone Relatórios',
-                    [
-                        { texto: 'Relatório de vagas', href: '#' },
-                        { texto: 'Relatório de recrutadores', href: '#' },
-                        { texto: 'Relatório de contratações', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/settings-branco.svg',
-                    'Configurações',
-                    'Ícone Configuração',
-                    [
-                        { texto: 'Dados da empresa', href: '#' },
-                        { texto: 'Preferências', href: '#' },
-                        { texto: 'Segurança', href: '#' }
-                    ]
-                )
-            );
-
-            break;
-        }
-
-        case 'recrutador': {
-            menuSidebar.appendChild(criarDashboard('#/dashboard-recrutador'));
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/briefcase-branco.svg',
-                    'Vagas',
-                    'Ícone Vagas',
-                    [
-                        { texto: 'Criar vaga', href: '#' },
-                        { texto: 'Minhas vagas', href: '#' },
-                        { texto: 'Vagas ativas', href: '#' },
-                        { texto: 'Vagas encerradas', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/clipboard-text-branco.svg',
-                    'Processos seletivos',
-                    'Ícone Processos seletivos',
-                    [
-                        { texto: 'Criar processo seletivo', href: '#' },
-                        { texto: 'Meus processos', href: '#' },
-                        { texto: 'Processos ativos', href: '#' },
-                        { texto: 'Processos encerrados', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/users-branco.svg',
-                    'Banco de talentos',
-                    'Ícone Banco de Talentos',
-                    [
-                        { texto: 'Buscar candidatos', href: '#' },
-                        { texto: 'Favoritos', href: '#' },
-                        { texto: 'Candidatos salvos', href: '#' },
-                        { texto: 'Convites enviados', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/file-description-branco.svg',
-                    'Candidaturas',
-                    'Ícone Candidaturas',
-                    [
-                        { texto: 'Recebidas', href: '#' },
-                        { texto: 'Em triagem', href: '#' },
-                        { texto: 'Em processo', href: '#' },
-                        { texto: 'Finalizadas', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/calendar-week-branco.svg',
-                    'Agenda',
-                    'Ícone Agenda',
-                    [
-                        { texto: 'Calendário', href: '#' },
-                        { texto: 'Entrevistas', href: '#' },
-                        { texto: 'Reuniões', href: '#' },
-                        { texto: 'Eventos', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/file-analytics-branco.svg',
-                    'Relatórios',
-                    'Ícone Relatórios',
-                    [
-                        { texto: 'Relatório de vagas', href: '#' },
-                        { texto: 'Relatório de processos seletivos', href: '#' },
-                        { texto: 'Relatório de candidaturas', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/settings-branco.svg',
-                    'Perfil',
-                    'Ícone Perfil',
-                    [
-                        { texto: 'Meus dados', href: '#' },
-                        { texto: 'Alterar senha', href: '#' },
-                        { texto: 'Preferências', href: '#' },
-                        { texto: 'Notificações', href: '#' }
-                    ]
-                )
-            );
-
-            break;
-        }
-
-        case 'candidato': {
-            menuSidebar.appendChild(criarDashboard('#/dashboard-candidato'));
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/search-branco.svg',
-                    'Vagas',
-                    'Ícone Vagas',
-                    [
-                        { texto: 'Buscar vagas', href: '#' },
-                        { texto: 'Vagas favoritas', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/clipboard-text-branco.svg',
-                    'Candidaturas',
-                    'Ícone Candidaturas',
-                    [
-                        { texto: 'Minhas candidaturas', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/file-description-branco.svg',
-                    'Currículo',
-                    'Ícone Currículo',
-                    [
-                        { texto: 'Meu currículo', href: '#/cadastro' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/calendar-week-branco.svg',
-                    'Agenda',
-                    'Ícone Agenda',
-                    [
-                        { texto: 'Entrevistas', href: '#' },
-                        { texto: 'Calendário', href: '#' }
-                    ]
-                )
-            );
-
-            menuSidebar.appendChild(
-                criarGrupoMenu(
-                    'assets/icons/settings-branco.svg',
-                    'Perfil',
-                    'Ícone Perfil',
-                    [
-                        { texto: 'Meus dados', href: '#' },
-                        { texto: 'Alterar senha', href: '#' },
-                        { texto: 'Preferências', href: '#' }
-                    ]
-                )
-            );
-
-            break;
-        }
-
-        default: {
-            console.error(`Tipo de usuário inválido: ${tipoUsuario}`);
-            break;
-        }
-    }
-
-    const rodapeSidebar = document.createElement('div');
-    rodapeSidebar.classList.add('rodape-sidebar');
-
-    const linhaSidebar = document.createElement('hr');
-    linhaSidebar.classList.add('linha-sidebar');
-
-    const campoPerfilLogado = document.createElement('div');
-    campoPerfilLogado.classList.add('campo-perfil-logado');
-
-    const iconePerfil = document.createElement('img');
-    iconePerfil.classList.add('icone-perfil');
-    iconePerfil.src = 'assets/icons/user-circle.svg';
-    iconePerfil.alt = 'Perfil do usuário';
-
-    const informacoesUsuario = document.createElement('div');
-    informacoesUsuario.classList.add('campo-informacoes-usuario');
-
-    const usuario = document.createElement('p');
-    usuario.classList.add('nome-usuario');
-    usuario.textContent = nomeUsuario;
-
-    const funcaoUsuario = document.createElement('p');
-    funcaoUsuario.classList.add('funcao-usuario');
-    funcaoUsuario.textContent =
-        tipoUsuario.charAt(0).toUpperCase() + tipoUsuario.slice(1);
-
-    informacoesUsuario.append(usuario, funcaoUsuario);
-    campoPerfilLogado.append(iconePerfil, informacoesUsuario);
-
-    const campoSair = document.createElement('div');
-    campoSair.classList.add('campo-sair');
-
-    const iconeSair = document.createElement('img');
-    iconeSair.classList.add('icone-sair');
-    iconeSair.src = 'assets/icons/logout.svg';
-    iconeSair.alt = 'Sair';
-
-    const textoSair = document.createElement('p');
-    textoSair.classList.add('texto-sair');
-    textoSair.textContent = 'Sair';
-
-    campoSair.append(iconeSair, textoSair);
-
-    rodapeSidebar.append(
-        linhaSidebar,
-        campoPerfilLogado,
-        campoSair
-    );
-
-    sidebar.append(
-        cabecalhoSidebar,
-        menuSidebar,
-        rodapeSidebar
-    );
+    sidebar.appendChild(cabecalho);
+    sidebar.appendChild(areaScroll);
+    sidebar.appendChild(rodape);
 
     return sidebar;
 }

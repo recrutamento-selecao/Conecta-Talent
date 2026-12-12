@@ -60,8 +60,7 @@ body:has(.sidebar.fechada) .conteudo-principal {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
+    padding: 1.25rem 1rem;
     border-bottom: 1px solid var(--sidebar-border);
     flex-shrink: 0;
 }
@@ -69,35 +68,54 @@ body:has(.sidebar.fechada) .conteudo-principal {
 .campo-logo {
     display: flex;
     align-items: center;
-    min-width: 0;
+    gap: 0.75rem;
     overflow: hidden;
 }
 
 .img-logo {
-    width: 136px;
-    max-width: 100%;
-    height: auto;
+    width: 32px;
+    height: 32px;
     object-fit: contain;
-    filter: brightness(0) invert(1);
 }
 
-.btn-menu-sidebar {
-    flex-shrink: 0;
-    padding: 0.35rem;
-    border: 0;
-    border-radius: 6px;
+.campo-texto {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.primeiro-nome-logo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+}
+
+.segundo-nome-logo {
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: #93c5fd; 
+    margin-left: 0.25rem;
+}
+
+.btn-menu {
     background: transparent;
+    border: none;
     cursor: pointer;
+    padding: 0.4rem;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.btn-menu-sidebar:hover {
+.btn-menu:hover {
     background-color: var(--sidebar-hover);
 }
 
 .icone-menu {
-    display: block;
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
 }
 
 /* Área Interna dos Links com Scroll Próprio */
@@ -118,7 +136,6 @@ body:has(.sidebar.fechada) .conteudo-principal {
 }
 
 .menu-sidebar {
-    flex: 1;
     padding: 0.5rem 0.75rem;
     display: flex;
     flex-direction: column;
@@ -272,17 +289,7 @@ body:has(.sidebar.fechada) .conteudo-principal {
     height: 18px;
 }
 
-.sidebar.fechada .campo-logo {
-    width: 28px;
-    height: 32px;
-    flex: 0 0 28px;
-}
-
-.sidebar.fechada .img-logo {
-    width: 136px;
-    max-width: none;
-}
-
+.sidebar.fechada .campo-texto,
 .sidebar.fechada .link-sidebar,
 .sidebar.fechada .seta-direita-menu,
 .sidebar.fechada .submenu,
