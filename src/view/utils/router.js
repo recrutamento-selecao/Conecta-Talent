@@ -61,6 +61,95 @@ function trocarEstiloPagina(nomePagina) {
     }
 }
 
+// Traduz a unidade devolvida pelo back-end para o formato esperado pela tela
+function mapearFilial(u) {
+    const e = Array.isArray(u.endereco) ? u.endereco[0] : u.endereco;
+
+    return {
+        id: u.id_unidade,
+        nomeFantasia: u.nome_fantasia,
+        cnpj: u.cnpj,
+        tipo: u.tipo_estabelecimento,
+        cep: e?.cep ?? '',
+        logradouro: e?.logradouro ?? '',
+        numero: e?.numero ?? '',
+        complemento: e?.complemento ?? '',
+        bairro: e?.bairro ?? '',
+        cidade: e?.cidade ?? '',
+        uf: e?.estado ?? ''
+    };
+}
+
+// Salva a edição da filial no back-end; lança erro com a mensagem do servidor se falhar
+async function editarFilialNoBackend(filial) {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+        throw new Error('Sessão não encontrada. Faça login novamente.');
+    }
+
+    const resposta = await fetch(`/adicionar/filial/${filial.id}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+            nome_fantasia: filial.nomeFantasia,
+            cnpj: filial.cnpj,
+            endereco: {
+                cep: filial.cep,
+                logradouro: filial.logradouro,
+                numero: filial.numero,
+                complemento: filial.complemento || null,
+                bairro: filial.bairro,
+                cidade: filial.cidade,
+                estado: filial.uf
+            }
+        })
+    });
+
+    if (!resposta.ok) {
+        let mensagem = 'Não foi possível salvar as alterações da filial.';
+
+        try {
+            const erro = await resposta.json();
+            mensagem = erro.mensagem || erro.erro || erro.error || mensagem;
+        } catch {
+            // mantém a mensagem padrão
+        }
+
+        throw new Error(mensagem);
+    }
+}
+
+// Exclui a filial no back-end; lança erro com a mensagem do servidor se falhar
+async function excluirFilialNoBackend(filial) {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+        throw new Error('Sessão não encontrada. Faça login novamente.');
+    }
+
+    const resposta = await fetch(`/adicionar/filial/${filial.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+
+    if (!resposta.ok) {
+        let mensagem = 'Não foi possível excluir a filial.';
+
+        try {
+            const erro = await resposta.json();
+            mensagem = erro.mensagem || erro.erro || erro.error || mensagem;
+        } catch {
+            // mantém a mensagem padrão
+        }
+
+        throw new Error(mensagem);
+    }
+}
+
 export function iniciarRouter() {
     const app = document.getElementById('app');
 
@@ -107,11 +196,12 @@ export function iniciarRouter() {
             }
 
             const dados = await resposta.json();
-            const filiais = dados.unidades;
 
-            if (!Array.isArray(filiais)) {
+            if (!Array.isArray(dados.unidades)) {
                 throw new Error('O servidor retornou um formato inválido de filiais.');
             }
+
+            const filiais = dados.unidades.map(mapearFilial);
 
             // Impede que uma resposta antiga altere uma página já abandonada.
             if (window.location.hash !== hashAtual) {
@@ -123,7 +213,11 @@ export function iniciarRouter() {
 
             area.replaceChildren(
                 renderGerenciarFiliais({
-                    filiais
+                    filiais,
+                    aoExcluir: excluirFilialNoBackend,
+                    aoSalvar: async (registro, original) => {
+                        if (original) await editarFilialNoBackend(registro);
+                    }
                 })
             );
 
@@ -200,9 +294,10 @@ export function iniciarRouter() {
                     aoSalvar: async (dados) => {
                         const resultado = await salvarFilialNoBackend(dados);
 
+                        // guarda no formato usado pelas telas (dados do formulário + id gerado no banco)
                         sessionStorage.setItem(
                             'conecta_talent_filial_cadastrada',
-                            JSON.stringify(resultado)
+                            JSON.stringify({ ...dados, id: resultado.unidade?.id_unidade })
                         );
 
                         sessionStorage.removeItem('conecta_talent_nova_filial');
