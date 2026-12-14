@@ -236,6 +236,40 @@ class VagaService {
 
     return await VagaModel.listarPorRecrutador(recrutador.id_recrutador);
   }
+
+  static async listarDaEmpresa(idUsuarioEmpresa) {
+    if (!idUsuarioEmpresa) {
+      throw new Error("Usuário da empresa não autenticado.");
+    }
+
+    const empresa = await VagaModel.buscarEmpresaPorUsuario(idUsuarioEmpresa);
+    if (!empresa || !empresa.id_empresa) {
+      throw new Error("Perfil de empresa não encontrado para o usuário autenticado.");
+    }
+
+    const [unidades, recrutadores] = await Promise.all([
+      VagaModel.listarUnidadesDaEmpresa(empresa.id_empresa),
+      VagaModel.listarRecrutadoresDaEmpresa(empresa.id_empresa)
+    ]);
+
+    const idsUnidades = (unidades || []).map(u => u.id_unidade).filter(Boolean);
+    const idsRecrutadores = (recrutadores || []).map(r => r.id_recrutador).filter(Boolean);
+
+    const vagas = await VagaModel.listarPorEmpresa({
+      idEmpresa: empresa.id_empresa,
+      idsUnidades,
+      idsRecrutadores
+    });
+
+    const nomeEmpresa = empresa.nome_fantasia || empresa.razao_social || "Empresa";
+
+    return (vagas || []).map(v => ({
+      ...v,
+      id_empresa: empresa.id_empresa,
+      nome_empresa: nomeEmpresa,
+      nome_recrutador: v.nome_recrutador || "Recrutador"
+    }));
+  }
 }
 
 export default VagaService;

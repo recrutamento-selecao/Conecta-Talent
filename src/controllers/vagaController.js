@@ -23,7 +23,14 @@ class VagaController {
   static async listar(req, res) {
     try {
       const idUsuario = req.user?.id || req.usuario?.id;
-      const vagas = await VagaService.listarDoRecrutador(idUsuario, req.recrutador);
+      const ehEmpresa =
+        req.perfilEfetivo === "empresa" ||
+        String(req.usuarioPerfil?.perfil_usuario || "").trim().toLowerCase() === "empresa";
+
+      const vagas = ehEmpresa
+        ? await VagaService.listarDaEmpresa(idUsuario)
+        : await VagaService.listarDoRecrutador(idUsuario, req.recrutador);
+
       return res.status(200).json({ vagas });
     } catch (err) {
       return res.status(400).json({

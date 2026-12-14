@@ -12,7 +12,8 @@ class VagaModel {
         empresa (
           id_empresa,
           razao_social,
-          nome_fantasia
+          tipo_empresa,
+          porte
         )
       `)
       .eq("id_usuario", id_usuario)
@@ -23,6 +24,46 @@ class VagaModel {
     }
 
     return data;
+  }
+
+  static async buscarEmpresaPorUsuario(id_usuario) {
+    const { data, error } = await supabaseAdmin
+      .from("empresa")
+      .select("id_empresa, razao_social, tipo_empresa, porte, id_usuario")
+      .eq("id_usuario", id_usuario)
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  }
+
+  static async listarUnidadesDaEmpresa(id_empresa) {
+    const { data, error } = await supabaseAdmin
+      .from("unidade")
+      .select("id_unidade, cnpj, nome_fantasia, tipo_estabelecimento, id_empresa, id_endereco")
+      .eq("id_empresa", id_empresa);
+
+    if (error) {
+      throw error;
+    }
+
+    return data || [];
+  }
+
+  static async listarRecrutadoresDaEmpresa(id_empresa) {
+    const { data, error } = await supabaseAdmin
+      .from("recrutador")
+      .select("id_recrutador, cargo, id_usuario, id_empresa")
+      .eq("id_empresa", id_empresa);
+
+    if (error) {
+      throw error;
+    }
+
+    return data || [];
   }
 
   static async buscarUnidadeDaEmpresa(id_empresa, id_unidade = null) {
@@ -147,6 +188,47 @@ class VagaModel {
         )
       `)
       .eq("id_recrutador", id_recrutador)
+      .order("id_vaga", { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    return (data || []).map(vaga => ({
+      ...vaga,
+      etapa_processo: Array.isArray(vaga.etapa_processo)
+        ? [...vaga.etapa_processo].sort((a, b) => a.ordem_etapa - b.ordem_etapa)
+        : []
+    }));
+  }
+
+  static async listarPorEmpresa({ idsUnidades = [], idsRecrutadores = [] }) {
+    const unidadesLimpa = [...new Set((idsUnidades || []).map(Number).filter(Number.isInteger))];
+    const recrutadoresLimpa = [...new Set((idsRecrutadores || []).map(Number).filter(Number.isInteger))];
+
+    if (unidadesLimpa.length === 0 && recrutadoresLimpa.length === 0) {
+      return [];
+    }
+
+    const filtrosOr = [];
+    if (unidadesLimpa.length > 0) {
+      filtrosOr.push(`id_unidade.in.(${unidadesLimpa.join(",")})`);
+    }
+    if (recrutadoresLimpa.length > 0) {
+      filtrosOr.push(`id_recrutador.in.(${recrutadoresLimpa.join(",")})`);
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("vaga")
+      .select(`
+        *,
+        etapa_processo (
+          id_etapa,
+          nome_etapa,
+          ordem_etapa
+        )
+      `)
+      .or(filtrosOr.join(","))
       .order("id_vaga", { ascending: false });
 
     if (error) {
