@@ -88,6 +88,7 @@ const PERMISSOES_POR_ROTA = {
     '#recebidas-recrutador': ['recrutador'],
 
     // Rotas compartilhadas entre Empresa e Recrutador
+    '#minhas-vagas': ['empresa', 'recrutador'],
     '#gerenciar-vagas': ['empresa', 'recrutador'],
     '#criar-vaga': ['empresa', 'recrutador'],
     '#gerenciar-candidaturas': ['empresa', 'recrutador'],
@@ -191,6 +192,7 @@ function trocarEstiloPagina(nomePagina) {
         'alterar-senha-empresa': './view/css/alterar-senha-empresa.css',
         'alterar-senha-candidato': './view/css/alterar-senha-empresa.css',
         'minhas-vagas': './view/css/minhas-vagas.css',
+        'gerenciar-vagas': './view/css/minhas-vagas.css',
         'minhas-vagas-recrutador': './view/css/banco-talentos.css',
         'gerenciar-recrutadores': './view/css/gerenciar-recrutador.css',
         'cadastrar-recrutador': './view/css/gerenciar-recrutador.css',
@@ -203,7 +205,7 @@ function trocarEstiloPagina(nomePagina) {
         'banco-talentos': './view/css/banco-talentos.css',
         'candidatos-favoritados': './view/css/candidatos-favoritados.css',
         'candidaturas-recebidas-empresa': './view/css/banco-talentos.css',
-        'candidaturas-recebidas-recrutador': './view/css/candidaturas-recebidas-recrutador.js',
+        'candidaturas-recebidas-recrutador': './view/css/candidaturas-recebidas-recrutador.css',
         'sobre-nos': './view/css/sobre-nos.css',
         'recursos': './view/css/recursos.css',
         'planos': './view/css/planos.css',
@@ -458,6 +460,14 @@ export function iniciarRouter() {
             case '#seguranca-candidato':
                 trocarEstiloPagina('alterar-senha-candidato');
                 app.appendChild(renderAlterarSenhaCandidato('João Oliveira'));
+                break;
+            case '#minhas-vagas':
+                trocarEstiloPagina('minhas-vagas');
+                app.appendChild(
+                    obterPerfilUsuarioLogado() === 'recrutador'
+                        ? renderMinhasVagasRecrutador('Thaeny Soares')
+                        : renderMinhasVagas()
+                );
                 break;
             case '#gerenciar-vagas':
                 trocarEstiloPagina('gerenciar-vagas');

@@ -7,6 +7,14 @@ const MODALIDADES_VALIDAS = new Set([
   "Trabalho externo"
 ]);
 
+const ETAPAS_PADRAO = [
+  "Inscrição",
+  "Triagem",
+  "Teste",
+  "Entrevista",
+  "Contratação"
+];
+
 function normalizarModalidade(valor) {
   const limpo = String(valor || "").trim();
   const semAcento = limpo
@@ -23,20 +31,26 @@ function normalizarModalidade(valor) {
   return "Presencial";
 }
 
+function formatarListaTexto(lista) {
+  if (!Array.isArray(lista) || lista.length === 0) return "";
+  return lista
+    .map(item => String(item).trim())
+    .filter(Boolean)
+    .map(item => `- ${item}`)
+    .join("\n");
+}
+
 function montarTextoRequisitos(requisitos = {}) {
   const partes = [];
 
-  if (Array.isArray(requisitos.responsabilidades) && requisitos.responsabilidades.length > 0) {
-    partes.push(`Responsabilidades:\n- ${requisitos.responsabilidades.join("\n- ")}`);
-  }
+  const resp = formatarListaTexto(requisitos.responsabilidades);
+  if (resp) partes.push(`Responsabilidades:\n${resp}`);
 
-  if (Array.isArray(requisitos.obrigatorios) && requisitos.obrigatorios.length > 0) {
-    partes.push(`Requisitos obrigatórios:\n- ${requisitos.obrigatorios.join("\n- ")}`);
-  }
+  const obri = formatarListaTexto(requisitos.obrigatorios);
+  if (obri) partes.push(`Requisitos obrigatórios:\n${obri}`);
 
-  if (Array.isArray(requisitos.diferenciais) && requisitos.diferenciais.length > 0) {
-    partes.push(`Diferenciais:\n- ${requisitos.diferenciais.join("\n- ")}`);
-  }
+  const dif = formatarListaTexto(requisitos.diferenciais);
+  if (dif) partes.push(`Diferenciais:\n${dif}`);
 
   return partes.join("\n\n").trim() || "A definir conforme processo seletivo.";
 }
@@ -56,6 +70,33 @@ function adicionarDiasDataISO(dataISO, dias) {
   return base.toISOString().slice(0, 10);
 }
 
+function normalizarEtapasPayload(etapas) {
+  const origem =
+    Array.isArray(etapas) && etapas.length > 0 ? etapas : ETAPAS_PADRAO;
+
+  const normalizadas = [];
+  origem.forEach((item) => {
+    const nome =
+      typeof item === "string"
+        ? item.trim()
+        : String(item?.nome || item?.nome_etapa || "").trim();
+
+    if (!nome) return;
+
+    normalizadas.push({
+      nome_etapa: nome.slice(0, 100),
+      ordem_etapa: normalizadas.length + 1
+    });
+  });
+
+  return normalizadas.length > 0
+    ? normalizadas
+    : ETAPAS_PADRAO.map((nome_etapa, idx) => ({
+        nome_etapa,
+        ordem_etapa: idx + 1
+      }));
+}
+
 class VagaService {
   static async criar(idUsuarioRecrutador, payload, recrutadorPreCarregado = null) {
     const recrutador =
@@ -67,21 +108,41 @@ class VagaService {
       );
     }
 
+    const idUnidadeSolicitada =
+      payload.id_unidade !== undefined && payload.id_unidade !== null && payload.id_unidade !== ""
+        ? Number(payload.id_unidade)
+        : null;
+
     const unidade = await VagaModel.buscarUnidadeDaEmpresa(
       recrutador.id_empresa,
-      payload.id_unidade ? Number(payload.id_unidade) : null
+      idUnidadeSolicitada
     );
 
     if (!unidade || !unidade.id_unidade) {
       throw new Error(
-        "Nenhuma unidade encontrada para a empresa do recrutador. Cadastre uma unidade antes de criar a vaga."
+        idUnidadeSolicitada
+          ? "A unidade selecionada não pertence à empresa do recrutador."
+          : "Nenhuma unidade encontrada para a empresa do recrutador. Cadastre uma unidade antes de criar a vaga."
       );
     }
 
     const tituloVaga = String(payload.titulo_vaga || payload.titulo || "").trim();
     const descricao = String(payload.descricao || "").trim();
+    const area = String(payload.area || "").trim();
+    const localizacao = String(payload.localizacao || payload.local || "").trim();
     const tipoContrato = String(payload.tipo_contrato || payload.contratacao || "CLT").trim();
     const modalidade = normalizarModalidade(payload.modalidade);
+
+    const responsabilidadesTexto =
+      typeof payload.responsabilidades === "string"
+        ? payload.responsabilidades.trim()
+        : formatarListaTexto(payload.requisitos?.responsabilidades);
+
+    const diferenciaisTexto =
+      typeof payload.diferenciais === "string"
+        ? payload.diferenciais.trim()
+        : formatarListaTexto(payload.requisitos?.diferenciais);
+
     const requisito = String(
       payload.requisito || montarTextoRequisitos(payload.requisitos)
     ).trim();
@@ -118,13 +179,19 @@ class VagaService {
       throw new Error("A data de encerramento não pode ser anterior à data de abertura.");
     }
 
+    const etapasNormalizadas = normalizarEtapasPayload(payload.etapas);
+
     const vagaCriada = await VagaModel.criar({
       titulo_vaga: tituloVaga,
       descricao,
+      area: area || null,
+      localizacao: localizacao || null,
       tipo_contrato: tipoContrato,
       modalidade,
       carga_horaria: cargaHoraria,
+      responsabilidades: responsabilidadesTexto || null,
       requisito,
+      diferenciais: diferenciaisTexto || null,
       data_abertura: dataAbertura,
       data_encerramento: dataEncerramento,
       quantidade_vagas: quantidadeVagas,
@@ -134,11 +201,29 @@ class VagaService {
       id_recrutador: recrutador.id_recrutador
     });
 
-    return {
-      vaga: vagaCriada,
-      recrutador,
-      unidade
-    };
+    try {
+      const etapasCriadas = await VagaModel.criarEtapasProcesso(
+        vagaCriada.id_vaga,
+        etapasNormalizadas
+      );
+
+      return {
+        vaga: {
+          ...vagaCriada,
+          etapa_processo: etapasCriadas
+        },
+        etapas: etapasCriadas,
+        recrutador,
+        unidade
+      };
+    } catch (erroEtapas) {
+      try {
+        await VagaModel.excluirPorId(vagaCriada.id_vaga);
+      } catch {
+        // Ignora falha secundária de limpeza
+      }
+      throw erroEtapas;
+    }
   }
 
   static async listarDoRecrutador(idUsuarioRecrutador, recrutadorPreCarregado = null) {

@@ -7,7 +7,8 @@ class EmpresaController {
             return res.status(200).json(dados);
         } catch (err) {
             return res.status(400).json({
-                erro: err.message || "Erro ao carregar dados da empresa."
+                erro: err.message || "Erro ao carregar dados da empresa.",
+                detalhe: err.details || err.hint || err.code || null
             });
         }
     }
@@ -21,17 +22,18 @@ class EmpresaController {
             });
         } catch (err) {
             return res.status(400).json({
-                erro: err.message || "Erro ao atualizar dados da empresa."
+                erro: err.message || "Erro ao atualizar dados da empresa.",
+                detalhe: err.details || err.hint || err.code || null
             });
         }
     }
 
     static async completarPerfil(req, res) {
         try {
-            const idUsuario = req.usuario?.id;
+            const idUsuario = req.usuario?.id ?? req.usuario?.id_usuario;
             if (!idUsuario) {
                 return res.status(401).json({
-                    erro: "Usuário não autenticado."
+                    erro: "Utilizador não autenticado."
                 });
             }
 
@@ -42,7 +44,8 @@ class EmpresaController {
             });
         } catch (err) {
             return res.status(400).json({
-                erro: err.message || "Erro ao completar perfil da empresa."
+                erro: err.message || "Erro ao completar perfil da empresa.",
+                detalhe: err.details || err.hint || err.code || null
             });
         }
     }

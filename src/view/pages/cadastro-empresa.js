@@ -307,13 +307,19 @@ const CSS_CADASTRO_EMPRESA = `
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
+.cadastro-container .botao-enviar:disabled,
+.cadastro-container .botao-secundario:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 .cadastro-container .botao-enviar {
     background-color: #1d4ed8;
     color: #ffffff;
     border: none;
 }
 
-.cadastro-container .botao-enviar:hover {
+.cadastro-container .botao-enviar:hover:not(:disabled) {
     background-color: #1e40af;
 }
 
@@ -323,7 +329,7 @@ const CSS_CADASTRO_EMPRESA = `
     border: 1px solid #cbd5e1;
 }
 
-.cadastro-container .botao-secundario:hover {
+.cadastro-container .botao-secundario:hover:not(:disabled) {
     background-color: #f8fafc;
     border-color: #94a3b8;
 }
@@ -420,21 +426,41 @@ function normalizarEmail(valor) {
 
 function validarSenhaForte(senha) {
     if (senha.length < 8) {
-        return 'A palavra-passe deve ter no mínimo 8 caracteres.';
+        return 'A senha deve ter no mínimo 8 caracteres.';
     }
     if (!/[a-z]/.test(senha)) {
-        return 'A palavra-passe deve conter pelo menos uma letra minúscula.';
+        return 'A senha deve conter pelo menos uma letra minúscula.';
     }
     if (!/[A-Z]/.test(senha)) {
-        return 'A palavra-passe deve conter pelo menos uma letra maiúscula.';
+        return 'A senha deve conter pelo menos uma letra maiúscula.';
     }
     if (!/[0-9]/.test(senha)) {
-        return 'A palavra-passe deve conter pelo menos um número.';
+        return 'A senha deve conter pelo menos um número.';
     }
     if (!/[^A-Za-z0-9]/.test(senha)) {
-        return 'A palavra-passe deve conter pelo menos um símbolo (ex.: @, #, !, $).';
+        return 'A senha deve conter pelo menos um símbolo (ex.: @, #, !, $).';
     }
     return '';
+}
+
+async function lerRespostaJsonSegura(resposta) {
+    const texto = await resposta.text();
+    if (!texto) return {};
+    try {
+        return JSON.parse(texto);
+    } catch {
+        return { mensagem: texto };
+    }
+}
+
+function montarMensagemErroApi(dados, fallback) {
+    const partes = [
+        dados?.mensagem,
+        dados?.erro,
+        dados?.detalhe
+    ].filter((item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx);
+
+    return partes.length ? partes.join(' — ') : fallback;
 }
 
 async function buscarEnderecoPorCEP(cepFormatado) {
@@ -461,6 +487,8 @@ export function renderCadastroEmpresa() {
     ativarEstiloCadastroEmpresa();
 
     let etapaAtual = 1;
+    let contaCriadaNestaSessao = false;
+    let tokenSessao = localStorage.getItem('token') || '';
 
     const estadoEmpresa = {
         dadosIniciais: {
@@ -758,7 +786,7 @@ export function renderCadastroEmpresa() {
             }
 
             if (dados.senha !== dados.confirmarSenha) {
-                alert('As palavras-passe não coincidem!');
+                alert('As senhas não coincidem!');
                 form1.querySelector('input[name="confirmarSenha"]')?.focus();
                 return;
             }
@@ -873,7 +901,7 @@ export function renderCadastroEmpresa() {
 
             <div class="acoes-cadastro entre-extremos linha-inteira">
                 <button type="button" id="btn-voltar-etapa1" class="botao-secundario">Voltar</button>
-                <button type="submit" class="botao-enviar">Finalizar cadastro</button>
+                <button type="submit" id="btn-finalizar-cadastro" class="botao-enviar">Finalizar cadastro</button>
             </div>
         `;
 
@@ -883,7 +911,10 @@ export function renderCadastroEmpresa() {
             link.addEventListener('click', (event) => event.preventDefault());
         });
 
-        form2.querySelector('#btn-voltar-etapa1').addEventListener('click', () => {
+        const btnVoltar = form2.querySelector('#btn-voltar-etapa1');
+        const btnFinalizar = form2.querySelector('#btn-finalizar-cadastro');
+
+        btnVoltar.addEventListener('click', () => {
             estadoEmpresa.complementares = {
                 ...estadoEmpresa.complementares,
                 ...Object.fromEntries(new FormData(form2).entries())
@@ -894,37 +925,48 @@ export function renderCadastroEmpresa() {
 
         form2.addEventListener('submit', async (event) => {
             event.preventDefault();
+            if (btnFinalizar.disabled) return;
+
             estadoEmpresa.complementares = {
                 ...estadoEmpresa.complementares,
                 ...Object.fromEntries(new FormData(form2).entries())
             };
 
+            const textoOriginalBotao = btnFinalizar.textContent;
+            btnFinalizar.disabled = true;
+            btnVoltar.disabled = true;
+            btnFinalizar.textContent = 'Salvando...';
+
             try {
-                const resAuth = await fetch('/autenticacao/cadastro/empresa', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        ...estadoEmpresa.dadosIniciais,
-                        ...estadoEmpresa.complementares
-                    })
-                });
+                if (!contaCriadaNestaSessao) {
+                    const resAuth = await fetch('/autenticacao/cadastro/empresa', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            ...estadoEmpresa.dadosIniciais,
+                            ...estadoEmpresa.complementares
+                        })
+                    });
 
-                const dadosAuth = await resAuth.json();
+                    const dadosAuth = await lerRespostaJsonSegura(resAuth);
 
-                if (!resAuth.ok) {
-                    alert(dadosAuth.erro || 'Erro ao criar conta da empresa!');
-                    return;
-                }
+                    if (!resAuth.ok) {
+                        alert(montarMensagemErroApi(dadosAuth, 'Erro ao criar conta da empresa!'));
+                        return;
+                    }
 
-                const token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
-                if (token) {
-                    localStorage.setItem('token', token);
-                }
+                    contaCriadaNestaSessao = true;
+                    const tokenRecebido = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
+                    if (tokenRecebido) {
+                        tokenSessao = tokenRecebido;
+                        localStorage.setItem('token', tokenRecebido);
+                    }
 
-                if (!token) {
-                    alert('Conta criada! Se necessário, confirme o e-mail e faça login para completar o perfil da empresa.');
-                    window.location.hash = '#login';
-                    return;
+                    if (!tokenSessao) {
+                        alert('Conta criada! Confirme o e-mail (se necessário) e faça login para completar o perfil da empresa.');
+                        window.location.hash = '#login';
+                        return;
+                    }
                 }
 
                 const payloadEmpresa = {
@@ -964,22 +1006,26 @@ export function renderCadastroEmpresa() {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
+                        ...(tokenSessao ? { 'Authorization': `Bearer ${tokenSessao}` } : {})
                     },
                     body: JSON.stringify(payloadEmpresa)
                 });
 
-                const dadosPerfil = await resPerfil.json();
+                const dadosPerfil = await lerRespostaJsonSegura(resPerfil);
 
                 if (!resPerfil.ok) {
-                    alert(dadosPerfil.erro || dadosPerfil.mensagem || 'Erro ao salvar dados da empresa!');
+                    alert(montarMensagemErroApi(dadosPerfil, 'Erro ao salvar dados da empresa!'));
                     return;
                 }
 
-                alert('Cadastro da empresa realizado com sucesso!');
+                alert(dadosPerfil.mensagem || 'Cadastro da empresa realizado com sucesso!');
                 window.location.hash = '#login';
             } catch (erro) {
-                alert('Erro ao conectar com o servidor!');
+                alert(`Erro ao conectar com o servidor: ${erro?.message || 'falha de rede'}`);
+            } finally {
+                btnFinalizar.disabled = false;
+                btnVoltar.disabled = false;
+                btnFinalizar.textContent = textoOriginalBotao;
             }
         });
 

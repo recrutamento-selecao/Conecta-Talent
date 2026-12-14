@@ -245,6 +245,7 @@ app.use('/vagas', vagaRoutes);
 
 // --- ROTAS PROTEGIDAS DE UNIDADES / FILIAIS ---
 app.use('/adicionar/filial', unidadeRoutes);
+app.use('/unidades', unidadeRoutes);
 
 // --- ROTA PROTEGIDA PARA ALTERAR SENHA DO UTILIZADOR LOGADO ---
 app.put(

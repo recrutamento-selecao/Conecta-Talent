@@ -9,6 +9,7 @@ class VagaController {
       return res.status(201).json({
         mensagem: "Vaga publicada com sucesso!",
         vaga: resultado.vaga,
+        etapas: resultado.etapas,
         id_recrutador: resultado.recrutador.id_recrutador,
         id_unidade: resultado.unidade.id_unidade
       });

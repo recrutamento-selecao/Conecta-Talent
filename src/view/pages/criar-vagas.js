@@ -112,6 +112,50 @@ function ehEtapaDeTeste(nome = "") {
   return /teste/i.test(String(nome).trim());
 }
 
+function formatarLocalUnidade(unidade) {
+  const end = unidade?.endereco;
+  if (!end) return "";
+  const cidade = end.cidade ? String(end.cidade).trim() : "";
+  const uf = end.estado ? String(end.estado).trim().toUpperCase() : "";
+  if (cidade && uf) return `${cidade} - ${uf}`;
+  return cidade || uf || "";
+}
+
+function criarEstadoInicial(metaUsuario = {}) {
+  return {
+    basicos: {
+      titulo: "",
+      id_unidade: "",
+      empresa: metaUsuario.nomeEmpresa || metaUsuario.nomeFantasia || "",
+      area: "",
+      contratacao: "CLT",
+      modalidade: "Presencial",
+      local: "",
+      quantidade_vagas: "1",
+      remuneracao: "0.00",
+      carga_horaria: "40",
+      data_abertura: hojeISO(),
+      data_encerramento: dataDaquiADiasISO(30),
+      status_vaga: "Aberta",
+      descricao: ""
+    },
+    requisitos: {
+      responsabilidades: [],
+      obrigatorios: [],
+      diferenciais: []
+    },
+    processo: {
+      etapas: [
+        { nome: "Inscrição", perguntas: [] },
+        { nome: "Triagem", perguntas: [] },
+        { nome: "Teste", perguntas: [] },
+        { nome: "Entrevista", perguntas: [] },
+        { nome: "Contratação", perguntas: [] }
+      ]
+    }
+  };
+}
+
 export function renderCriarVaga() {
   const usuarioSessao = obterUsuarioLogado();
   const metaUsuario = usuarioSessao?.user_metadata || {};
@@ -147,6 +191,16 @@ export function renderCriarVaga() {
     "display:none;margin-bottom:1rem;padding:0.85rem 1rem;border-radius:8px;font-size:0.95rem;";
   conteudoPrincipal.appendChild(feedbackBox);
 
+  function rolarParaFeedback() {
+    feedbackBox.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function limparFeedback() {
+    feedbackBox.style.display = "none";
+    feedbackBox.innerHTML = "";
+  }
+
   function mostrarFeedback(tipo, mensagem) {
     feedbackBox.style.display = "block";
     if (tipo === "erro") {
@@ -159,41 +213,16 @@ export function renderCriarVaga() {
       feedbackBox.style.border = "1px solid #bbf7d0";
     }
     feedbackBox.textContent = mensagem;
+    rolarParaFeedback();
   }
 
-  const estado = {
-    basicos: {
-      titulo: "",
-      empresa: metaUsuario.nomeEmpresa || metaUsuario.nomeFantasia || "",
-      area: "",
-      contratacao: "CLT",
-      modalidade: "Presencial",
-      local: "",
-      quantidade_vagas: "1",
-      remuneracao: "0.00",
-      carga_horaria: "40",
-      data_abertura: hojeISO(),
-      data_encerramento: dataDaquiADiasISO(30),
-      status_vaga: "Aberta",
-      descricao: ""
-    },
-    requisitos: {
-      responsabilidades: [],
-      obrigatorios: [],
-      diferenciais: []
-    },
-    processo: {
-      etapas: [
-        { nome: "Inscrição", perguntas: [] },
-        { nome: "Triagem", perguntas: [] },
-        { nome: "Teste", perguntas: [] },
-        { nome: "Entrevista", perguntas: [] },
-        { nome: "Contratação", perguntas: [] }
-      ]
-    }
-  };
+  const estado = criarEstadoInicial(metaUsuario);
 
   let etapaAtual = 1;
+  let unidadesEmpresa = [];
+  let carregandoUnidades = true;
+  let selectUnidadeEl = null;
+  let inputLocalEl = null;
 
   const stepperArea = document.createElement("section");
   stepperArea.className = "cartao stepper-cartao";
@@ -229,6 +258,145 @@ export function renderCriarVaga() {
 
   layout.append(cartaoFormulario, preview);
   conteudoPrincipal.append(layout);
+
+  function sincronizarUnidadePadrao() {
+    if (unidadesEmpresa.length === 0) return;
+
+    const atualExiste = unidadesEmpresa.some(
+      u => String(u.id_unidade) === String(estado.basicos.id_unidade)
+    );
+    const selecionada = atualExiste
+      ? unidadesEmpresa.find(u => String(u.id_unidade) === String(estado.basicos.id_unidade))
+      : unidadesEmpresa[0];
+
+    estado.basicos.id_unidade = String(selecionada.id_unidade);
+    estado.basicos.empresa = selecionada.nome_fantasia || estado.basicos.empresa;
+
+    if (!estado.basicos.local) {
+      const localSugerido = formatarLocalUnidade(selecionada);
+      if (localSugerido) {
+        estado.basicos.local = localSugerido;
+        if (inputLocalEl) inputLocalEl.value = localSugerido;
+      }
+    }
+  }
+
+  function resetarParaNovaVaga() {
+    const novo = criarEstadoInicial(metaUsuario);
+    estado.basicos = novo.basicos;
+    estado.requisitos = novo.requisitos;
+    estado.processo = novo.processo;
+    sincronizarUnidadePadrao();
+    etapaAtual = 1;
+    renderizarEtapa();
+    popularSelectUnidades(selectUnidadeEl);
+    if (inputLocalEl) inputLocalEl.value = estado.basicos.local;
+  }
+
+  function mostrarConfirmacaoPosPublicacao(mensagemCadastro) {
+    feedbackBox.style.display = "block";
+    feedbackBox.style.background = "#f0fdf4";
+    feedbackBox.style.color = "#166534";
+    feedbackBox.style.border = "1px solid #bbf7d0";
+    feedbackBox.innerHTML = "";
+
+    const linhaTexto = document.createElement("div");
+    linhaTexto.style.marginBottom = "0.75rem";
+    linhaTexto.innerHTML = `
+      <strong>${escaparHtml(mensagemCadastro)}</strong>
+      <div style="margin-top:0.25rem;">Deseja ir para ver as vagas ou cadastrar uma nova vaga?</div>
+    `;
+
+    const botoesBox = document.createElement("div");
+    botoesBox.style.cssText = "display:flex;flex-wrap:wrap;gap:0.65rem;";
+
+    const btnVerVagas = document.createElement("button");
+    btnVerVagas.type = "button";
+    btnVerVagas.className = "botao-primario";
+    btnVerVagas.textContent = "Ver vagas";
+    btnVerVagas.addEventListener("click", () => {
+      window.location.hash = "#minhas-vagas";
+    });
+
+    const btnNovaVaga = document.createElement("button");
+    btnNovaVaga.type = "button";
+    btnNovaVaga.className = "botao-secundario";
+    btnNovaVaga.textContent = "Cadastrar nova vaga";
+    btnNovaVaga.addEventListener("click", () => {
+      limparFeedback();
+      resetarParaNovaVaga();
+    });
+
+    botoesBox.append(btnVerVagas, btnNovaVaga);
+    feedbackBox.append(linhaTexto, botoesBox);
+    rolarParaFeedback();
+  }
+
+  function popularSelectUnidades(selectEl) {
+    if (!selectEl) return;
+    selectEl.innerHTML = "";
+
+    if (carregandoUnidades) {
+      const optLoading = document.createElement("option");
+      optLoading.value = "";
+      optLoading.textContent = "Carregando unidades...";
+      selectEl.appendChild(optLoading);
+      selectEl.disabled = true;
+      return;
+    }
+
+    selectEl.disabled = false;
+
+    if (unidadesEmpresa.length === 0) {
+      const optVazio = document.createElement("option");
+      optVazio.value = "";
+      optVazio.textContent = estado.basicos.empresa || "Nenhuma unidade encontrada";
+      selectEl.appendChild(optVazio);
+      return;
+    }
+
+    unidadesEmpresa.forEach((u) => {
+      const opt = document.createElement("option");
+      opt.value = String(u.id_unidade);
+      const tipo = u.tipo_estabelecimento ? ` (${u.tipo_estabelecimento})` : "";
+      const cidadeUf = formatarLocalUnidade(u);
+      const sufixoLocal = cidadeUf ? ` — ${cidadeUf}` : "";
+      opt.textContent = `${u.nome_fantasia}${tipo}${sufixoLocal}`;
+      if (String(estado.basicos.id_unidade) === String(u.id_unidade)) {
+        opt.selected = true;
+      }
+      selectEl.appendChild(opt);
+    });
+  }
+
+  async function carregarUnidadesDaEmpresa() {
+    const token = obterTokenSessao();
+    if (!token) {
+      carregandoUnidades = false;
+      popularSelectUnidades(selectUnidadeEl);
+      return;
+    }
+
+    try {
+      const resp = await fetch("/unidades", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!resp.ok) {
+        throw new Error("Falha ao buscar unidades.");
+      }
+
+      const dados = await resp.json();
+      unidadesEmpresa = Array.isArray(dados.unidades) ? dados.unidades : [];
+      sincronizarUnidadePadrao();
+    } catch {
+      unidadesEmpresa = [];
+    } finally {
+      carregandoUnidades = false;
+      popularSelectUnidades(selectUnidadeEl);
+      atualizarPreview();
+    }
+  }
 
   function atualizarPreview() {
     const iniciais = (estado.basicos.empresa || "CT")
@@ -363,14 +531,21 @@ export function renderCriarVaga() {
       placeholder: "Ex: Analista de Dados"
     });
 
-    const cEmpresa = criarCampo({
-      rotulo: "Empresa",
-      nome: "empresa",
-      tipo: "text",
-      obrigatorio: false,
-      valor: estado.basicos.empresa,
-      placeholder: "Ex: Tech Soluções"
-    });
+    const grupoEmpresa = document.createElement("div");
+    grupoEmpresa.className = "grupo-campo";
+
+    const rotuloEmpresa = document.createElement("label");
+    rotuloEmpresa.className = "campo-rotulo";
+    rotuloEmpresa.htmlFor = "select-unidade-empresa";
+    rotuloEmpresa.innerHTML = `Empresa / Unidade <span class="obrigatorio">*</span>`;
+
+    selectUnidadeEl = document.createElement("select");
+    selectUnidadeEl.id = "select-unidade-empresa";
+    selectUnidadeEl.name = "id_unidade";
+    selectUnidadeEl.required = true;
+    popularSelectUnidades(selectUnidadeEl);
+
+    grupoEmpresa.append(rotuloEmpresa, selectUnidadeEl);
 
     const cArea = criarCampo({
       rotulo: "Área",
@@ -406,6 +581,7 @@ export function renderCriarVaga() {
       valor: estado.basicos.local,
       placeholder: "Ex: Sorocaba - SP"
     });
+    inputLocalEl = cLocal.campo;
 
     const cQtdVagas = criarCampo({
       rotulo: "Quantidade de vagas",
@@ -473,8 +649,23 @@ export function renderCriarVaga() {
       atualizarPreview();
     });
 
-    cEmpresa.campo.addEventListener("input", (e) => {
-      estado.basicos.empresa = e.target.value;
+    selectUnidadeEl.addEventListener("change", (e) => {
+      const idSelecionado = e.target.value;
+      estado.basicos.id_unidade = idSelecionado;
+
+      const unidadeEscolhida = unidadesEmpresa.find(
+        u => String(u.id_unidade) === String(idSelecionado)
+      );
+
+      if (unidadeEscolhida) {
+        estado.basicos.empresa = unidadeEscolhida.nome_fantasia || estado.basicos.empresa;
+        const localUnidade = formatarLocalUnidade(unidadeEscolhida);
+        if (localUnidade) {
+          estado.basicos.local = localUnidade;
+          cLocal.campo.value = localUnidade;
+        }
+      }
+
       atualizarPreview();
     });
 
@@ -532,7 +723,7 @@ export function renderCriarVaga() {
 
     grid.append(
       cTitulo.grupo,
-      cEmpresa.grupo,
+      grupoEmpresa,
       cArea.grupo,
       cContrato.grupo,
       cModalidade.grupo,
@@ -931,7 +1122,7 @@ export function renderCriarVaga() {
             <strong class="revisao-valor">${escaparHtml(estado.basicos.titulo || "—")}</strong>
           </div>
           <div class="revisao-dado">
-            <span class="revisao-rotulo">Empresa</span>
+            <span class="revisao-rotulo">Empresa / Unidade</span>
             <strong class="revisao-valor">${escaparHtml(estado.basicos.empresa || "—")}</strong>
           </div>
           <div class="revisao-dado">
@@ -945,6 +1136,10 @@ export function renderCriarVaga() {
           <div class="revisao-dado">
             <span class="revisao-rotulo">Modalidade</span>
             <strong class="revisao-valor">${escaparHtml(estado.basicos.modalidade || "—")}</strong>
+          </div>
+          <div class="revisao-dado">
+            <span class="revisao-rotulo">Localização</span>
+            <strong class="revisao-valor">${escaparHtml(estado.basicos.local || "—")}</strong>
           </div>
           <div class="revisao-dado">
             <span class="revisao-rotulo">Quantidade de vagas</span>
@@ -1010,7 +1205,7 @@ export function renderCriarVaga() {
   }
 
   async function publicarVagaNoBackend() {
-    feedbackBox.style.display = "none";
+    limparFeedback();
 
     const token = obterTokenSessao();
     if (!token) {
@@ -1033,12 +1228,15 @@ export function renderCriarVaga() {
       .join("\n\n");
 
     const payload = {
+      id_unidade: estado.basicos.id_unidade ? Number(estado.basicos.id_unidade) : null,
       titulo_vaga: estado.basicos.titulo.trim(),
       descricao: estado.basicos.descricao.trim(),
       tipo_contrato: estado.basicos.contratacao || "CLT",
       modalidade: estado.basicos.modalidade || "Presencial",
       carga_horaria: estado.basicos.carga_horaria ? Number(estado.basicos.carga_horaria) : null,
+      responsabilidades: estado.requisitos.responsabilidades.join("\n"),
       requisito: textoRequisitos || "Conforme perfil da vaga.",
+      diferenciais: estado.requisitos.diferenciais.join("\n"),
       data_abertura: estado.basicos.data_abertura,
       data_encerramento: estado.basicos.data_encerramento,
       quantidade_vagas: Number(estado.basicos.quantidade_vagas || 1),
@@ -1063,9 +1261,16 @@ export function renderCriarVaga() {
         body: JSON.stringify(payload)
       });
 
-      const resultado = await resposta.json();
+      const textoResposta = await resposta.text();
+      let resultado = {};
+      try {
+        resultado = textoResposta ? JSON.parse(textoResposta) : {};
+      } catch {
+        resultado = { erro: `Resposta inesperada do servidor (HTTP ${resposta.status}).` };
+      }
+
       if (!resposta.ok) {
-        throw new Error(resultado.erro || "Não foi possível publicar a vaga.");
+        throw new Error(resultado.erro || resultado.mensagem || "Não foi possível publicar a vaga.");
       }
 
       vagasRecrutadorEstado.unshift({
@@ -1094,8 +1299,9 @@ export function renderCriarVaga() {
         }))
       });
 
-      mostrarFeedback("sucesso", resultado.mensagem || "Vaga publicada com sucesso!");
-      window.location.hash = "#minhas-vagas";
+      mostrarConfirmacaoPosPublicacao(
+        resultado.mensagem || "Vaga cadastrada com sucesso!"
+      );
       return true;
     } catch (err) {
       mostrarFeedback("erro", err.message || "Erro ao publicar vaga.");
@@ -1127,7 +1333,8 @@ export function renderCriarVaga() {
     atualizarPreview();
   }
 
-  anterior.addEventListener("click", () => {
+  anterior.addEventListener("click", (e) => {
+    e.preventDefault();
     if (etapaAtual > 1) {
       etapaAtual--;
       renderizarEtapa();
@@ -1136,7 +1343,8 @@ export function renderCriarVaga() {
     }
   });
 
-  avancar.addEventListener("click", async () => {
+  avancar.addEventListener("click", async (e) => {
+    e.preventDefault();
     if (etapaAtual < 4) {
       etapaAtual++;
       renderizarEtapa();
@@ -1146,5 +1354,6 @@ export function renderCriarVaga() {
   });
 
   renderizarEtapa();
+  carregarUnidadesDaEmpresa();
   return containerPagina;
 }

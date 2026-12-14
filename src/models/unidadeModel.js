@@ -20,11 +20,6 @@ const COLUNAS_ENDERECO = `
   cep
 `;
 
-const SELECT_UNIDADE_COM_ENDERECO = `
-  ${COLUNAS_UNIDADE},
-  endereco:${COLUNAS_ENDERECO.trim().replace(/\s+/g, " ")}
-`;
-
 function normalizarId(valor) {
   const n = Number(valor);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -44,6 +39,36 @@ function limparObjeto(obj) {
   return Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined)
   );
+}
+
+async function anexarEnderecos(unidades = []) {
+  if (!Array.isArray(unidades) || unidades.length === 0) return [];
+
+  const idsEndereco = [
+    ...new Set(
+      unidades
+        .map((u) => normalizarId(u.id_endereco))
+        .filter(Boolean)
+    )
+  ];
+
+  let mapaEnderecos = new Map();
+  if (idsEndereco.length > 0) {
+    const { data: enderecos, error: erroEnd } = await supabaseAdmin
+      .from("endereco")
+      .select(COLUNAS_ENDERECO)
+      .in("id_endereco", idsEndereco);
+
+    if (erroEnd) throw erroEnd;
+    mapaEnderecos = new Map(
+      (enderecos || []).map((end) => [Number(end.id_endereco), end])
+    );
+  }
+
+  return unidades.map((u) => ({
+    ...u,
+    endereco: u.id_endereco ? mapaEnderecos.get(Number(u.id_endereco)) ?? null : null
+  }));
 }
 
 class UnidadeModel {
@@ -210,13 +235,13 @@ class UnidadeModel {
 
     const { data, error } = await supabaseAdmin
       .from("unidade")
-      .select(SELECT_UNIDADE_COM_ENDERECO)
+      .select(COLUNAS_UNIDADE)
       .eq("id_empresa", idEmpresa)
       .order("tipo_estabelecimento", { ascending: true })
       .order("nome_fantasia", { ascending: true });
 
     if (error) throw error;
-    return data ?? [];
+    return anexarEnderecos(data ?? []);
   }
 
   static async buscarUnidadeDaEmpresaPorId(id_unidade, id_empresa) {
@@ -226,13 +251,16 @@ class UnidadeModel {
 
     const { data, error } = await supabaseAdmin
       .from("unidade")
-      .select(SELECT_UNIDADE_COM_ENDERECO)
+      .select(COLUNAS_UNIDADE)
       .eq("id_unidade", idUnidade)
       .eq("id_empresa", idEmpresa)
       .maybeSingle();
 
     if (error) throw error;
-    return data ?? null;
+    if (!data) return null;
+
+    const [unidadeComEndereco] = await anexarEnderecos([data]);
+    return unidadeComEndereco ?? null;
   }
 
   static async criarEndereco(dados = {}) {

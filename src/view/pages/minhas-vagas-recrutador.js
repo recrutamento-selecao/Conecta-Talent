@@ -1,6 +1,5 @@
 import { criarSidebar } from "../components/sidebar.js";
 import { criarTabela } from "../components/table.js";
-import { vagasRecrutadorEstado } from "./criar-vagas.js";
 
 function escaparHtml(texto = "") {
   return String(texto)
@@ -12,7 +11,7 @@ function escaparHtml(texto = "") {
 
 function obterIniciais(titulo = "") {
   return (
-    titulo
+    String(titulo || "")
       .trim()
       .split(/\s+/)
       .slice(0, 2)
@@ -21,20 +20,176 @@ function obterIniciais(titulo = "") {
   );
 }
 
+function obterTokenSessao() {
+  const direto =
+    localStorage.getItem("token") ||
+    localStorage.getItem("access_token") ||
+    sessionStorage.getItem("token") ||
+    sessionStorage.getItem("access_token");
+  if (direto) return direto;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const chave = localStorage.key(i);
+    if (chave && chave.includes("auth-token")) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(chave));
+        if (parsed?.access_token) return parsed.access_token;
+      } catch {
+        // Ignora entradas inválidas
+      }
+    }
+  }
+  return "";
+}
+
+function obterUsuarioSessao() {
+  try {
+    const raw =
+      localStorage.getItem("usuarioLogado") ||
+      localStorage.getItem("user") ||
+      localStorage.getItem("usuario");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizarListaTexto(valor) {
+  if (Array.isArray(valor)) {
+    return valor.map(item => String(item ?? "").trim()).filter(Boolean);
+  }
+  if (!valor) return [];
+  return String(valor)
+    .split(/\r?\n/)
+    .map(linha => linha.replace(/^\s*[-•*]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+function normalizarEtapas(etapas) {
+  if (!Array.isArray(etapas) || etapas.length === 0) {
+    return [
+      { nome: "Inscrição", perguntas: [] },
+      { nome: "Triagem", perguntas: [] },
+      { nome: "Teste", perguntas: [] },
+      { nome: "Entrevista", perguntas: [] },
+      { nome: "Contratação", perguntas: [] }
+    ];
+  }
+
+  return etapas.map(etapa => {
+    if (typeof etapa === "string") {
+      return { nome: etapa, perguntas: [] };
+    }
+    return {
+      nome: etapa?.nome || etapa?.nome_etapa || "Etapa",
+      perguntas: Array.isArray(etapa?.perguntas) ? etapa.perguntas : []
+    };
+  });
+}
+
+function normalizarVaga(vaga = {}, fallbackEmpresa = "") {
+  const safeVaga = vaga && typeof vaga === "object" ? vaga : {};
+  const unidadeObj = safeVaga.unidade || safeVaga.unidades || null;
+  const enderecoObj = unidadeObj?.endereco || safeVaga.endereco || null;
+
+  const cidadeUf = enderecoObj
+    ? [enderecoObj.cidade, enderecoObj.estado ? String(enderecoObj.estado).toUpperCase() : ""]
+        .filter(Boolean)
+        .join(" - ")
+    : "";
+
+  const empresaNome =
+    safeVaga.empresa ||
+    safeVaga.nome_empresa ||
+    unidadeObj?.nome_fantasia ||
+    fallbackEmpresa ||
+    "Nome da empresa";
+
+  const localizacaoTexto =
+    safeVaga.localizacao ||
+    safeVaga.local ||
+    cidadeUf ||
+    "Local não informado";
+
+  const etapasOrigem =
+    Array.isArray(safeVaga.etapas) && safeVaga.etapas.length > 0
+      ? safeVaga.etapas
+      : Array.isArray(safeVaga.etapa_processo)
+        ? safeVaga.etapa_processo
+        : [];
+
+  return {
+    id: safeVaga.id_vaga ?? safeVaga.id ?? `${Date.now()}-${Math.random()}`,
+    idUnidade: safeVaga.id_unidade ?? unidadeObj?.id_unidade ?? null,
+    recrutador: safeVaga.recrutador || safeVaga.nome_recrutador || "",
+    titulo: safeVaga.titulo_vaga || safeVaga.titulo || "Vaga sem título",
+    empresa: empresaNome,
+    area: safeVaga.area || "—",
+    localizacao: localizacaoTexto,
+    modalidade: safeVaga.modalidade || "Presencial",
+    contrato: safeVaga.tipo_contrato || safeVaga.contrato || "CLT",
+    status: safeVaga.status_vaga || safeVaga.status || "Aberta",
+    descricao: safeVaga.descricao || "",
+    responsabilidades: normalizarListaTexto(safeVaga.responsabilidades),
+    requisitosObrigatorios: normalizarListaTexto(
+      safeVaga.requisitosObrigatorios || safeVaga.requisitos_obrigatorios || safeVaga.requisito
+    ),
+    diferenciais: normalizarListaTexto(safeVaga.diferenciais),
+    etapas: normalizarEtapas(etapasOrigem)
+  };
+}
+
+function extrairValoresUnicos(lista, seletor) {
+  const mapa = new Map();
+  lista.forEach(item => {
+    const bruto = seletor(item);
+    if (!bruto) return;
+    const limpo = String(bruto).trim();
+    if (!limpo || limpo === "—") return;
+    const chave = limpo.toLowerCase();
+    if (!mapa.has(chave)) {
+      mapa.set(chave, limpo);
+    }
+  });
+  return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
 export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") {
+  const usuarioSessao = obterUsuarioSessao();
+  const metaUsuario = usuarioSessao?.user_metadata || {};
+  const nomeSidebar =
+    metaUsuario.full_name ||
+    metaUsuario.display_name ||
+    metaUsuario.name ||
+    usuarioSessao?.nome ||
+    usuarioSessao?.email ||
+    recrutadorLogado ||
+    "Recrutador";
+
+  const empresaPadrao =
+    metaUsuario.nomeEmpresa ||
+    metaUsuario.nomeFantasia ||
+    usuarioSessao?.nomeEmpresa ||
+    usuarioSessao?.nomeFantasia ||
+    "";
+
   const containerPagina = document.createElement("div");
   containerPagina.className = "pagina-layout-dashboard";
 
-  const sidebar = criarSidebar("recrutador", recrutadorLogado);
+  const sidebar = criarSidebar("recrutador", nomeSidebar);
   containerPagina.appendChild(sidebar);
 
   const conteudoPrincipal = document.createElement("main");
   conteudoPrincipal.className = "conteudo-principal";
   containerPagina.appendChild(conteudoPrincipal);
 
+  let vagasRecrutador = [];
+  let carregandoVagas = true;
+  let erroCarregamento = "";
   let vagaSelecionadaId = null;
   let paginaAtual = 1;
   let itensPorPagina = 6;
+  let paginadasAtuais = [];
 
   const filtros = {
     busca: "",
@@ -71,23 +226,14 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
 
     <select id="mvr-select-status" class="bt-select-inline" aria-label="Status">
       <option value="todos">Status: Todos</option>
-      <option value="Ativa">Ativa</option>
-      <option value="Pausada">Pausada</option>
     </select>
 
     <select id="mvr-select-area" class="bt-select-inline" aria-label="Área">
       <option value="todas">Área: Todas</option>
-      <option value="Dados">Dados</option>
-      <option value="TI">TI</option>
-      <option value="Design">Design</option>
-      <option value="Recursos Humanos">Recursos Humanos</option>
     </select>
 
     <select id="mvr-select-modalidade" class="bt-select-inline" aria-label="Modalidade">
       <option value="todas">Modalidade: Todas</option>
-      <option value="Presencial">Presencial</option>
-      <option value="Híbrido">Híbrido</option>
-      <option value="Remoto">Remoto</option>
     </select>
 
     <button type="button" id="mvr-btn-limpar-inline" class="bt-btn-limpar-inline">
@@ -95,6 +241,61 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
     </button>
   `;
   conteudoPrincipal.appendChild(barraFiltros);
+
+  const inputBusca = barraFiltros.querySelector("#mvr-busca-inline");
+  const selectStatus = barraFiltros.querySelector("#mvr-select-status");
+  const selectArea = barraFiltros.querySelector("#mvr-select-area");
+  const selectModalidade = barraFiltros.querySelector("#mvr-select-modalidade");
+
+  function preencherOpcoesSelect(selectEl, rotuloTodos, valorTodos, valores, valorAtual) {
+    if (!selectEl) return;
+    selectEl.innerHTML = `<option value="${escaparHtml(valorTodos)}">${escaparHtml(rotuloTodos)}</option>`;
+
+    valores.forEach(val => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val;
+      if (String(valorAtual).toLowerCase() === val.toLowerCase()) {
+        opt.selected = true;
+      }
+      selectEl.appendChild(opt);
+    });
+
+    if (
+      valorAtual !== valorTodos &&
+      !valores.some(v => v.toLowerCase() === String(valorAtual).toLowerCase())
+    ) {
+      selectEl.value = valorTodos;
+    }
+  }
+
+  function atualizarFiltrosComDados() {
+    preencherOpcoesSelect(
+      selectStatus,
+      "Status: Todos",
+      "todos",
+      extrairValoresUnicos(vagasRecrutador, v => v.status),
+      filtros.status
+    );
+    preencherOpcoesSelect(
+      selectArea,
+      "Área: Todas",
+      "todas",
+      extrairValoresUnicos(vagasRecrutador, v => v.area),
+      filtros.area
+    );
+    preencherOpcoesSelect(
+      selectModalidade,
+      "Modalidade: Todas",
+      "todas",
+      extrairValoresUnicos(vagasRecrutador, v => v.modalidade),
+      filtros.modalidade
+    );
+
+    filtros.status = selectStatus.value;
+    filtros.area = selectArea.value;
+    filtros.modalidade = selectModalidade.value;
+  }
 
   const gradePrincipal = document.createElement("div");
   gradePrincipal.className = "bt-layout-split";
@@ -124,23 +325,30 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
   function filtrarVagas() {
     const termo = filtros.busca.trim().toLowerCase();
 
-    return vagasRecrutadorEstado
-      .filter(v => v.recrutador === recrutadorLogado)
-      .filter(v => {
-        if (filtros.status !== "todos" && v.status !== filtros.status) return false;
-        if (filtros.area !== "todas" && v.area !== filtros.area) return false;
-        if (filtros.modalidade !== "todas" && v.modalidade !== filtros.modalidade) return false;
+    return vagasRecrutador.filter(v => {
+      if (filtros.status !== "todos" && String(v.status).toLowerCase() !== filtros.status.toLowerCase()) {
+        return false;
+      }
+      if (filtros.area !== "todas" && String(v.area).toLowerCase() !== filtros.area.toLowerCase()) {
+        return false;
+      }
+      if (
+        filtros.modalidade !== "todas" &&
+        String(v.modalidade).toLowerCase() !== filtros.modalidade.toLowerCase()
+      ) {
+        return false;
+      }
 
-        if (termo) {
-          const emTitulo = (v.titulo || "").toLowerCase().includes(termo);
-          const emEmpresa = (v.empresa || "").toLowerCase().includes(termo);
-          const emLocal = (v.localizacao || "").toLowerCase().includes(termo);
-          const emArea = (v.area || "").toLowerCase().includes(termo);
-          if (!emTitulo && !emEmpresa && !emLocal && !emArea) return false;
-        }
+      if (termo) {
+        const emTitulo = (v.titulo || "").toLowerCase().includes(termo);
+        const emEmpresa = (v.empresa || "").toLowerCase().includes(termo);
+        const emLocal = (v.localizacao || "").toLowerCase().includes(termo);
+        const emArea = (v.area || "").toLowerCase().includes(termo);
+        if (!emTitulo && !emEmpresa && !emLocal && !emArea) return false;
+      }
 
-        return true;
-      });
+      return true;
+    });
   }
 
   function renderPainelDetalhe(vaga) {
@@ -148,17 +356,17 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
       return;
     }
 
-    const responsabilidadesHtml = (vaga.responsabilidades || [])
-      .map(item => `<li>${escaparHtml(item)}</li>`)
-      .join("");
+    const responsabilidadesHtml = (vaga.responsabilidades || []).length > 0
+      ? vaga.responsabilidades.map(item => `<li>${escaparHtml(item)}</li>`).join("")
+      : `<li>Nenhuma responsabilidade informada.</li>`;
 
-    const requisitosHtml = (vaga.requisitosObrigatorios || [])
-      .map(item => `<li>${escaparHtml(item)}</li>`)
-      .join("");
+    const requisitosHtml = (vaga.requisitosObrigatorios || []).length > 0
+      ? vaga.requisitosObrigatorios.map(item => `<li>${escaparHtml(item)}</li>`).join("")
+      : `<li>Nenhum requisito obrigatório informado.</li>`;
 
-    const diferenciaisHtml = (vaga.diferenciais || [])
-      .map(item => `<li>${escaparHtml(item)}</li>`)
-      .join("");
+    const diferenciaisHtml = (vaga.diferenciais || []).length > 0
+      ? vaga.diferenciais.map(item => `<li>${escaparHtml(item)}</li>`).join("")
+      : `<li>Nenhum diferencial informado.</li>`;
 
     const etapasHtml = (vaga.etapas || [])
       .map((etapa, idx) => {
@@ -257,130 +465,116 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
     });
   }
 
-  function atualizarTela() {
-    const filtradas = filtrarVagas();
-    const totalItens = filtradas.length;
-    const totalPaginas = Math.max(1, Math.ceil(totalItens / itensPorPagina));
-    if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+  const colunas = [
+    {
+      titulo: "Vaga",
+      chave: "titulo",
+      ordenavel: true,
+      render: (_, item) => {
+        const wrap = document.createElement("div");
+        wrap.className = "bt-celula-candidato";
 
-    const inicio = (paginaAtual - 1) * itensPorPagina;
-    const paginadas = filtradas.slice(inicio, inicio + itensPorPagina);
+        const avatar = document.createElement("span");
+        avatar.className = "bt-avatar-tabela";
+        avatar.textContent = obterIniciais(item.titulo);
 
-    if (vagaSelecionadaId !== null && !paginadas.some(v => v.id === vagaSelecionadaId)) {
-      vagaSelecionadaId = null;
-    }
+        const info = document.createElement("div");
+        info.innerHTML = `
+          <strong class="bt-tabela-nome">${escaparHtml(item.titulo)}</strong>
+          <span class="bt-tabela-sub">${escaparHtml(item.empresa || "Nome da empresa")}</span>
+        `;
 
-    const colunas = [
-      {
-        titulo: "Vaga",
-        chave: "titulo",
-        ordenavel: true,
-        render: (_, item) => {
-          const wrap = document.createElement("div");
-          wrap.className = "bt-celula-candidato";
-
-          const avatar = document.createElement("span");
-          avatar.className = "bt-avatar-tabela";
-          avatar.textContent = obterIniciais(item.titulo);
-
-          const info = document.createElement("div");
-          info.innerHTML = `
-            <strong class="bt-tabela-nome">${escaparHtml(item.titulo)}</strong>
-            <span class="bt-tabela-sub">${escaparHtml(item.empresa || "Nome da empresa")}</span>
-          `;
-
-          wrap.append(avatar, info);
-          return wrap;
-        }
-      },
-      {
-        titulo: "Área",
-        chave: "area",
-        ordenavel: true
-      },
-      {
-        titulo: "Localização",
-        chave: "localizacao",
-        ordenavel: true,
-        render: (_, item) => {
-          const info = document.createElement("div");
-          info.innerHTML = `
-            <span class="bt-tabela-principal">${escaparHtml(item.localizacao || "Local")}</span>
-            <span class="bt-tabela-sub">${escaparHtml(item.modalidade || "Modalidade")}</span>
-          `;
-          return info;
-        }
-      },
-      {
-        titulo: "Contrato",
-        chave: "contrato",
-        ordenavel: true
-      },
-      {
-        titulo: "Status",
-        chave: "status",
-        ordenavel: true,
-        render: (val) => {
-          const badge = document.createElement("span");
-          badge.className = "bt-badge-disponivel";
-          badge.textContent = val;
-          return badge;
-        }
+        wrap.append(avatar, info);
+        return wrap;
       }
-    ];
+    },
+    {
+      titulo: "Área",
+      chave: "area",
+      ordenavel: true
+    },
+    {
+      titulo: "Localização",
+      chave: "localizacao",
+      ordenavel: true,
+      render: (_, item) => {
+        const info = document.createElement("div");
+        info.innerHTML = `
+          <span class="bt-tabela-principal">${escaparHtml(item.localizacao || "Local")}</span>
+          <span class="bt-tabela-sub">${escaparHtml(item.modalidade || "Modalidade")}</span>
+        `;
+        return info;
+      }
+    },
+    {
+      titulo: "Contrato",
+      chave: "contrato",
+      ordenavel: true
+    },
+    {
+      titulo: "Status",
+      chave: "status",
+      ordenavel: true,
+      render: val => {
+        const badge = document.createElement("span");
+        badge.className = "bt-badge-disponivel";
+        badge.textContent = val;
+        return badge;
+      }
+    }
+  ];
 
+  const tabelaInstancia = criarTabela(colunas, [], {
+    container: colunaTabela,
+    acoes: false,
+    selecionavel: true
+  });
+
+  const barraPaginacao = document.createElement("div");
+  barraPaginacao.className = "tabela-rodape mvr-barra-paginacao";
+  barraPaginacao.style.display = "flex";
+  barraPaginacao.style.alignItems = "center";
+  barraPaginacao.style.justifyContent = "space-between";
+  barraPaginacao.style.flexWrap = "wrap";
+  barraPaginacao.style.gap = "12px";
+  colunaTabela.appendChild(barraPaginacao);
+
+  function sincronizarInteracoesTabela(totalItens, totalPaginas, inicio, fim) {
     const inicioTexto = totalItens === 0 ? 0 : inicio + 1;
-    const fimTexto = Math.min(inicio + itensPorPagina, totalItens);
+    const fimTexto = Math.min(fim, totalItens);
 
-    const paginacaoHtml = `
-      <div class="bt-paginacao">
+    const textoResumo = carregandoVagas
+      ? "Carregando vagas..."
+      : erroCarregamento && totalItens === 0
+        ? erroCarregamento
+        : `Mostrando ${inicioTexto} a ${fimTexto} de ${totalItens} vagas`;
+
+    barraPaginacao.innerHTML = `
+      <span>${escaparHtml(textoResumo)}</span>
+      <div class="bt-paginacao" style="display: flex; align-items: center; gap: 8px;">
         <span class="bt-pag-label">Itens por página:</span>
-        <select id="mvr-select-por-pagina" class="bt-select-por-pagina">
+        <select id="mvr-select-por-pagina" class="bt-select-por-pagina" aria-label="Itens por página">
           <option value="6" ${itensPorPagina === 6 ? "selected" : ""}>6</option>
           <option value="10" ${itensPorPagina === 10 ? "selected" : ""}>10</option>
         </select>
         <button type="button" class="bt-btn-pag" data-pag="prev" ${paginaAtual <= 1 ? "disabled" : ""}>&lt;</button>
         ${Array.from({ length: totalPaginas }, (_, idx) => idx + 1)
-          .map(num => `<button type="button" class="bt-btn-pag ${num === paginaAtual ? "ativa" : ""}" data-pag="${num}">${num}</button>`)
+          .map(
+            num =>
+              `<button type="button" class="bt-btn-pag ${num === paginaAtual ? "ativa" : ""}" data-pag="${num}">${num}</button>`
+          )
           .join("")}
         <button type="button" class="bt-btn-pag" data-pag="next" ${paginaAtual >= totalPaginas ? "disabled" : ""}>&gt;</button>
       </div>
     `;
 
-    colunaTabela.innerHTML = "";
-    criarTabela(colunas, paginadas, {
-      container: colunaTabela,
-      acoes: false,
-      selecionavel: true,
-      rodape: {
-        esquerda: `Mostrando ${inicioTexto} a ${fimTexto} de ${totalItens} vagas`,
-        direita: paginacaoHtml
-      }
-    });
-
-    colunaTabela.querySelectorAll("tbody tr").forEach((tr, idx) => {
-      const vaga = paginadas[idx];
-      if (!vaga) return;
-      if (vaga.id === vagaSelecionadaId) {
-        tr.classList.add("bt-linha-ativa");
-      }
-      tr.style.cursor = "pointer";
-      tr.addEventListener("click", (e) => {
-        if (e.target.closest('input[type="checkbox"], button')) return;
-        vagaSelecionadaId = vaga.id;
-        renderPainelDetalhe(vaga);
-        colunaTabela.querySelectorAll("tbody tr").forEach(r => r.classList.remove("bt-linha-ativa"));
-        tr.classList.add("bt-linha-ativa");
-      });
-    });
-
-    colunaTabela.querySelector("#mvr-select-por-pagina")?.addEventListener("change", (e) => {
+    barraPaginacao.querySelector("#mvr-select-por-pagina")?.addEventListener("change", e => {
       itensPorPagina = Number(e.target.value) || 6;
       paginaAtual = 1;
       atualizarTela();
     });
 
-    colunaTabela.querySelectorAll(".bt-btn-pag").forEach(btn => {
+    barraPaginacao.querySelectorAll(".bt-btn-pag").forEach(btn => {
       btn.addEventListener("click", () => {
         const acao = btn.getAttribute("data-pag");
         if (acao === "prev" && paginaAtual > 1) paginaAtual--;
@@ -390,14 +584,74 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
       });
     });
 
-    const selecionada = paginadas.find(v => v.id === vagaSelecionadaId) || null;
+    colunaTabela.querySelectorAll("tbody tr").forEach((tr, idx) => {
+      const vaga = paginadasAtuais[idx];
+      if (!vaga) return;
+      if (vaga.id === vagaSelecionadaId) {
+        tr.classList.add("bt-linha-ativa");
+      }
+      tr.style.cursor = "pointer";
+      tr.addEventListener("click", e => {
+        if (e.target.closest('input[type="checkbox"], button')) return;
+        vagaSelecionadaId = vaga.id;
+        renderPainelDetalhe(vaga);
+        colunaTabela.querySelectorAll("tbody tr").forEach(r => r.classList.remove("bt-linha-ativa"));
+        tr.classList.add("bt-linha-ativa");
+      });
+    });
+  }
+
+  function atualizarTela() {
+    const filtradas = filtrarVagas();
+    const totalItens = filtradas.length;
+    const totalPaginas = Math.max(1, Math.ceil(totalItens / itensPorPagina));
+    if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+
+    const inicio = (paginaAtual - 1) * itensPorPagina;
+    const fim = inicio + itensPorPagina;
+    paginadasAtuais = filtradas.slice(inicio, fim);
+
+    if (vagaSelecionadaId !== null && !paginadasAtuais.some(v => v.id === vagaSelecionadaId)) {
+      vagaSelecionadaId = null;
+    }
+
+    tabelaInstancia.atualizar(paginadasAtuais);
+    sincronizarInteracoesTabela(totalItens, totalPaginas, inicio, fim);
+
+    const selecionada = paginadasAtuais.find(v => v.id === vagaSelecionadaId) || null;
     renderPainelDetalhe(selecionada);
   }
 
-  const inputBusca = barraFiltros.querySelector("#mvr-busca-inline");
-  const selectStatus = barraFiltros.querySelector("#mvr-select-status");
-  const selectArea = barraFiltros.querySelector("#mvr-select-area");
-  const selectModalidade = barraFiltros.querySelector("#mvr-select-modalidade");
+  async function carregarVagas() {
+    const token = obterTokenSessao();
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    try {
+      const resp = await fetch("/vagas", { headers });
+      if (!resp.ok) {
+        throw new Error(`Erro ao carregar vagas (HTTP ${resp.status}).`);
+      }
+
+      const dados = await resp.json();
+      const listaBruta = Array.isArray(dados)
+        ? dados
+        : Array.isArray(dados?.vagas)
+          ? dados.vagas
+          : Array.isArray(dados?.data)
+            ? dados.data
+            : [];
+
+      vagasRecrutador = listaBruta.map(item => normalizarVaga(item, empresaPadrao));
+      erroCarregamento = "";
+    } catch (err) {
+      vagasRecrutador = [];
+      erroCarregamento = err?.message || "Não foi possível carregar as vagas.";
+    }
+
+    carregandoVagas = false;
+    atualizarFiltrosComDados();
+    atualizarTela();
+  }
 
   function aplicarFiltros() {
     filtros.busca = inputBusca.value;
@@ -421,6 +675,8 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Thaeny Soares") 
     aplicarFiltros();
   });
 
+  atualizarFiltrosComDados();
   atualizarTela();
+  carregarVagas();
   return containerPagina;
 }

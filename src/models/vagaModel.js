@@ -53,10 +53,14 @@ class VagaModel {
       .insert({
         titulo_vaga: String(dados.titulo_vaga || "").trim().slice(0, 150),
         descricao: String(dados.descricao || "").trim(),
+        area: dados.area ? String(dados.area).trim().slice(0, 100) : null,
+        localizacao: dados.localizacao ? String(dados.localizacao).trim().slice(0, 150) : null,
         tipo_contrato: String(dados.tipo_contrato || "").trim().slice(0, 50),
         modalidade: String(dados.modalidade || "").trim().slice(0, 30),
         carga_horaria: dados.carga_horaria ?? null,
+        responsabilidades: dados.responsabilidades ? String(dados.responsabilidades).trim() : null,
         requisito: String(dados.requisito || "").trim(),
+        diferenciais: dados.diferenciais ? String(dados.diferenciais).trim() : null,
         data_abertura: dados.data_abertura,
         data_encerramento: dados.data_encerramento,
         quantidade_vagas: dados.quantidade_vagas,
@@ -75,10 +79,73 @@ class VagaModel {
     return data;
   }
 
+  static async criarEtapasProcesso(id_vaga, etapas = []) {
+    if (!id_vaga || !Array.isArray(etapas) || etapas.length === 0) {
+      return [];
+    }
+
+    const linhas = etapas
+      .map((etapa, idx) => {
+        const nome =
+          typeof etapa === "string"
+            ? etapa.trim()
+            : String(etapa?.nome || etapa?.nome_etapa || "").trim();
+        if (!nome) return null;
+
+        const ordemRaw =
+          typeof etapa === "object" && etapa !== null
+            ? Number(etapa.ordem_etapa ?? etapa.ordem ?? idx + 1)
+            : idx + 1;
+
+        const ordem_etapa = Number.isInteger(ordemRaw) && ordemRaw > 0 ? ordemRaw : idx + 1;
+
+        return {
+          id_vaga,
+          nome_etapa: nome.slice(0, 100),
+          ordem_etapa
+        };
+      })
+      .filter(Boolean);
+
+    if (linhas.length === 0) {
+      return [];
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("etapa_processo")
+      .insert(linhas)
+      .select("id_etapa, nome_etapa, ordem_etapa, id_vaga")
+      .order("ordem_etapa", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    return data || [];
+  }
+
+  static async excluirPorId(id_vaga) {
+    const { error } = await supabaseAdmin
+      .from("vaga")
+      .delete()
+      .eq("id_vaga", id_vaga);
+
+    if (error) {
+      throw error;
+    }
+  }
+
   static async listarPorRecrutador(id_recrutador) {
     const { data, error } = await supabaseAdmin
       .from("vaga")
-      .select("*")
+      .select(`
+        *,
+        etapa_processo (
+          id_etapa,
+          nome_etapa,
+          ordem_etapa
+        )
+      `)
       .eq("id_recrutador", id_recrutador)
       .order("id_vaga", { ascending: false });
 
@@ -86,7 +153,12 @@ class VagaModel {
       throw error;
     }
 
-    return data || [];
+    return (data || []).map(vaga => ({
+      ...vaga,
+      etapa_processo: Array.isArray(vaga.etapa_processo)
+        ? [...vaga.etapa_processo].sort((a, b) => a.ordem_etapa - b.ordem_etapa)
+        : []
+    }));
   }
 }
 
