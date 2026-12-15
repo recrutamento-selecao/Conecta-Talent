@@ -38,6 +38,17 @@ class VagaController {
       });
     }
   }
+
+  static async listarPublicas(req, res) {
+    try {
+      const vagas = await VagaService.listarPublicas(req.query || {});
+      return res.status(200).json({ vagas });
+    } catch (err) {
+      return res.status(400).json({
+        erro: err.message || "Erro ao listar vagas públicas."
+      });
+    }
+  }
 }
 
 export default VagaController;

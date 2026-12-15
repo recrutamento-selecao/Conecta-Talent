@@ -242,6 +242,45 @@ class VagaModel {
         : []
     }));
   }
+
+  static async listarPublicas() {
+    const { data, error } = await supabaseAdmin
+      .from("vaga")
+      .select(`
+        *,
+        unidade (
+          id_unidade,
+          nome_fantasia,
+          id_empresa,
+          empresa (
+            id_empresa,
+            razao_social
+          )
+        )
+      `)
+      .order("id_vaga", { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    return (data || []).map((v) => {
+      const razaoSocial = v.unidade?.empresa?.razao_social || "";
+      const nomeUnidade = v.unidade?.nome_fantasia || "";
+      const nomeEmpresa = razaoSocial || nomeUnidade || "Empresa";
+
+      return {
+        ...v,
+        id: v.id_vaga,
+        titulo: v.titulo_vaga,
+        empresa: nomeEmpresa,
+        nome_empresa: nomeEmpresa,
+        contrato: v.tipo_contrato,
+        modelo: v.modalidade,
+        salario: v.remuneracao
+      };
+    });
+  }
 }
 
 export default VagaModel;

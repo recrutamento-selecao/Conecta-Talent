@@ -261,7 +261,8 @@ class VagaService {
       idsRecrutadores
     });
 
-    const nomeEmpresa = empresa.nome_fantasia || empresa.razao_social || "Empresa";
+    const nomeUnidade = unidades?.[0]?.nome_fantasia || "";
+    const nomeEmpresa = empresa.razao_social || nomeUnidade || "Empresa";
 
     return (vagas || []).map(v => ({
       ...v,
@@ -269,6 +270,34 @@ class VagaService {
       nome_empresa: nomeEmpresa,
       nome_recrutador: v.nome_recrutador || "Recrutador"
     }));
+  }
+
+  static async listarPublicas(filtros = {}) {
+    const vagas = await VagaModel.listarPublicas();
+    const termoBusca = String(filtros.cargo || filtros.busca || "").trim().toLowerCase();
+    const termoLocal = String(filtros.localizacao || filtros.local || "")
+      .split("-")[0]
+      .trim()
+      .toLowerCase();
+
+    return (vagas || []).filter((v) => {
+      const titulo = String(v.titulo_vaga || v.titulo || "").toLowerCase();
+      const area = String(v.area || v.cargo || "").toLowerCase();
+      const empresa = String(v.nome_empresa || v.empresa || "").toLowerCase();
+      const descricao = String(v.descricao || "").toLowerCase();
+      const local = String(v.localizacao || "").toLowerCase();
+
+      const bateBusca =
+        !termoBusca ||
+        titulo.includes(termoBusca) ||
+        area.includes(termoBusca) ||
+        empresa.includes(termoBusca) ||
+        descricao.includes(termoBusca);
+
+      const bateLocal = !termoLocal || local.includes(termoLocal);
+
+      return bateBusca && bateLocal;
+    });
   }
 }
 

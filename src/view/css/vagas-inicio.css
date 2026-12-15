@@ -100,18 +100,6 @@
     box-sizing: border-box;
 }
 
-.vi-filtros-lateral {
-    flex: 0 0 280px !important;
-    width: 280px !important;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 1.5rem;
-    box-sizing: border-box;
-    position: sticky;
-    top: 5.5rem;
-}
-
 .vi-area-central-vagas {
     flex: 1 !important;
     display: flex;

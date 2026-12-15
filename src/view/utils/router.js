@@ -54,7 +54,6 @@ const PERMISSOES_POR_ROTA = {
     // Candidato
     '#dashboard-candidato': ['candidato'],
     '#candidato-vagas': ['candidato'],
-    '#vagas-inicio': ['candidato'],
     '#vagas-favoritas': ['candidato'],
     '#vagas-favoritas-candidato': ['candidato'],
     '#minhas-candidaturas': ['candidato'],
@@ -130,7 +129,7 @@ function verificarAcesso(hash) {
     const rotaLimpa = (hash || '').split('?')[0];
     const perfisPermitidos = PERMISSOES_POR_ROTA[rotaLimpa];
 
-    // Rota pública
+    // Rota pública (ex.: #home, #vagas-inicio, #login, #planos, etc.)
     if (!perfisPermitidos) {
         return { permitido: true, redirecionarPara: null };
     }

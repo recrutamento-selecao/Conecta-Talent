@@ -61,5 +61,6 @@ async function autorizarLeituraVagas(req, res, next) {
 
 router.post("/", AuthMiddleware.validarToken, recrutadorMiddleware, VagaController.criar);
 router.get("/", AuthMiddleware.validarToken, autorizarLeituraVagas, VagaController.listar);
+router.get("/publicas", VagaController.listarPublicas);
 
 export default router;
