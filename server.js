@@ -8,6 +8,7 @@ import authRoutes from './src/routes/authRoutes.js';
 import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 import vagaRoutes from './src/routes/vagaRoutes.js';
 import vagaFavoritaRoutes from './src/routes/vagaFavoritaRoutes.js';
+import candidaturaRoutes from './src/routes/candidaturaRoutes.js';
 import curriculoRoutes from './src/routes/curriculoRoutes.js';
 import candidatoPerfilRoutes from './src/routes/candidatoPerfilRoutes.js';
 import candidatoFormacaoRoutes from './src/routes/candidatoFormacaoRoutes.js';
@@ -328,6 +329,9 @@ app.use('/recrutadores', recrutadorRoutes);
 // --- ROTAS PROTEGIDAS DE VAGAS E FAVORITAS ---
 app.use('/vagas', vagaFavoritaRoutes);
 app.use('/vagas', vagaRoutes);
+
+// --- ROTAS PROTEGIDAS DE CANDIDATURAS ---
+app.use('/candidaturas', candidaturaRoutes);
 
 // --- ROTAS PROTEGIDAS DE CURRÍCULO ---
 app.use('/curriculos', curriculoRoutes);

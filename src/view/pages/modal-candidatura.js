@@ -1,6 +1,6 @@
 import {
-    obterCurriculosCandidato,
-    obterCurriculoPadraoCandidato
+    obterCurriculosCandidato as obterCurriculosLocais,
+    obterCurriculoPadraoCandidato as obterCurriculoPadraoLocal
 } from "./curriculo-candidato.js";
 
 const STORAGE_KEY_PERFIL = "conecta_talent_perfil_candidato_v1";
@@ -79,6 +79,318 @@ function persistirEstadoPerfilGlobal() {
     }
 }
 
+function obterTokenAuth() {
+    return (
+        localStorage.getItem("token") ||
+        localStorage.getItem("access_token") ||
+        sessionStorage.getItem("token") ||
+        sessionStorage.getItem("access_token") ||
+        ""
+    );
+}
+
+function montarHeadersAuth() {
+    const token = obterTokenAuth();
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
+}
+
+function formatarDataBr(dataIso = "") {
+    const texto = String(dataIso || "").trim();
+    if (!texto) return "";
+    const matchIso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
+    if (matchIso) return `${matchIso[3]}/${matchIso[2]}/${matchIso[1]}`;
+    return texto;
+}
+
+function formatarCpf(valor = "") {
+    const digitos = String(valor || "").replace(/\D/g, "").slice(0, 11);
+    if (digitos.length === 11) {
+        return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+    }
+    return String(valor || "").trim();
+}
+
+function formatarTelefone(tel) {
+    if (!tel) return "";
+    if (typeof tel === "string") return tel.trim();
+    const ddd = String(tel.ddd || "").replace(/\D/g, "");
+    const numero = String(tel.numero || "").replace(/\D/g, "");
+    if (!ddd && !numero) return "";
+    if (numero.length === 9) return `(${ddd}) ${numero.slice(0, 5)}-${numero.slice(5)}`;
+    if (numero.length === 8) return `(${ddd}) ${numero.slice(0, 4)}-${numero.slice(4)}`;
+    return `${ddd}${numero}`.trim();
+}
+
+function formatarTamanhoArquivo(bytes) {
+    const num = Number(bytes);
+    if (!Number.isFinite(num) || num <= 0) return "";
+    if (num < 1024) return `${num} B`;
+    if (num < 1024 * 1024) return `${Math.round(num / 1024)} KB`;
+    return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function normalizarListaTexto(lista, formatadorItem) {
+    if (!Array.isArray(lista)) return "";
+    return lista
+        .map((item) => {
+            if (!item) return "";
+            if (typeof item === "string") return item.trim();
+            if (typeof formatadorItem === "function") return formatadorItem(item);
+            return extrairTextoItemLista(item);
+        })
+        .filter(Boolean)
+        .join("\n");
+}
+
+function normalizarListaInline(lista, formatadorItem) {
+    if (!Array.isArray(lista)) return "";
+    return lista
+        .map((item) => {
+            if (!item) return "";
+            if (typeof item === "string") return item.trim();
+            if (typeof formatadorItem === "function") return formatadorItem(item);
+            return extrairTextoItemLista(item);
+        })
+        .filter(Boolean)
+        .join(", ");
+}
+
+function aplicarPerfilApiNoEstado(payload = {}) {
+    const state = garantirEstadoPerfilGlobal();
+    const cand = payload.candidato || payload.dados || payload;
+    const meta = payload.metadata || cand.metadata || {};
+    const endLista = Array.isArray(cand.endereco)
+        ? cand.endereco
+        : (Array.isArray(payload.endereco) ? payload.endereco : []);
+    const end = endLista[0] || cand.endereco || payload.endereco || {};
+    const telefones = Array.isArray(cand.telefones)
+        ? cand.telefones.filter(Boolean)
+        : (Array.isArray(payload.telefones) ? payload.telefones.filter(Boolean) : []);
+
+    const celularItem = telefones.find((t) =>
+        ["celular", "movel", "móvel", "whatsapp", "pessoal"].includes(
+            String(t?.tipo_telefone || t?.tipo || "").toLowerCase()
+        )
+    ) || telefones[0];
+
+    const fixoItem = telefones.find((t) => t !== celularItem &&
+        ["residencial", "fixo", "telefone", "comercial"].includes(
+            String(t?.tipo_telefone || t?.tipo || "").toLowerCase()
+        )
+    );
+
+    const dp = state.dadosPessoais;
+    dp.nome = cand.nome || cand.nome_completo || meta.nome || meta.nome_completo || dp.nome || "";
+    dp.nascimento = formatarDataBr(cand.data_nascimento || meta.data_nascimento) || dp.nascimento || "";
+    dp.genero = cand.genero || meta.genero || dp.genero || "";
+    dp.estadoCivil = cand.estado_civil || meta.estadoCivil || meta.estado_civil || dp.estadoCivil || "";
+    dp.cpf = formatarCpf(cand.cpf || meta.cpf) || dp.cpf || "";
+    dp.rg = cand.rg || meta.rg || dp.rg || "";
+    dp.email = payload.email || cand.email || meta.email || dp.email || "";
+    dp.celular = formatarTelefone(celularItem?.telefone || celularItem || cand.celular || meta.celular) || dp.celular || "";
+    dp.telefone = formatarTelefone(fixoItem?.telefone || fixoItem || cand.telefone || meta.telefone) || dp.telefone || "";
+    dp.linkedin = cand.linkedin || meta.linkedin || dp.linkedin || "";
+    dp.portfolio = cand.portfolio || meta.portfolio || dp.portfolio || "";
+    dp.cep = end.cep || cand.cep || meta.cep || dp.cep || "";
+    dp.logradouro = end.logradouro || end.rua || cand.logradouro || dp.logradouro || "";
+    dp.numero = end.numero || cand.numero || dp.numero || "";
+    dp.complemento = end.complemento || cand.complemento || dp.complemento || "";
+    dp.bairro = end.bairro || cand.bairro || dp.bairro || "";
+    dp.cidade = end.cidade || cand.cidade || dp.cidade || "";
+    dp.estado = end.estado || end.uf || cand.estado || dp.estado || "";
+
+    const formacoesApi = payload.formacoes || cand.formacoes;
+    if (Array.isArray(formacoesApi) && formacoesApi.length > 0) {
+        state.formacoes = formacoesApi.map((f) =>
+            typeof f === "string"
+                ? { titulo: f }
+                : {
+                      titulo: [f.curso || f.titulo || f.nome, f.instituicao || f.escola]
+                          .filter(Boolean)
+                          .join(" • "),
+                      subtitulo: f.nivel || f.grau || "",
+                      periodo: f.periodo || f.ano_conclusao || ""
+                  }
+        );
+    }
+
+    const experienciasApi = payload.experiencias || cand.experiencias;
+    if (Array.isArray(experienciasApi) && experienciasApi.length > 0) {
+        state.experiencias = experienciasApi.map((ex) =>
+            typeof ex === "string"
+                ? { titulo: ex }
+                : {
+                      titulo: [ex.cargo || ex.titulo || ex.funcao, ex.empresa]
+                          .filter(Boolean)
+                          .join(" • "),
+                      subtitulo: ex.descricao || "",
+                      periodo: ex.periodo || ""
+                  }
+        );
+    }
+
+    const cursosApi = payload.cursos || payload.certificados || cand.cursos || cand.certificados;
+    if (Array.isArray(cursosApi) && cursosApi.length > 0) {
+        state.cursos = cursosApi.map((c) =>
+            typeof c === "string"
+                ? { titulo: c }
+                : {
+                      titulo: [c.nome || c.titulo || c.curso, c.instituicao || c.emissora]
+                          .filter(Boolean)
+                          .join(" • "),
+                      periodo: c.carga_horaria ? `${c.carga_horaria}h` : (c.data_conclusao || c.periodo || "")
+                  }
+        );
+    }
+
+    const idiomasApi = payload.idiomas || cand.idiomas;
+    if (Array.isArray(idiomasApi) && idiomasApi.length > 0) {
+        state.idiomas = idiomasApi.map((id) =>
+            typeof id === "string"
+                ? { titulo: id }
+                : {
+                      titulo: [id.idioma || id.nome || id.titulo, id.nivel]
+                          .filter(Boolean)
+                          .join(" - ")
+                  }
+        );
+    }
+
+    const habilidadesApi = payload.habilidades || cand.habilidades;
+    if (Array.isArray(habilidadesApi) && habilidadesApi.length > 0) {
+        state.habilidades = habilidadesApi.map((h) =>
+            typeof h === "string" ? { titulo: h } : { titulo: h.nome || h.habilidade || h.titulo || "" }
+        ).filter((h) => h.titulo);
+    }
+
+    const divApi = payload.diversidade || cand.diversidade || meta.diversidade;
+    if (divApi && typeof divApi === "object") {
+        state.diversidade = {
+            ...state.diversidade,
+            ...divApi
+        };
+    }
+
+    persistirEstadoPerfilGlobal();
+}
+
+async function buscarPerfilCandidatoApi() {
+    const resp = await fetch("/candidato/perfil", {
+        method: "GET",
+        headers: montarHeadersAuth()
+    });
+
+    if (!resp.ok) {
+        return null;
+    }
+
+    const data = await resp.json().catch(() => null);
+    if (!data || typeof data !== "object") {
+        return null;
+    }
+
+    aplicarPerfilApiNoEstado(data);
+    return obterDadosCandidato();
+}
+
+function normalizarCurriculoItem(cv = {}, indice = 0) {
+    const id = String(cv.id_curriculo ?? cv.id ?? cv.uuid ?? `cv-${indice}`);
+    const titulo = cv.titulo || cv.nome_curriculo || cv.nome || `Currículo ${indice + 1}`;
+    const tipo = cv.tipo || cv.area || cv.categoria || "Currículo";
+    const nomeArquivo = cv.nomeArquivo || cv.nome_arquivo || cv.arquivo_nome || cv.arquivo || "";
+    const tamanhoFormatado =
+        cv.tamanhoFormatado ||
+        cv.tamanho_formatado ||
+        formatarTamanhoArquivo(cv.tamanho_bytes ?? cv.tamanho) ||
+        "";
+    const padrao = Boolean(cv.padrao ?? cv.principal ?? cv.is_padrao ?? indice === 0);
+
+    return {
+        ...cv,
+        id,
+        titulo,
+        tipo,
+        nomeArquivo,
+        tamanhoFormatado,
+        padrao
+    };
+}
+
+async function buscarCurriculosCandidatoApi() {
+    const rotas = ["/curriculos", "/candidato/curriculos"];
+
+    for (const rota of rotas) {
+        try {
+            const resp = await fetch(rota, {
+                method: "GET",
+                headers: montarHeadersAuth()
+            });
+
+            if (resp.status === 404) continue;
+            if (!resp.ok) continue;
+
+            const data = await resp.json().catch(() => null);
+            const listaBruta = Array.isArray(data)
+                ? data
+                : (Array.isArray(data?.curriculos) ? data.curriculos : (Array.isArray(data?.dados) ? data.dados : null));
+
+            if (Array.isArray(listaBruta)) {
+                return listaBruta.map(normalizarCurriculoItem);
+            }
+        } catch (_) {
+            // Tenta a próxima rota candidata
+        }
+    }
+
+    const locais = typeof obterCurriculosLocais === "function" ? obterCurriculosLocais() : [];
+    return Array.isArray(locais) ? locais.map(normalizarCurriculoItem) : [];
+}
+
+async function enviarCandidaturaApi(payload) {
+    const idVaga = payload?.vaga?.id;
+    const candidatosRota = [
+        ...(idVaga ? [{ url: `/vagas/${encodeURIComponent(idVaga)}/candidatar`, method: "POST" }] : []),
+        { url: "/candidaturas", method: "POST" }
+    ];
+
+    let ultimoErro = null;
+
+    for (const tentativa of candidatosRota) {
+        try {
+            const resp = await fetch(tentativa.url, {
+                method: tentativa.method,
+                headers: montarHeadersAuth(),
+                body: JSON.stringify({
+                    id_vaga: idVaga,
+                    id_curriculo: payload.curriculo?.id ?? null,
+                    mensagem: payload.mensagem || "",
+                    dados_candidato: payload.dadosCandidato
+                })
+            });
+
+            if (resp.status === 404) {
+                ultimoErro = new Error("Rota de candidatura não encontrada.");
+                continue;
+            }
+
+            const corpo = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(corpo.erro || corpo.mensagem || `Erro HTTP ${resp.status} ao enviar candidatura.`);
+            }
+
+            return corpo;
+        } catch (err) {
+            ultimoErro = err;
+        }
+    }
+
+    throw ultimoErro || new Error("Não foi possível concluir o envio da candidatura.");
+}
+
 function extrairTextoItemLista(item) {
     if (!item) return "";
     if (typeof item === "string") return item;
@@ -124,11 +436,11 @@ export function obterDadosCandidato() {
         bairro: dp.bairro || "",
         cidade: dp.cidade || "",
         estado: dp.estado || "",
-        formacoesTexto: (state.formacoes || []).map(extrairTextoItemLista).filter(Boolean).join("\n"),
-        experienciasTexto: (state.experiencias || []).map(extrairTextoItemLista).filter(Boolean).join("\n"),
-        cursosTexto: (state.cursos || []).map(extrairTextoItemLista).filter(Boolean).join("\n"),
-        idiomasTexto: (state.idiomas || []).map(extrairTextoItemLista).filter(Boolean).join(", "),
-        habilidadesTexto: (state.habilidades || []).map(extrairTextoItemLista).filter(Boolean).join(", "),
+        formacoesTexto: normalizarListaTexto(state.formacoes),
+        experienciasTexto: normalizarListaTexto(state.experiencias),
+        cursosTexto: normalizarListaTexto(state.cursos),
+        idiomasTexto: normalizarListaInline(state.idiomas),
+        habilidadesTexto: normalizarListaInline(state.habilidades),
         diversidadeTexto: diversidadeResumo
     };
 }
@@ -259,33 +571,68 @@ function garantirEstiloModalCandidatura() {
 }
 
 /**
- * Abre o modal de candidatura para uma vaga.
+ * Abre o modal de candidatura para uma vaga carregando dados do candidato e currículos via API.
  * @param {Object} vaga - { id, titulo, empresa, localidade, modelo, salario }
  * @param {Function} onSucesso - callback opcional após candidatar-se
  */
-export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
+export async function abrirModalCandidatura(vaga = {}, onSucesso = null) {
     garantirEstiloModalCandidatura();
 
     const anterior = document.getElementById("modal-candidatura-backdrop");
     if (anterior) anterior.remove();
 
     const vagaAtual = {
-        id: vaga.id ?? "vaga-atual",
-        titulo: vaga.titulo || "Vaga disponível",
-        empresa: vaga.empresa || "Conecta Talent",
-        localidade: vaga.localidade || "Sorocaba, SP",
-        modelo: vaga.modelo || "Híbrido",
+        id: vaga.id ?? vaga.id_vaga ?? "vaga-atual",
+        titulo: vaga.titulo || vaga.titulo_vaga || "Vaga disponível",
+        empresa: vaga.empresa || vaga.nome_empresa || "Conecta Talent",
+        localidade: vaga.localidade || vaga.localizacao || "Sorocaba, SP",
+        modelo: vaga.modelo || vaga.modalidade || "Híbrido",
         salario: vaga.salario || ""
     };
 
-    const perfilPreenchido = dadosCandidatoEstaoPreenchidos();
-    const curriculos = obterCurriculosCandidato();
-    const padrao = obterCurriculoPadraoCandidato();
+    const backdrop = document.createElement("div");
+    backdrop.id = "modal-candidatura-backdrop";
+    backdrop.className = "mc-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "mc-titulo-modal");
 
-    let curriculoSelecionadoId = padrao ? padrao.id : (curriculos[0]?.id || "");
+    const metaVagaInicial = [vagaAtual.empresa, vagaAtual.localidade, vagaAtual.modelo, vagaAtual.salario]
+        .filter(Boolean)
+        .join(" • ");
+
+    backdrop.innerHTML = `
+        <div class="mc-dialog" onclick="event.stopPropagation()">
+            <header class="mc-header">
+                <div>
+                    <h2 id="mc-titulo-modal" class="mc-titulo">Candidatar-se à vaga</h2>
+                    <p class="mc-vaga-info">
+                        <strong>${escaparHtml(vagaAtual.titulo)}</strong>${metaVagaInicial ? ` — ${escaparHtml(metaVagaInicial)}` : ""}
+                    </p>
+                </div>
+                <button type="button" id="mc-btn-fechar-carregando" class="mc-fechar" aria-label="Fechar modal">✕</button>
+            </header>
+            <div class="mc-box">
+                <p class="mc-vaga-info">Carregando seus dados e currículos...</p>
+            </div>
+        </div>
+    `;
+
+    function fecharModal() {
+        backdrop.remove();
+    }
+
+    backdrop.querySelector("#mc-btn-fechar-carregando")?.addEventListener("click", fecharModal);
+    backdrop.addEventListener("click", fecharModal);
+    document.body.appendChild(backdrop);
+
+    let perfilPreenchido = dadosCandidatoEstaoPreenchidos();
+    let curriculos = [];
+    let curriculoSelecionadoId = "";
     let modoEdicao = false;
+    let enviandoCandidatura = false;
 
-    const base = obterDadosCandidato();
+    let base = obterDadosCandidato();
     let nome = base.nome;
     let nascimento = base.nascimento;
     let genero = base.genero;
@@ -315,15 +662,55 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
     let erroMsg = "";
     let enviadaComSucesso = false;
 
-    const backdrop = document.createElement("div");
-    backdrop.id = "modal-candidatura-backdrop";
-    backdrop.className = "mc-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-labelledby", "mc-titulo-modal");
+    function sincronizarCamposComEstado() {
+        base = obterDadosCandidato();
+        nome = base.nome;
+        nascimento = base.nascimento;
+        genero = base.genero;
+        estadoCivil = base.estadoCivil;
+        cpf = base.cpf;
+        rg = base.rg;
+        email = base.email;
+        celular = base.celular;
+        telefone = base.telefone;
+        linkedin = base.linkedin;
+        portfolio = base.portfolio;
+        cep = base.cep;
+        logradouro = base.logradouro;
+        numero = base.numero;
+        complemento = base.complemento;
+        bairro = base.bairro;
+        cidade = base.cidade;
+        estado = base.estado;
+        formacoesTexto = base.formacoesTexto;
+        experienciasTexto = base.experienciasTexto;
+        cursosTexto = base.cursosTexto;
+        idiomasTexto = base.idiomasTexto;
+        habilidadesTexto = base.habilidadesTexto;
+        diversidadeTexto = base.diversidadeTexto;
+        perfilPreenchido = dadosCandidatoEstaoPreenchidos();
+    }
 
-    function fecharModal() {
-        backdrop.remove();
+    try {
+        const [, curriculosApi] = await Promise.all([
+            buscarPerfilCandidatoApi(),
+            buscarCurriculosCandidatoApi()
+        ]);
+
+        sincronizarCamposComEstado();
+        curriculos = curriculosApi;
+
+        const padraoLocal = typeof obterCurriculoPadraoLocal === "function"
+            ? obterCurriculoPadraoLocal()
+            : null;
+        const padrao = curriculos.find((c) => c.padrao) || padraoLocal || curriculos[0] || null;
+        curriculoSelecionadoId = padrao ? String(padrao.id) : "";
+    } catch (err) {
+        erroMsg = err?.message || "Não foi possível carregar os dados do candidato via API.";
+    }
+
+    if (!document.body.contains(backdrop)) {
+        return;
     }
 
     function irParaMeusDados(exigidoPorSubmissao = false) {
@@ -533,7 +920,7 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
     }
 
     function salvarCamposParaEstado() {
-        return salvarDadosCandidato({
+        const salvo = salvarDadosCandidato({
             nome: nome.trim(),
             nascimento: nascimento.trim(),
             genero: genero.trim(),
@@ -559,6 +946,8 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
             habilidadesTexto,
             diversidadeTexto
         });
+        perfilPreenchido = dadosCandidatoEstaoPreenchidos();
+        return salvo;
     }
 
     function renderizar() {
@@ -567,7 +956,7 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
             .join(" • ");
 
         const curriculoAtualObj =
-            curriculos.find((item) => item.id === curriculoSelecionadoId) || null;
+            curriculos.find((item) => String(item.id) === String(curriculoSelecionadoId)) || null;
 
         backdrop.innerHTML = `
             <div class="mc-dialog" onclick="event.stopPropagation()">
@@ -611,7 +1000,7 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
                             <h3 class="mc-box-titulo">Resumo da candidatura enviada</h3>
                             ${
                                 curriculoAtualObj
-                                    ? `<p class="mc-vaga-info"><strong>Currículo anexado:</strong> ${escaparHtml(curriculoAtualObj.titulo)} (${escaparHtml(curriculoAtualObj.nomeArquivo)})</p>`
+                                    ? `<p class="mc-vaga-info"><strong>Currículo anexado:</strong> ${escaparHtml(curriculoAtualObj.titulo)}${curriculoAtualObj.nomeArquivo ? ` (${escaparHtml(curriculoAtualObj.nomeArquivo)})` : ""}</p>`
                                     : ""
                             }
                             <p class="mc-vaga-info"><strong>Candidato:</strong> ${escaparHtml(nome)} • ${escaparHtml(email)} • ${escaparHtml(celular)}</p>
@@ -635,19 +1024,19 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
                                         ? curriculos
                                               .map(
                                                   (cv) => `
-                                            <label class="mc-cv-opcao ${cv.id === curriculoSelecionadoId ? "is-selecionado" : ""}">
+                                            <label class="mc-cv-opcao ${String(cv.id) === String(curriculoSelecionadoId) ? "is-selecionado" : ""}">
                                                 <input
                                                     type="radio"
                                                     name="mcCurriculo"
                                                     value="${escaparHtml(cv.id)}"
-                                                    ${cv.id === curriculoSelecionadoId ? "checked" : ""}
+                                                    ${String(cv.id) === String(curriculoSelecionadoId) ? "checked" : ""}
                                                 />
                                                 <span>
                                                     <span class="mc-cv-nome">
-                                                        ${escaparHtml(cv.titulo)} (${escaparHtml(cv.tipo)})
+                                                        ${escaparHtml(cv.titulo)}${cv.tipo ? ` (${escaparHtml(cv.tipo)})` : ""}
                                                         ${cv.padrao ? " • <em>Padrão</em>" : ""}
                                                     </span>
-                                                    <span class="mc-cv-meta">${escaparHtml(cv.nomeArquivo)} • ${escaparHtml(cv.tamanhoFormatado)}</span>
+                                                    <span class="mc-cv-meta">${escaparHtml([cv.nomeArquivo, cv.tamanhoFormatado].filter(Boolean).join(" • "))}</span>
                                                 </span>
                                             </label>
                                         `
@@ -675,8 +1064,10 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
                             </div>
 
                             <div class="mc-footer">
-                                <button type="button" id="mc-btn-cancelar" class="mc-btn-secundario">Cancelar</button>
-                                <button type="submit" id="mc-btn-enviar" class="mc-btn-primario">Confirmar e enviar candidatura</button>
+                                <button type="button" id="mc-btn-cancelar" class="mc-btn-secundario" ${enviandoCandidatura ? "disabled" : ""}>Cancelar</button>
+                                <button type="submit" id="mc-btn-enviar" class="mc-btn-primario" ${enviandoCandidatura ? "disabled" : ""}>
+                                    ${enviandoCandidatura ? "Enviando..." : "Confirmar e enviar candidatura"}
+                                </button>
                             </div>
                         </form>
                     `
@@ -760,7 +1151,7 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
             });
         });
 
-        backdrop.querySelector("#mc-form-candidatura")?.addEventListener("submit", (e) => {
+        backdrop.querySelector("#mc-form-candidatura")?.addEventListener("submit", async (e) => {
             e.preventDefault();
 
             const erro = validarCandidatura();
@@ -771,30 +1162,47 @@ export function abrirModalCandidatura(vaga = {}, onSucesso = null) {
             }
 
             const curriculoEscolhido =
-                curriculos.find((item) => item.id === curriculoSelecionadoId) || null;
+                curriculos.find((item) => String(item.id) === String(curriculoSelecionadoId)) || null;
 
             const dadosAtualizados = salvarCamposParaEstado();
 
-            candidaturasEmMemoria.push({
-                id: `cand-${Date.now()}`,
-                vaga: vagaAtual,
-                curriculo: curriculoEscolhido,
-                dadosCandidato: { ...dadosAtualizados },
-                mensagem: mensagem.trim(),
-                enviadaEm: new Date().toLocaleDateString("pt-BR")
-            });
-
-            enviadaComSucesso = true;
+            enviandoCandidatura = true;
             erroMsg = "";
             renderizar();
 
-            if (typeof onSucesso === "function") {
-                onSucesso(candidaturasEmMemoria[candidaturasEmMemoria.length - 1]);
+            try {
+                const registroBase = {
+                    id: `cand-${Date.now()}`,
+                    vaga: vagaAtual,
+                    curriculo: curriculoEscolhido,
+                    dadosCandidato: { ...dadosAtualizados },
+                    mensagem: mensagem.trim(),
+                    enviadaEm: new Date().toLocaleDateString("pt-BR")
+                };
+
+                const respostaApi = await enviarCandidaturaApi(registroBase);
+                const registroFinal = {
+                    ...registroBase,
+                    id: respostaApi?.id_candidatura ?? respostaApi?.id ?? registroBase.id,
+                    respostaApi
+                };
+
+                candidaturasEmMemoria.push(registroFinal);
+                enviandoCandidatura = false;
+                enviadaComSucesso = true;
+                erroMsg = "";
+                renderizar();
+
+                if (typeof onSucesso === "function") {
+                    onSucesso(registroFinal);
+                }
+            } catch (err) {
+                enviandoCandidatura = false;
+                erroMsg = err?.message || "Não foi possível enviar a candidatura via API.";
+                renderizar();
             }
         });
     }
 
-    backdrop.addEventListener("click", fecharModal);
     renderizar();
-    document.body.appendChild(backdrop);
 }

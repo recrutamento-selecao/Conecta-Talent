@@ -1,118 +1,146 @@
 import { criarSidebar } from '../components/sidebar.js';
 import { criarTabela } from '../components/table.js';
-import { obterCandidaturasEnviadas } from './modal-candidatura.js';
 
-const STORAGE_KEY_CANDIDATURAS = 'conecta_talent_minhas_candidaturas_v1';
+function obterTokenAutenticacao() {
+    const chavesPossiveis = [
+        'token',
+        'access_token',
+        'conecta_talent_token',
+        'sb-access-token'
+    ];
 
-// Dados iniciais de exemplo caso o candidato ainda não tenha enviado nenhuma candidatura na sessão
-const CANDIDATURAS_EXEMPLO = [
-    {
-        id: 'cand-demo-1',
-        vagaTitulo: 'Analista de Dados Júnior',
-        empresa: 'Conecta Talent',
-        area: 'Dados',
-        localizacao: 'Sorocaba - SP',
-        modelo: 'Híbrido',
-        curriculoTitulo: 'Currículo Administrativo e Operações',
-        dataEnvio: '28/11/2026',
-        status: 'Em análise',
-        mensagem: 'Tenho experiência com SQL, Excel avançado e dashboards em Power BI.'
-    },
-    {
-        id: 'cand-demo-2',
-        vagaTitulo: 'Desenvolvedor Front-End Júnior',
-        empresa: 'TechNova Soluções',
-        area: 'TI',
-        localizacao: 'São Paulo - SP',
-        modelo: 'Remoto',
-        curriculoTitulo: 'Currículo Tecnologia e Sistemas',
-        dataEnvio: '25/11/2026',
-        status: 'Entrevista agendada',
-        mensagem: 'Disponibilidade imediata para início.'
-    },
-    {
-        id: 'cand-demo-3',
-        vagaTitulo: 'Assistente Administrativo',
-        empresa: 'Grupo Votorantim',
-        area: 'Administrativo',
-        localizacao: 'Votorantim - SP',
-        modelo: 'Presencial',
-        curriculoTitulo: 'Currículo Administrativo e Operações',
-        dataEnvio: '18/11/2026',
-        status: 'Enviada',
-        mensagem: ''
-    },
-    {
-        id: 'cand-demo-4',
-        vagaTitulo: 'UX/UI Designer Júnior',
-        empresa: 'Estúdio Criativo',
-        area: 'Design',
-        localizacao: 'Campinas - SP',
-        modelo: 'Híbrido',
-        curriculoTitulo: 'Currículo Design e Produto',
-        dataEnvio: '10/11/2026',
-        status: 'Finalizada',
-        mensagem: ''
-    }
-];
-
-function carregarCandidaturas() {
-    let salvas = [];
-    try {
-        const bruto = localStorage.getItem(STORAGE_KEY_CANDIDATURAS);
-        if (bruto) {
-            salvas = JSON.parse(bruto) || [];
+    for (const chave of chavesPossiveis) {
+        const valor = localStorage.getItem(chave) || sessionStorage.getItem(chave);
+        if (valor) {
+            try {
+                const parsed = JSON.parse(valor);
+                if (typeof parsed === 'string') return parsed;
+                if (parsed?.access_token) return parsed.access_token;
+                if (parsed?.token) return parsed.token;
+            } catch (_) {
+                return valor;
+            }
         }
-    } catch (_) {
-        salvas = [];
     }
 
-    // Mescla candidaturas enviadas em memória pelo modal-candidatura.js
-    const emMemoria = typeof obterCandidaturasEnviadas === 'function' ? obterCandidaturasEnviadas() : [];
-    const idsExistentes = new Set(salvas.map(c => c.id));
+    for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+            try {
+                const sessao = JSON.parse(localStorage.getItem(k) || 'null');
+                if (sessao?.access_token) return sessao.access_token;
+            } catch (_) {
+                // Ignora falhas de parse
+            }
+        }
+    }
 
-    emMemoria.forEach(item => {
-        if (!idsExistentes.has(item.id)) {
-            salvas.unshift({
-                id: item.id,
-                vagaTitulo: item.vaga?.titulo || 'Vaga disponível',
-                empresa: item.vaga?.empresa || 'Conecta Talent',
-                area: item.vaga?.area || 'Geral',
-                localizacao: item.vaga?.localidade || 'Sorocaba - SP',
-                modelo: item.vaga?.modelo || 'Híbrido',
-                curriculoTitulo: item.curriculo?.titulo || 'Currículo Padrão',
-                dataEnvio: item.enviadaEm || new Date().toLocaleDateString('pt-BR'),
-                status: 'Enviada',
-                mensagem: item.mensagem || ''
-            });
-            idsExistentes.add(item.id);
+    return null;
+}
+
+function formatarDataPtBr(dataIso) {
+    if (!dataIso) return '-';
+    const data = new Date(dataIso);
+    if (Number.isNaN(data.getTime())) return String(dataIso);
+    return data.toLocaleDateString('pt-BR');
+}
+
+function extrairNomeUnidade(item, vaga) {
+    const unidade = vaga.unidade || item.unidade || {};
+    if (typeof unidade === 'string' && unidade.trim()) {
+        return unidade.trim();
+    }
+
+    return (
+        unidade.nome_unidade ||
+        unidade.nome ||
+        unidade.razao_social ||
+        unidade.nome_fantasia ||
+        item.nome_unidade ||
+        vaga.nome_unidade ||
+        item.empresa ||
+        vaga.empresa ||
+        'Unidade não informada'
+    );
+}
+
+function normalizarCandidaturaApi(item) {
+    const vaga = item.vaga || {};
+    const curriculo = item.curriculo || {};
+
+    return {
+        id: item.id_candidatura ?? item.id,
+        id_candidatura: item.id_candidatura ?? item.id,
+        vagaTitulo: item.vaga_titulo || vaga.titulo_vaga || item.vagaTitulo || 'Vaga sem título',
+        empresa: extrairNomeUnidade(item, vaga),
+        area: item.area || vaga.area || 'Geral',
+        localizacao: item.localizacao || vaga.localizacao || 'Localização não informada',
+        modelo: item.modalidade || vaga.modalidade || item.modelo || 'Não informado',
+        curriculoTitulo: item.curriculo_nome || curriculo.nome_curriculo || item.curriculoTitulo || 'Currículo',
+        dataEnvio: formatarDataPtBr(item.data_candidatura || item.dataEnvio),
+        status: item.status_candidatura || item.status || 'Enviada',
+        pretensao_salarial: item.pretensao_salarial ?? null,
+        disponibilidade: item.disponibilidade || '',
+        mensagem: item.mensagem || ''
+    };
+}
+
+async function buscarCandidaturasDaApi() {
+    const token = obterTokenAutenticacao();
+    if (!token) {
+        return {
+            lista: [],
+            erro: 'Sessão não encontrada. Faça login para visualizar as suas candidaturas da API.'
+        };
+    }
+
+    const resposta = await fetch('/candidaturas', {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
         }
     });
 
-    if (salvas.length === 0) {
-        salvas = [...CANDIDATURAS_EXEMPLO];
+    const dados = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) {
+        throw new Error(dados.erro || 'Não foi possível carregar as candidaturas da API.');
     }
 
-    try {
-        localStorage.setItem(STORAGE_KEY_CANDIDATURAS, JSON.stringify(salvas));
-    } catch (_) {
-        // Ignora falhas de storage
-    }
+    const bruta = Array.isArray(dados)
+        ? dados
+        : (Array.isArray(dados.candidaturas) ? dados.candidaturas : []);
 
-    return salvas;
+    return {
+        lista: bruta.map(normalizarCandidaturaApi),
+        erro: ''
+    };
 }
 
-function salvarCandidaturas(lista) {
-    try {
-        localStorage.setItem(STORAGE_KEY_CANDIDATURAS, JSON.stringify(lista));
-    } catch (_) {
-        // Ignora falhas de storage
+async function excluirCandidaturaDaApi(item) {
+    const token = obterTokenAutenticacao();
+    if (!token) {
+        throw new Error('Sessão não encontrada. Faça login novamente.');
+    }
+
+    const idAlvo = item.id_candidatura ?? item.id;
+    const resposta = await fetch(`/candidaturas/${idAlvo}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        }
+    });
+
+    const dados = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) {
+        throw new Error(dados.erro || 'Não foi possível cancelar a candidatura na API.');
     }
 }
 
 function obterIniciaisEmpresa(nome = '') {
     const partes = nome.trim().split(/\s+/).filter(Boolean);
-    if (partes.length === 0) return 'CT';
+    if (partes.length === 0) return 'UN';
     if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
     return (partes[0][0] + partes[1][0]).toUpperCase();
 }
@@ -234,7 +262,9 @@ export function renderMinhasCandidaturas() {
     const conteudoPrincipal = document.createElement('main');
     conteudoPrincipal.className = 'conteudo-principal';
 
-    let todasCandidaturas = carregarCandidaturas();
+    let todasCandidaturas = [];
+    let carregando = true;
+    let erroApi = '';
 
     const filtros = {
         busca: '',
@@ -243,7 +273,6 @@ export function renderMinhasCandidaturas() {
         area: ''
     };
 
-    // Cabeçalho no mesmo padrão do Banco de Talentos
     const headerDiv = document.createElement('div');
     headerDiv.style.cssText = 'display:flex;flex-wrap:wrap;align-items:baseline;gap:16px;margin-bottom:20px;';
     headerDiv.innerHTML = `
@@ -252,7 +281,6 @@ export function renderMinhasCandidaturas() {
     `;
     conteudoPrincipal.appendChild(headerDiv);
 
-    // Barra de filtros (Card branco com borda arredondada igual ao Banco de Talentos)
     const barraFiltros = document.createElement('section');
     barraFiltros.style.cssText = `
         background: #ffffff;
@@ -267,7 +295,19 @@ export function renderMinhasCandidaturas() {
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     `;
 
-    const areasDisponiveis = [...new Set(todasCandidaturas.map(c => c.area).filter(Boolean))];
+    function popularSelectAreas() {
+        const selAreaEl = barraFiltros.querySelector('#filtro-area-candidatura');
+        if (!selAreaEl) return;
+        const valorAtual = selAreaEl.value;
+        const areasDisponiveis = [...new Set(todasCandidaturas.map(c => c.area).filter(Boolean))];
+        selAreaEl.innerHTML = `
+            <option value="">Área: Todas</option>
+            ${areasDisponiveis.map(a => `<option value="${a}">${a}</option>`).join('')}
+        `;
+        if (areasDisponiveis.includes(valorAtual)) {
+            selAreaEl.value = valorAtual;
+        }
+    }
 
     barraFiltros.innerHTML = `
         <div style="position:relative;flex:1;min-width:220px;">
@@ -279,7 +319,7 @@ export function renderMinhasCandidaturas() {
             <input
                 type="text"
                 id="filtro-busca-candidatura"
-                placeholder="Buscar por vaga, empresa ou cidade..."
+                placeholder="Buscar por vaga, unidade ou cidade..."
                 style="width:100%;padding:9px 12px 9px 34px;border:1px solid #cbd5e1;border-radius:10px;font-size:13.5px;color:#0f172a;outline:none;box-sizing:border-box;"
             />
         </div>
@@ -295,13 +335,14 @@ export function renderMinhasCandidaturas() {
         <select id="filtro-modelo-candidatura" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13.5px;color:#0f172a;background:#ffffff;min-width:155px;cursor:pointer;">
             <option value="">Modalidade: Todas</option>
             <option value="Híbrido">Híbrido</option>
+            <option value="Hibrido">Hibrido</option>
             <option value="Remoto">Remoto</option>
             <option value="Presencial">Presencial</option>
+            <option value="Trabalho externo">Trabalho externo</option>
         </select>
 
         <select id="filtro-area-candidatura" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13.5px;color:#0f172a;background:#ffffff;min-width:155px;cursor:pointer;">
             <option value="">Área: Todas</option>
-            ${areasDisponiveis.map(a => `<option value="${a}">${a}</option>`).join('')}
         </select>
 
         <button type="button" id="btn-limpar-filtros-cand" style="
@@ -317,7 +358,10 @@ export function renderMinhasCandidaturas() {
     `;
     conteudoPrincipal.appendChild(barraFiltros);
 
-    // Container da tabela
+    const avisoEstado = document.createElement('div');
+    avisoEstado.style.cssText = 'display:none;margin-bottom:16px;padding:12px 16px;border-radius:12px;font-size:13.5px;';
+    conteudoPrincipal.appendChild(avisoEstado);
+
     const containerTabela = document.createElement('div');
     containerTabela.id = 'container-tabela-minhas-candidaturas';
     conteudoPrincipal.appendChild(containerTabela);
@@ -325,7 +369,7 @@ export function renderMinhasCandidaturas() {
     const colunas = [
         {
             chave: 'vagaTitulo',
-            titulo: 'Vaga / Empresa',
+            titulo: 'Vaga / Unidade',
             ordenavel: true,
             render: (_, item) => {
                 const box = document.createElement('div');
@@ -419,13 +463,46 @@ export function renderMinhasCandidaturas() {
         });
     }
 
-    function removerCandidatura(item) {
-        todasCandidaturas = todasCandidaturas.filter(c => c.id !== item.id);
-        salvarCandidaturas(todasCandidaturas);
-        tabelaInstancia.atualizar(filtrarDados());
+    function atualizarVisao() {
+        const filtrados = filtrarDados();
+        tabelaInstancia.atualizar(filtrados);
+
+        if (erroApi) {
+            avisoEstado.style.display = 'block';
+            avisoEstado.style.background = '#fef2f2';
+            avisoEstado.style.border = '1px solid #fecaca';
+            avisoEstado.style.color = '#991b1b';
+            avisoEstado.textContent = erroApi;
+            return;
+        }
+
+        if (!carregando && filtrados.length === 0) {
+            avisoEstado.style.display = 'block';
+            avisoEstado.style.background = '#f8fafc';
+            avisoEstado.style.border = '1px solid #e2e8f0';
+            avisoEstado.style.color = '#475569';
+            avisoEstado.textContent = todasCandidaturas.length === 0
+                ? 'Você ainda não possui candidaturas cadastradas na API.'
+                : 'Nenhuma candidatura encontrada com os filtros selecionados.';
+            return;
+        }
+
+        avisoEstado.style.display = 'none';
+        avisoEstado.textContent = '';
     }
 
-    const tabelaInstancia = criarTabela(colunas, filtrarDados(), {
+    async function removerCandidatura(item) {
+        try {
+            await excluirCandidaturaDaApi(item);
+            todasCandidaturas = todasCandidaturas.filter(c => c.id !== item.id);
+            popularSelectAreas();
+            atualizarVisao();
+        } catch (err) {
+            alert(err.message || 'Erro ao cancelar candidatura.');
+        }
+    }
+
+    const tabelaInstancia = criarTabela(colunas, [], {
         container: containerTabela,
         selecionavel: true,
         acoes: true,
@@ -437,7 +514,22 @@ export function renderMinhasCandidaturas() {
         }
     });
 
-    // Eventos dos filtros
+    buscarCandidaturasDaApi()
+        .then(({ lista, erro }) => {
+            carregando = false;
+            todasCandidaturas = lista;
+            erroApi = erro;
+            popularSelectAreas();
+            atualizarVisao();
+        })
+        .catch((err) => {
+            carregando = false;
+            todasCandidaturas = [];
+            erroApi = err.message || 'Erro ao buscar candidaturas na API.';
+            popularSelectAreas();
+            atualizarVisao();
+        });
+
     const inputBusca = barraFiltros.querySelector('#filtro-busca-candidatura');
     const selStatus = barraFiltros.querySelector('#filtro-status-candidatura');
     const selModelo = barraFiltros.querySelector('#filtro-modelo-candidatura');
@@ -446,22 +538,22 @@ export function renderMinhasCandidaturas() {
 
     inputBusca?.addEventListener('input', (e) => {
         filtros.busca = e.target.value;
-        tabelaInstancia.atualizar(filtrarDados());
+        atualizarVisao();
     });
 
     selStatus?.addEventListener('change', (e) => {
         filtros.status = e.target.value;
-        tabelaInstancia.atualizar(filtrarDados());
+        atualizarVisao();
     });
 
     selModelo?.addEventListener('change', (e) => {
         filtros.modelo = e.target.value;
-        tabelaInstancia.atualizar(filtrarDados());
+        atualizarVisao();
     });
 
     selArea?.addEventListener('change', (e) => {
         filtros.area = e.target.value;
-        tabelaInstancia.atualizar(filtrarDados());
+        atualizarVisao();
     });
 
     btnLimpar?.addEventListener('click', () => {
@@ -473,7 +565,7 @@ export function renderMinhasCandidaturas() {
         if (selStatus) selStatus.value = '';
         if (selModelo) selModelo.value = '';
         if (selArea) selArea.value = '';
-        tabelaInstancia.atualizar(filtrarDados());
+        atualizarVisao();
     });
 
     containerPagina.appendChild(conteudoPrincipal);
