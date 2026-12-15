@@ -70,10 +70,12 @@ const MENUS_POR_PERFIL = {
         {
             id: "configuracao", icone: "assets/icons/settings-branco.svg", texto: "Configuração",
             submenu: [
+                { texto: "Adicionar filial", href: "#adicionar-filial" },
                 { texto: "Dados da empresa", href: "#dados-empresa" },
                 { texto: "Segurança", href: "#seguranca-empresa" }
             ]
         }
+
     ],
 
     recrutador: [

@@ -27,6 +27,9 @@ import { abrirModalConfirmacaoCandidatura } from '../components/modal-confirmar-
 import { criarBannerCookies, obterConsentimentoCookies } from '../components/banner-cookies.js';
 import { renderTipoCadastro } from '../pages/tipo-cadastro.js';
 import { renderBancoTalentos } from '../pages/banco-talentos.js';
+import { renderAdicionarFilial } from '../pages/adicionar-filial.js';
+import { renderMeusDadosEmpresa } from '../pages/meus-dados-empresa.js';
+
 
 function removerBannerCookies() {
     const banner = document.getElementById('banner-cookies-conectatalent');
@@ -55,6 +58,8 @@ function trocarEstiloPagina(nomePagina) {
     }
 
     const estilosMap = {
+        "meus-dados-empresa": './view/css/meus-dados-empresa.css',
+        "adicionar-filial": './view/css/adicionar-filial.css',
         "banco-talentos": './view/css/banco-talentos.css',
         "tipo-cadastro": './view/css/tipo-cadastro.css',
         "modal-detalhes-vaga": './css/modal-detalhes-vaga.css',
@@ -110,10 +115,18 @@ export function iniciarRouter() {
         let ehHome = false;
 
         switch (hash) {
+             case "#dados-empresa":
+                trocarEstiloPagina('dados-empresa');
+                app.appendChild(renderMeusDadosEmpresa());
+                break;
+            case "#adicionar-filial":
+                trocarEstiloPagina('adicionar-filial');
+                app.appendChild(renderAdicionarFilial());
+                break;
             case "#banco-talentos":
-            trocarEstiloPagina('banco-talentos');
-            app.appendChild(renderBancoTalentos());
-            break;
+                trocarEstiloPagina('banco-talentos');
+                app.appendChild(renderBancoTalentos());
+                break;
             case "#tipo-cadastro":
                 trocarEstiloPagina('tipo-cadastro');
                 app.appendChild(renderTipoCadastro());
