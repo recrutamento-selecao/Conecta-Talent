@@ -1,0 +1,197 @@
+body:has(.page-suporte),
+html:has(.page-suporte) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden;
+}
+
+.page-suporte {
+    width: 100vw !important;
+    max-width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-white);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.page-suporte *,
+.page-suporte *::before,
+.page-suporte *::after {
+    box-sizing: border-box;
+}
+
+.page-suporte main.main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 4% 1.5rem;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+.page-suporte .container {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+}
+
+.hero-suporte {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.hero-suporte .cabecalho-secao-centro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    max-width: 750px;
+    margin: 0 auto !important;
+    padding: 0 !important;
+}
+
+.hero-suporte .tag-secao {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 0.35rem;
+    display: inline-block;
+}
+
+.hero-suporte .titulo-secao {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.5px;
+}
+
+.hero-suporte .subtitulo-secao {
+    font-size: 0.98rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    max-width: 600px;
+    margin: 0 !important;
+}
+
+.page-suporte .como-funciona-secao {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 0 !important;
+    margin-top: 0.65rem !important;
+    margin-bottom: 0 !important;
+}
+
+.form-suporte {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    width: 100%;
+    max-width: 650px;
+    background: var(--bg-white);
+    padding: 1.75rem 2rem;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
+    margin: 0 !important;
+}
+
+.form-suporte input,
+.form-suporte select,
+.form-suporte textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.7rem 0.95rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-light);
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: var(--transition);
+}
+
+.form-suporte input::placeholder,
+.form-suporte textarea::placeholder {
+    color: var(--text-muted);
+}
+
+.form-suporte input:focus,
+.form-suporte select:focus,
+.form-suporte textarea:focus {
+    border-color: var(--primary-color);
+    background-color: var(--bg-white);
+    box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.15);
+}
+
+.form-suporte textarea {
+    min-height: 95px;
+    resize: vertical;
+}
+
+.form-suporte button,
+.form-suporte .btn-buscar-vagas {
+    width: 100%;
+    padding: 0.85rem 1.5rem;
+    background-color: var(--primary-color);
+    color: var(--bg-white);
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-top: 0.35rem;
+}
+
+.form-suporte button:hover,
+.form-suporte .btn-buscar-vagas:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+.form-suporte button:active,
+.form-suporte .btn-buscar-vagas:active {
+    transform: scale(0.99);
+}
+
+@media (max-width: 768px) {
+    .page-suporte main.main {
+        padding: 1.25rem 1rem 1.5rem;
+        gap: 0.85rem;
+    }
+
+    .page-suporte .como-funciona-secao {
+        margin-top: 0.5rem !important;
+    }
+
+    .hero-suporte .titulo-secao {
+        font-size: 1.7rem;
+    }
+
+    .form-suporte {
+        padding: 1.35rem;
+        gap: 0.8rem;
+    }
+}
