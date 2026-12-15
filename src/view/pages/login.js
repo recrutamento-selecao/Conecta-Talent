@@ -92,6 +92,7 @@ async function sincronizarSessaoOAuthSeExistir() {
     ).toLowerCase();
 
     localStorage.setItem('token', session.access_token);
+    localStorage.removeItem('usuario');
     if (session.user) {
         localStorage.setItem('usuarioLogado', JSON.stringify(session.user));
     }
@@ -119,6 +120,12 @@ async function sincronizarSessaoOAuthSeExistir() {
         sessionStorage.removeItem('oauthAguardandoRetorno');
         sessionStorage.setItem('cadastroOAuthPendente', perfilFinal);
 
+        if (!resp.ok || dados?.cadastro_completo === false) {
+            window.location.hash =
+                perfilFinal === 'empresa' ? '#cadastro-empresa' : '#cadastro-candidato';
+            return true;
+        }
+
         if (dados?.rota_destino) {
             window.location.hash = dados.rota_destino;
         } else if (perfilFinal === 'empresa') {
@@ -131,6 +138,7 @@ async function sincronizarSessaoOAuthSeExistir() {
     } catch (erro) {
         console.error('Erro ao sincronizar perfil OAuth no backend:', erro);
         sessionStorage.removeItem('oauthAguardandoRetorno');
+        sessionStorage.setItem('cadastroOAuthPendente', perfilSelecionado);
         window.location.hash =
             perfilSelecionado === 'empresa' ? '#cadastro-empresa' : '#cadastro-candidato';
         return true;
@@ -138,7 +146,9 @@ async function sincronizarSessaoOAuthSeExistir() {
 }
 
 export function renderLogin() {
-    sincronizarSessaoOAuthSeExistir();
+    sincronizarSessaoOAuthSeExistir().catch((erro) => {
+        console.error('Erro na sincronização OAuth:', erro);
+    });
 
     const container = document.createElement('div');
     container.id = 'login-container';
@@ -226,7 +236,15 @@ export function renderLogin() {
     btnEmpresa.className = 'perfil';
     btnEmpresa.textContent = 'Empresa';
 
-    let perfilSelecionado = localStorage.getItem('perfilSelecionado') || 'candidato';
+    const temRetornoOAuth =
+        sessionStorage.getItem('oauthAguardandoRetorno') === '1' ||
+        Boolean(extrairTokensDoHash()?.accessToken);
+
+    let perfilSelecionado = temRetornoOAuth
+        ? (localStorage.getItem('perfilSelecionado') || 'candidato').toLowerCase()
+        : 'candidato';
+
+    localStorage.setItem('perfilSelecionado', perfilSelecionado);
 
     const aplicarPerfilVisual = () => {
         if (perfilSelecionado === 'empresa') {
@@ -369,6 +387,8 @@ export function renderLogin() {
     `;
 
     async function iniciarLoginSocial(provider) {
+        const providerSupabase = provider === 'microsoft' ? 'azure' : provider;
+
         localStorage.setItem('perfilSelecionado', perfilSelecionado);
         sessionStorage.setItem('oauthAguardandoRetorno', '1');
 
@@ -379,7 +399,7 @@ export function renderLogin() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    provider,
+                    provider: providerSupabase,
                     redirectTo: destinoRetorno
                 })
             });
@@ -400,7 +420,7 @@ export function renderLogin() {
     }
 
     btnGoogle.addEventListener('click', () => iniciarLoginSocial('google'));
-    btnMicrosoft.addEventListener('click', () => iniciarLoginSocial('microsoft'));
+    btnMicrosoft.addEventListener('click', () => iniciarLoginSocial('azure'));
 
     botoesSociais.append(btnGoogle, btnMicrosoft);
 
@@ -471,6 +491,7 @@ export function renderLogin() {
                     });
                 }
 
+                localStorage.removeItem('usuario');
                 localStorage.setItem(
                     'usuarioLogado',
                     JSON.stringify(

@@ -2,6 +2,15 @@ import { supabase, supabaseAdmin } from "../config/supabase.js";
 import UsuarioModel from "../models/usuarioModel.js";
 import CandidatoModel from "../models/candidatoModel.js";
 import EnderecoModel from "../models/enderecoModel.js";
+import UnidadeModel from "../models/unidadeModel.js";
+
+async function limparSeguro(acao) {
+    try {
+        await acao();
+    } catch {
+        // Ignora falhas durante o rollback
+    }
+}
 
 function formatarCPF(cpf) {
     const digitos = String(cpf || "").replace(/\D/g, "");
@@ -133,6 +142,7 @@ class AuthService {
             throw new Error("ID do usuário OAuth não informado.");
         }
 
+        const db = supabaseAdmin || supabase;
         const perfilBruto = String(perfil_usuario || "candidato").trim().toLowerCase();
         const perfilBanco = perfilBruto === "empresa" ? "Empresa" : "Candidato";
         const perfilFront = perfilBanco.toLowerCase();
@@ -149,34 +159,38 @@ class AuthService {
         }
 
         if (supabaseAdmin?.auth?.admin) {
-            await supabaseAdmin.auth.admin
-                .updateUserById(id_usuario, {
+            await limparSeguro(() =>
+                supabaseAdmin.auth.admin.updateUserById(id_usuario, {
                     user_metadata: {
                         ...userMetadata,
                         perfil: perfilFront
                     }
                 })
-                .catch(() => {});
+            );
         }
 
         let cadastroCompleto = false;
 
         if (perfilFront === "empresa") {
-            const { data: empresaExistente } = await supabaseAdmin
+            const { data: empresaExistente, error: erroEmpresa } = await db
                 .from("empresa")
                 .select("id_empresa")
                 .eq("id_usuario", id_usuario)
                 .maybeSingle();
 
-            cadastroCompleto = Boolean(empresaExistente?.id_empresa);
+            if (!erroEmpresa) {
+                cadastroCompleto = Boolean(empresaExistente?.id_empresa);
+            }
         } else {
-            const { data: candidatoExistente } = await supabaseAdmin
+            const { data: candidatoExistente, error: erroCandidato } = await db
                 .from("candidato")
                 .select("id_usuario")
                 .eq("id_usuario", id_usuario)
                 .maybeSingle();
 
-            cadastroCompleto = Boolean(candidatoExistente?.id_usuario);
+            if (!erroCandidato) {
+                cadastroCompleto = Boolean(candidatoExistente?.id_usuario);
+            }
         }
 
         const rotaDestino = cadastroCompleto
@@ -315,28 +329,28 @@ class AuthService {
                 telefone: telefoneCriado
             };
         } catch (err) {
-            if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
-                await supabaseAdmin
-                    .from("usuario_telefone")
-                    .delete()
-                    .eq("id_usuario", idUsuario)
-                    .eq("id_telefone", telefoneCriado.id_telefone)
-                    .catch(() => {});
-            }
-            if (telefoneCriado?.id_telefone) {
-                await supabaseAdmin
-                    .from("telefone")
-                    .delete()
-                    .eq("id_telefone", telefoneCriado.id_telefone)
-                    .catch(() => {});
-            }
-            if (enderecoCriado?.id_endereco) {
-                await EnderecoModel.excluir(enderecoCriado.id_endereco).catch(() => {});
-            }
-            if (usuarioCriado) {
-                await UsuarioModel.excluir(idUsuario).catch(() => {});
-            }
-            await supabaseAdmin.auth.admin.deleteUser(idUsuario).catch(() => {});
+            await limparSeguro(async () => {
+                if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
+                    await supabaseAdmin
+                        .from("usuario_telefone")
+                        .delete()
+                        .eq("id_usuario", idUsuario)
+                        .eq("id_telefone", telefoneCriado.id_telefone);
+                }
+                if (telefoneCriado?.id_telefone) {
+                    await supabaseAdmin
+                        .from("telefone")
+                        .delete()
+                        .eq("id_telefone", telefoneCriado.id_telefone);
+                }
+                if (enderecoCriado?.id_endereco) {
+                    await EnderecoModel.excluir(enderecoCriado.id_endereco);
+                }
+                if (usuarioCriado) {
+                    await UsuarioModel.excluir(idUsuario);
+                }
+                await supabaseAdmin.auth.admin.deleteUser(idUsuario);
+            });
             throw new Error(`Erro ao salvar perfil do candidato: ${err.message}`);
         }
     }
@@ -357,6 +371,7 @@ class AuthService {
         } = dados;
 
         const nomeExibicao = String(nome || "").trim();
+        const cpfFormatado = formatarCPF(cpf);
         const telefonePartes = separarTelefone({
             ...dados,
             tipo_telefone: dados?.tipo_telefone || "Celular"
@@ -365,6 +380,23 @@ class AuthService {
         if (!telefonePartes.ddd || !telefonePartes.numero) {
             throw new Error("DDD e número de telefone são obrigatórios.");
         }
+
+        const { data: cpfEmUso } = await supabaseAdmin
+            .from("candidato")
+            .select("id_usuario")
+            .eq("cpf", cpfFormatado)
+            .neq("id_usuario", idUsuario)
+            .maybeSingle();
+
+        if (cpfEmUso) {
+            throw new Error("Este CPF já está cadastrado em outra conta de candidato.");
+        }
+
+        const { data: candidatoExistente } = await supabaseAdmin
+            .from("candidato")
+            .select("*")
+            .eq("id_usuario", idUsuario)
+            .maybeSingle();
 
         let enderecoCriado = null;
         let telefoneCriado = null;
@@ -392,31 +424,7 @@ class AuthService {
                 });
             }
 
-            const { data: telData, error: telError } = await supabaseAdmin
-                .from("telefone")
-                .insert({
-                    ddi: telefonePartes.ddi,
-                    ddd: telefonePartes.ddd,
-                    numero: telefonePartes.numero
-                })
-                .select()
-                .single();
-
-            if (telError) throw telError;
-            telefoneCriado = telData;
-
-            const { error: vincError } = await supabaseAdmin
-                .from("usuario_telefone")
-                .insert({
-                    id_usuario: idUsuario,
-                    id_telefone: telefoneCriado.id_telefone,
-                    tipo_telefone: telefonePartes.tipo_telefone
-                });
-
-            if (vincError) throw vincError;
-            vinculoTelefoneCriado = true;
-
-            enderecoCriado = await EnderecoModel.criar({
+            const payloadEndereco = {
                 logradouro: endereco.logradouro.trim().slice(0, 150),
                 numero: endereco.numero.trim().slice(0, 10),
                 complemento: endereco.complemento?.trim()?.slice(0, 100) || null,
@@ -424,17 +432,83 @@ class AuthService {
                 cidade: endereco.cidade.trim().slice(0, 100),
                 estado: endereco.estado.trim().toUpperCase().slice(0, 2),
                 cep: formatarCEP(endereco.cep)
-            });
+            };
 
-            const candidatoCriado = await CandidatoModel.criar({
-                id_usuario: idUsuario,
-                id_endereco: enderecoCriado.id_endereco,
-                nome: nomeExibicao.slice(0, 150),
-                cpf: formatarCPF(cpf),
-                data_nascimento,
-                linkedin: linkedin?.trim()?.slice(0, 255) || null,
-                url_portfolio: url_portfolio?.trim()?.slice(0, 255) || null
-            });
+            let idEnderecoFinal;
+            if (candidatoExistente?.id_endereco) {
+                const { error: erroEnd } = await supabaseAdmin
+                    .from("endereco")
+                    .update(payloadEndereco)
+                    .eq("id_endereco", candidatoExistente.id_endereco);
+
+                if (erroEnd) throw erroEnd;
+                idEnderecoFinal = candidatoExistente.id_endereco;
+            } else {
+                enderecoCriado = await EnderecoModel.criar(payloadEndereco);
+                idEnderecoFinal = enderecoCriado.id_endereco;
+            }
+
+            const { data: telExistente } = await supabaseAdmin
+                .from("usuario_telefone")
+                .select("id_telefone")
+                .eq("id_usuario", idUsuario)
+                .limit(1);
+
+            if (!telExistente || telExistente.length === 0) {
+                const { data: telData, error: telError } = await supabaseAdmin
+                    .from("telefone")
+                    .insert({
+                        ddi: telefonePartes.ddi,
+                        ddd: telefonePartes.ddd,
+                        numero: telefonePartes.numero
+                    })
+                    .select()
+                    .single();
+
+                if (telError) throw telError;
+                telefoneCriado = telData;
+
+                const { error: vincError } = await supabaseAdmin
+                    .from("usuario_telefone")
+                    .insert({
+                        id_usuario: idUsuario,
+                        id_telefone: telefoneCriado.id_telefone,
+                        tipo_telefone: telefonePartes.tipo_telefone
+                    });
+
+                if (vincError) throw vincError;
+                vinculoTelefoneCriado = true;
+            }
+
+            let candidatoFinal;
+            if (candidatoExistente) {
+                const { data: atualizado, error: erroUpdate } = await supabaseAdmin
+                    .from("candidato")
+                    .update({
+                        id_endereco: idEnderecoFinal,
+                        nome: nomeExibicao.slice(0, 150),
+                        cpf: cpfFormatado,
+                        data_nascimento,
+                        linkedin: linkedin?.trim()?.slice(0, 255) || null,
+                        url_portfolio: url_portfolio?.trim()?.slice(0, 255) || null
+                    })
+                    .eq("id_usuario", idUsuario)
+                    .select()
+                    .single();
+
+                if (erroUpdate) throw erroUpdate;
+                candidatoFinal = atualizado;
+            } else {
+                candidatoFinal = await CandidatoModel.criar({
+                    id_usuario: idUsuario,
+                    id_endereco: idEnderecoFinal,
+                    nome: nomeExibicao.slice(0, 150),
+                    cpf: cpfFormatado,
+                    data_nascimento,
+                    linkedin: linkedin?.trim()?.slice(0, 255) || null,
+                    url_portfolio: url_portfolio?.trim()?.slice(0, 255) || null
+                });
+            }
 
             return {
                 user: {
@@ -444,29 +518,29 @@ class AuthService {
                     perfil_usuario: "Candidato"
                 },
                 usuario: usuarioBanco,
-                candidato: candidatoCriado,
-                endereco: enderecoCriado,
+                candidato: candidatoFinal,
+                endereco: enderecoCriado || { id_endereco: idEnderecoFinal },
                 telefone: telefoneCriado
             };
         } catch (err) {
-            if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
-                await supabaseAdmin
-                    .from("usuario_telefone")
-                    .delete()
-                    .eq("id_usuario", idUsuario)
-                    .eq("id_telefone", telefoneCriado.id_telefone)
-                    .catch(() => {});
-            }
-            if (telefoneCriado?.id_telefone) {
-                await supabaseAdmin
-                    .from("telefone")
-                    .delete()
-                    .eq("id_telefone", telefoneCriado.id_telefone)
-                    .catch(() => {});
-            }
-            if (enderecoCriado?.id_endereco) {
-                await EnderecoModel.excluir(enderecoCriado.id_endereco).catch(() => {});
-            }
+            await limparSeguro(async () => {
+                if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
+                    await supabaseAdmin
+                        .from("usuario_telefone")
+                        .delete()
+                        .eq("id_usuario", idUsuario)
+                        .eq("id_telefone", telefoneCriado.id_telefone);
+                }
+                if (telefoneCriado?.id_telefone) {
+                    await supabaseAdmin
+                        .from("telefone")
+                        .delete()
+                        .eq("id_telefone", telefoneCriado.id_telefone);
+                }
+                if (enderecoCriado?.id_endereco) {
+                    await EnderecoModel.excluir(enderecoCriado.id_endereco);
+                }
+            });
             throw new Error(`Erro ao completar perfil do candidato: ${err.message}`);
         }
     }
@@ -579,7 +653,7 @@ class AuthService {
             if (empError) throw empError;
             empresaCriada = empresaSalva;
 
-            if (dados?.unidade && empresaCriada?.id_empresa) {
+            if (dados?.unidade && empresaCriada?.id_empresa && UnidadeModel?.criar) {
                 const unidadeDados = dados.unidade;
                 const unidadeEndereco = unidadeDados.endereco || enderecoDados;
                 const enderecoUnidade = await EnderecoModel.criar({
@@ -592,20 +666,11 @@ class AuthService {
                     cep: formatarCEP(unidadeEndereco.cep)
                 });
 
-                const { error: uniError } = await supabaseAdmin
-                    .from("unidade_empresa")
-                    .insert({
-                        id_empresa: empresaCriada.id_empresa,
-                        id_endereco: enderecoUnidade.id_endereco,
-                        nome_fantasia: String(unidadeDados.nome_fantasia || nomeFantasia).trim().slice(0, 150),
-                        cnpj: formatarCNPJ(unidadeDados.cnpj || cnpjFormatado),
-                        tipo_unidade: String(unidadeDados.tipo_unidade || "Matriz").trim().slice(0, 50)
-                    });
-
-                if (uniError) {
-                    await EnderecoModel.excluir(enderecoUnidade.id_endereco).catch(() => {});
-                    throw uniError;
-                }
+                await UnidadeModel.criar(empresaCriada.id_empresa, enderecoUnidade.id_endereco, {
+                    nome_fantasia: String(unidadeDados.nome_fantasia || nomeFantasia).trim().slice(0, 150),
+                    cnpj: formatarCNPJ(unidadeDados.cnpj || cnpjFormatado).replace(/\D/g, ""),
+                    tipo_estabelecimento: String(unidadeDados.tipo_unidade || unidadeDados.tipo_estabelecimento || "Matriz").trim().slice(0, 30)
+                });
             }
 
             return {
@@ -620,31 +685,30 @@ class AuthService {
                 telefone: telefoneCriado
             };
         } catch (err) {
-            if (empresaCriada?.id_empresa) {
-                await supabaseAdmin
-                    .from("empresa")
-                    .delete()
-                    .eq("id_empresa", empresaCriada.id_empresa)
-                    .catch(() => {});
-            }
-            if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
-                await supabaseAdmin
-                    .from("usuario_telefone")
-                    .delete()
-                    .eq("id_usuario", idUsuario)
-                    .eq("id_telefone", telefoneCriado.id_telefone)
-                    .catch(() => {});
-            }
-            if (telefoneCriado?.id_telefone) {
-                await supabaseAdmin
-                    .from("telefone")
-                    .delete()
-                    .eq("id_telefone", telefoneCriado.id_telefone)
-                    .catch(() => {});
-            }
-            if (enderecoCriado?.id_endereco) {
-                await EnderecoModel.excluir(enderecoCriado.id_endereco).catch(() => {});
-            }
+            await limparSeguro(async () => {
+                if (empresaCriada?.id_empresa) {
+                    await supabaseAdmin
+                        .from("empresa")
+                        .delete()
+                        .eq("id_empresa", empresaCriada.id_empresa);
+                }
+                if (vinculoTelefoneCriado && telefoneCriado?.id_telefone) {
+                    await supabaseAdmin
+                        .from("usuario_telefone")
+                        .delete()
+                        .eq("id_usuario", idUsuario)
+                        .eq("id_telefone", telefoneCriado.id_telefone);
+                }
+                if (telefoneCriado?.id_telefone) {
+                    await supabaseAdmin
+                        .from("telefone")
+                        .delete()
+                        .eq("id_telefone", telefoneCriado.id_telefone);
+                }
+                if (enderecoCriado?.id_endereco) {
+                    await EnderecoModel.excluir(enderecoCriado.id_endereco);
+                }
+            });
             throw new Error(`Erro ao completar perfil da empresa: ${err.message}`);
         }
     }

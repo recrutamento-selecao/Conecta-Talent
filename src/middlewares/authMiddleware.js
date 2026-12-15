@@ -1,5 +1,17 @@
 import { supabase } from "../config/supabase.js";
 
+function ehErroDeRede(mensagem = "") {
+    const msg = String(mensagem || "").toLowerCase();
+    return (
+        msg.includes("fetch failed") ||
+        msg.includes("network") ||
+        msg.includes("enotfound") ||
+        msg.includes("econnrefused") ||
+        msg.includes("etimedout") ||
+        msg.includes("socket")
+    );
+}
+
 class AuthMiddleware {
     static async validarToken(req, res, next) {
         try {
@@ -17,19 +29,40 @@ class AuthMiddleware {
                 });
             }
 
-            const { data, error } = await supabase.auth.getUser(token);
+            let resultado = await supabase.auth.getUser(token);
 
-            if (error || !data?.user) {
+            if (resultado.error && ehErroDeRede(resultado.error.message)) {
+                await new Promise((resolve) => setTimeout(resolve, 250));
+                resultado = await supabase.auth.getUser(token);
+            }
+
+            const { data, error } = resultado;
+
+            if (error) {
+                if (ehErroDeRede(error.message)) {
+                    return res.status(503).json({
+                        erro: `Falha de comunicação com o serviço de autenticação: ${error.message}`
+                    });
+                }
+
                 return res.status(401).json({
-                    erro: `Token inválido ou expirado: ${error?.message || "sessão não encontrada"}`
+                    erro: `Token inválido ou expirado: ${error.message || "sessão não encontrada"}`
+                });
+            }
+
+            if (!data?.user) {
+                return res.status(401).json({
+                    erro: "Token inválido ou expirado: sessão não encontrada"
                 });
             }
 
             req.usuario = data.user;
+            req.user = data.user;
             req.token = token;
             return next();
         } catch (err) {
-            return res.status(500).json({
+            const status = ehErroDeRede(err?.message) ? 503 : 500;
+            return res.status(status).json({
                 erro: `Erro ao validar a autenticação: ${err.message}`
             });
         }

@@ -496,29 +496,41 @@ async function buscarEnderecoPorCEP(cepFormatado) {
     }
 }
 
+async function obterTokenAtual() {
+    try {
+        if (supabase?.auth?.getSession) {
+            const { data } = await supabase.auth.getSession();
+            if (data?.session?.access_token) {
+                localStorage.setItem('token', data.session.access_token);
+                return data.session.access_token;
+            }
+        }
+    } catch {
+        // Ignora erro ao consultar sessão
+    }
+
+    return localStorage.getItem('token') || '';
+}
+
 async function obterDadosSessaoLogada() {
     let email = '';
     let nome = '';
 
     try {
-        for (const chave of ['usuarioLogado', 'usuario']) {
-            const raw = localStorage.getItem(chave);
-            if (!raw) continue;
+        localStorage.removeItem('usuario');
+        const raw = localStorage.getItem('usuarioLogado');
+        if (raw) {
             const parsed = JSON.parse(raw);
-            if (!email) {
-                email =
-                    parsed?.email ||
-                    parsed?.user?.email ||
-                    parsed?.user_metadata?.email ||
-                    '';
-            }
-            if (!nome) {
-                nome =
-                    parsed?.user_metadata?.full_name ||
-                    parsed?.user_metadata?.name ||
-                    parsed?.nome ||
-                    '';
-            }
+            email =
+                parsed?.email ||
+                parsed?.user?.email ||
+                parsed?.user_metadata?.email ||
+                '';
+            nome =
+                parsed?.user_metadata?.full_name ||
+                parsed?.user_metadata?.name ||
+                parsed?.nome ||
+                '';
         }
     } catch {
         // Ignora erro de parse
@@ -562,12 +574,9 @@ async function obterDadosSessaoLogada() {
 export function renderCadastroCandidato() {
     ativarEstiloCadastroCandidato();
 
-    const fluxoOAuth =
-        sessionStorage.getItem('cadastroOAuthPendente') === 'candidato' ||
-        (localStorage.getItem('perfilSelecionado') === 'candidato' && Boolean(localStorage.getItem('token')));
+    const fluxoOAuth = sessionStorage.getItem('cadastroOAuthPendente') === 'candidato';
 
     let etapaAtual = 1;
-    const tokenSessao = localStorage.getItem('token') || '';
 
     const estadoCandidato = {
         dadosPessoais: {
@@ -881,7 +890,7 @@ export function renderCadastroCandidato() {
 
         const inputEmail = form1.querySelector('input[name="email"]');
         const inputNome = form1.querySelector('input[name="nome"]');
-        if ((inputEmail && !inputEmail.value) || (inputNome && !inputNome.value)) {
+        if (fluxoOAuth && ((inputEmail && !inputEmail.value) || (inputNome && !inputNome.value))) {
             obterDadosSessaoLogada().then(({ email, nome }) => {
                 if (inputEmail && email && !inputEmail.value) {
                     inputEmail.value = email;
@@ -1064,14 +1073,15 @@ export function renderCadastroCandidato() {
             };
 
             try {
-                const usarCompletarPerfil = fluxoOAuth && Boolean(tokenSessao);
+                const tokenAtual = await obterTokenAtual();
+                const usarCompletarPerfil = fluxoOAuth && Boolean(tokenAtual);
                 const endpoint = usarCompletarPerfil
                     ? '/autenticacao/candidato/completar-perfil'
                     : '/autenticacao/cadastro/candidato';
 
                 const headers = {
                     'Content-Type': 'application/json',
-                    ...(usarCompletarPerfil ? { Authorization: `Bearer ${tokenSessao}` } : {})
+                    ...(usarCompletarPerfil ? { Authorization: `Bearer ${tokenAtual}` } : {})
                 };
 
                 const resposta = await fetch(endpoint, {
