@@ -1,6 +1,6 @@
 const ARQUIVOS_BANNER_REDEFINICAO = {
-    etapaForm: ['banner-redefinir-senha.png', 'banner-confirmacao-senha.png'],
-    etapaSucesso: ['banner-senha-redefinida.png', 'banner-confirmacao-senha.png']
+    etapaForm: ['banner-redefinir-senha.png', 'banner-confirmacao-senha.png', 'banner-confirmacao-senha.png.png'],
+    etapaSucesso: ['banner-senha-redefinida.png', 'banner-confirmacao-senha.png', 'banner-confirmacao-senha.png.png']
 };
 
 function montarCandidatosImagem(listaNomes, imagemCustomizada) {
@@ -24,8 +24,7 @@ function aplicarImagemComTentativas(imgEl, candidatos, altTexto) {
     let indice = 0;
     const tentarProximo = () => {
         if (indice >= candidatos.length) return;
-        const urlAtual = candidatos[indice++];
-        imgEl.src = urlAtual;
+        imgEl.src = candidatos[indice++];
     };
 
     imgEl.onerror = tentarProximo;
@@ -40,14 +39,14 @@ export function renderRedefinirSenha(container, callbacks = {}) {
     let enviando = false;
 
     const iconeOlhoAberto = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
             <circle cx="12" cy="12" r="3"></circle>
         </svg>
     `;
 
     const iconeOlhoFechado = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
             <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
             <line x1="1" y1="1" x2="23" y2="23"></line>
@@ -55,14 +54,14 @@ export function renderRedefinirSenha(container, callbacks = {}) {
     `;
 
     const iconeCadeado = `
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
         </svg>
     `;
 
     const iconeEmailSucesso = `
-        <svg width="68" height="56" viewBox="0 0 72 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="68" height="56" viewBox="0 0 72 58" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <rect x="10" y="6" width="44" height="36" rx="5" fill="#93C5FD"/>
             <path d="M14 14H48" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
             <path d="M14 21H40" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
@@ -87,80 +86,109 @@ export function renderRedefinirSenha(container, callbacks = {}) {
 
         container.innerHTML = `
             <style>
+                html, body, #app {
+                    width: 100% !important;
+                    max-width: none !important;
+                    min-height: 100dvh;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #f8fafc !important;
+                    overflow-x: hidden;
+                }
+
                 .redef-wrapper {
-                    min-height: 100vh;
+                    min-height: 100dvh;
                     width: 100%;
-                    background: #103ea8;
+                    background: #f8fafc;
                     display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    padding: 28px 16px;
+                    align-items: stretch;
+                    justify-content: stretch;
+                    padding: 0;
+                    margin: 0;
                     box-sizing: border-box;
                     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 }
+
                 .redef-card {
                     width: 100%;
-                    max-width: 1160px;
-                    min-height: 620px;
+                    min-height: 100dvh;
                     background: #f8fafc;
                     display: grid;
-                    grid-template-columns: 42% 58%;
+                    grid-template-columns: clamp(380px, 68dvh, 46%) 1fr;
                     align-items: stretch;
-                    box-shadow: 0 24px 60px rgba(8, 28, 78, 0.35);
+                    box-shadow: none;
+                    border-radius: 0;
                     overflow: hidden;
                 }
+
                 .redef-painel-esq {
                     position: relative;
-                    background: #103ea8;
+                    background: #f8fafc;
                     width: 100%;
-                    height: 100%;
+                    height: 100dvh;
+                    margin: 0;
+                    padding: 0;
                     align-self: stretch;
                     overflow: hidden;
                 }
+
                 .redef-banner-img {
                     display: block;
                     width: 100%;
                     height: 100%;
                     object-fit: cover;
-                    object-position: center top;
+                    object-position: top center;
+                    border-radius: 0;
+                    image-rendering: -webkit-optimize-contrast;
+                    backface-visibility: hidden;
+                    transform: translateZ(0);
                 }
+
                 .redef-painel-dir {
                     background: #f8fafc;
-                    padding: 44px 64px;
+                    width: 100%;
+                    min-height: 100dvh;
+                    padding: clamp(32px, 5vw, 80px) clamp(32px, 6vw, 110px);
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
                     box-sizing: border-box;
                 }
+
                 .redef-conteudo-form {
                     width: 100%;
-                    max-width: 440px;
+                    max-width: clamp(380px, 34vw, 560px);
                     margin: 0 auto;
                 }
+
                 .redef-titulo {
                     margin: 0 0 8px 0;
-                    font-size: 32px;
+                    font-size: clamp(28px, 2.5vw, 38px);
                     line-height: 1.2;
                     font-weight: 800;
                     color: #0f172a;
                     letter-spacing: -0.02em;
                 }
+
                 .redef-subtitulo {
                     margin: 0 0 26px 0;
-                    font-size: 14px;
+                    font-size: clamp(14px, 1.05vw, 15px);
                     line-height: 1.5;
                     color: #64748b;
                 }
+
                 .redef-campo {
                     margin-bottom: 18px;
                 }
+
                 .redef-label {
                     display: block;
                     margin-bottom: 7px;
-                    font-size: 13px;
+                    font-size: clamp(13px, 0.95vw, 14px);
                     font-weight: 600;
                     color: #334155;
                 }
+
                 .redef-input-box {
                     position: relative;
                     display: flex;
@@ -168,14 +196,17 @@ export function renderRedefinirSenha(container, callbacks = {}) {
                     background: #ffffff;
                     border: 1px solid #cbd5e1;
                     border-radius: 6px;
-                    height: 44px;
+                    height: clamp(44px, 3vw, 50px);
                     padding: 0 12px;
+                    box-sizing: border-box;
                     transition: border-color 0.2s, box-shadow 0.2s;
                 }
+
                 .redef-input-box:focus-within {
                     border-color: #1d4ed8;
                     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
                 }
+
                 .redef-icone-esq {
                     color: #64748b;
                     display: inline-flex;
@@ -183,16 +214,18 @@ export function renderRedefinirSenha(container, callbacks = {}) {
                     margin-right: 10px;
                     flex-shrink: 0;
                 }
+
                 .redef-input {
                     flex: 1;
                     border: none;
                     outline: none;
                     background: transparent;
-                    font-size: 14px;
+                    font-size: clamp(14px, 1vw, 15px);
                     color: #0f172a;
                     width: 100%;
                     min-width: 0;
                 }
+
                 .redef-btn-olho {
                     border: none;
                     background: transparent;
@@ -205,23 +238,27 @@ export function renderRedefinirSenha(container, callbacks = {}) {
                     margin-left: 6px;
                     border-radius: 4px;
                 }
+
                 .redef-btn-olho:hover {
                     color: #0f172a;
                     background: #f1f5f9;
                 }
+
                 .redef-requisitos {
                     background: #eef2ff;
                     border-radius: 8px;
                     padding: 14px 16px;
                     margin-bottom: 22px;
-                    font-size: 12px;
+                    font-size: clamp(12px, 0.9vw, 13px);
                     color: #475569;
                 }
+
                 .redef-req-titulo {
                     font-weight: 700;
                     color: #1e293b;
                     margin-bottom: 6px;
                 }
+
                 .redef-req-lista {
                     list-style: none;
                     margin: 0;
@@ -229,16 +266,19 @@ export function renderRedefinirSenha(container, callbacks = {}) {
                     display: grid;
                     gap: 4px;
                 }
+
                 .redef-req-item {
                     display: flex;
                     align-items: center;
                     gap: 6px;
                     color: #64748b;
                 }
+
                 .redef-req-item.ok {
                     color: #1d4ed8;
                     font-weight: 500;
                 }
+
                 .redef-erro {
                     background: #fef2f2;
                     border: 1px solid #fecaca;
@@ -248,29 +288,34 @@ export function renderRedefinirSenha(container, callbacks = {}) {
                     border-radius: 6px;
                     margin-bottom: 16px;
                 }
+
                 .redef-btn-primario {
                     width: 100%;
-                    height: 44px;
+                    height: clamp(44px, 3vw, 50px);
                     border: none;
                     border-radius: 6px;
                     background: #14369d;
                     color: #ffffff;
-                    font-size: 14px;
+                    font-size: clamp(14px, 1.05vw, 15px);
                     font-weight: 600;
                     cursor: pointer;
                     transition: background 0.2s;
                 }
+
                 .redef-btn-primario:hover:not(:disabled) {
                     background: #0f297a;
                 }
+
                 .redef-btn-primario:disabled {
                     opacity: 0.65;
                     cursor: not-allowed;
                 }
+
                 .redef-rodape-link {
                     margin-top: 22px;
                     text-align: center;
                 }
+
                 .redef-link-login {
                     background: none;
                     border: none;
@@ -280,54 +325,65 @@ export function renderRedefinirSenha(container, callbacks = {}) {
                     cursor: pointer;
                     text-decoration: none;
                 }
+
                 .redef-link-login:hover {
                     text-decoration: underline;
                     color: #1d4ed8;
                 }
 
-                /* Tela 2: Sucesso */
                 .redef-sucesso-box {
                     text-align: center;
-                    max-width: 440px;
+                    max-width: 460px;
                     margin: 0 auto;
                     display: flex;
                     flex-direction: column;
                     align-items: center;
                 }
+
                 .redef-sucesso-icone {
                     margin-bottom: 18px;
                 }
+
                 .redef-sucesso-titulo {
                     margin: 0 0 10px 0;
-                    font-size: 28px;
+                    font-size: clamp(26px, 2.3vw, 34px);
                     font-weight: 800;
                     color: #0f172a;
                     letter-spacing: -0.02em;
                 }
+
                 .redef-sucesso-texto {
                     margin: 0 0 28px 0;
-                    font-size: 14px;
+                    font-size: clamp(14px, 1vw, 15px);
                     line-height: 1.55;
                     color: #64748b;
-                    max-width: 360px;
+                    max-width: 380px;
                 }
+
                 .redef-btn-sucesso {
                     min-width: 260px;
                     width: auto;
                     padding: 0 28px;
                 }
 
-                @media (max-width: 900px) {
+                @media (max-width: 960px) {
                     .redef-card {
                         grid-template-columns: 1fr;
-                        min-height: auto;
+                        min-height: 100dvh;
                     }
+
                     .redef-painel-esq {
-                        min-height: 280px;
-                        max-height: 340px;
+                        height: 36dvh;
+                        min-height: 260px;
                     }
+
                     .redef-painel-dir {
+                        min-height: 64dvh;
                         padding: 32px 24px;
+                    }
+
+                    .redef-conteudo-form {
+                        max-width: 100%;
                     }
                 }
             </style>
