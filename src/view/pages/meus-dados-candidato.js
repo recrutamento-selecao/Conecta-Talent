@@ -1,8 +1,8 @@
 import { criarSidebar } from '../components/sidebar.js';
 import { criarFormularioDinamico } from '../components/form.js';
-import { criarStepper, ETAPAS_CADASTRO } from '../components/stepper.js';
+import { criarStepper } from '../components/stepper.js';
 
-const STORAGE_KEY_PERFIL = 'conecta_talent_perfil_candidato_v1';
+const STORAGE_KEY_PERFIL_BASE = 'conecta_talent_perfil_candidato_v1';
 
 const LISTA_IDIOMAS = [
     'Português',
@@ -39,6 +39,344 @@ const LISTA_IDIOMAS = [
 ];
 
 let timerAutosave = null;
+let chaveStorageAtiva = null;
+
+function obterTokenAutenticacao() {
+    return (
+        localStorage.getItem('token') ||
+        localStorage.getItem('access_token') ||
+        sessionStorage.getItem('token') ||
+        sessionStorage.getItem('access_token') ||
+        ''
+    );
+}
+
+function obterHeadersAuth() {
+    const token = obterTokenAutenticacao();
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+}
+
+function decodificarJwtPayload(token = '') {
+    try {
+        const partes = String(token || '').split('.');
+        if (partes.length < 2) return null;
+        const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+        const json = decodeURIComponent(
+            atob(base64)
+                .split('')
+                .map((c) => `%${(`00${c.charCodeAt(0).toString(16)}`).slice(-2)}`)
+                .join('')
+        );
+        return JSON.parse(json);
+    } catch (_) {
+        return null;
+    }
+}
+
+function lerUsuarioSalvoNoStorage() {
+    const chaves = ['usuario', 'user', 'dadosUsuario', 'usuarioLogado'];
+    for (const chave of chaves) {
+        for (const store of [localStorage, sessionStorage]) {
+            try {
+                const bruto = store.getItem(chave);
+                if (!bruto) continue;
+                const parsed = JSON.parse(bruto);
+                const obj = parsed?.usuario || parsed?.user || parsed;
+                if (obj && typeof obj === 'object') {
+                    return obj;
+                }
+            } catch (_) {
+                // Ignora JSON inválido ou storage bloqueado
+            }
+        }
+    }
+    return null;
+}
+
+function normalizarIdentificadorUsuario(identificador) {
+    const limpo = String(identificador || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9@._-]/g, '_');
+    return limpo || 'anonimo';
+}
+
+function resolverIdentificadorUsuarioLocal() {
+    const userStorage = lerUsuarioSalvoNoStorage();
+    const idStorage =
+        userStorage?.id_usuario ||
+        userStorage?.id ||
+        userStorage?.sub ||
+        userStorage?.id_candidato ||
+        userStorage?.email;
+
+    if (idStorage) {
+        return normalizarIdentificadorUsuario(idStorage);
+    }
+
+    const token = obterTokenAutenticacao();
+    const jwt = decodificarJwtPayload(token);
+    const idJwt = jwt?.sub || jwt?.id_usuario || jwt?.user_id || jwt?.email;
+
+    return normalizarIdentificadorUsuario(idJwt || 'anonimo');
+}
+
+function obterStorageKeyPerfil(identificadorCustom = null) {
+    const id = identificadorCustom
+        ? normalizarIdentificadorUsuario(identificadorCustom)
+        : resolverIdentificadorUsuarioLocal();
+
+    chaveStorageAtiva = id;
+    return `${STORAGE_KEY_PERFIL_BASE}_${id}`;
+}
+
+function migrarStorageSeNecessario(novaChaveCompleta, stateAtual) {
+    try {
+        const chaveAnterior = `${STORAGE_KEY_PERFIL_BASE}_${chaveStorageAtiva || resolverIdentificadorUsuarioLocal()}`;
+        if (chaveAnterior !== novaChaveCompleta) {
+            const brutoAnterior = localStorage.getItem(chaveAnterior);
+            const brutoNovo = localStorage.getItem(novaChaveCompleta);
+            if (!brutoNovo && brutoAnterior) {
+                localStorage.setItem(novaChaveCompleta, brutoAnterior);
+            }
+            if (chaveAnterior.endsWith('_anonimo')) {
+                localStorage.removeItem(chaveAnterior);
+            }
+        }
+        chaveStorageAtiva = novaChaveCompleta.replace(`${STORAGE_KEY_PERFIL_BASE}_`, '');
+        window.perfilCandidatoStateOwner = chaveStorageAtiva;
+        localStorage.setItem(novaChaveCompleta, JSON.stringify(stateAtual));
+    } catch (_) {
+        // Ignora falhas de storage
+    }
+}
+
+function formatarDataParaBr(dataIso = '') {
+    const texto = String(dataIso || '').trim();
+    const matchIso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
+    if (matchIso) {
+        return `${matchIso[3]}/${matchIso[2]}/${matchIso[1]}`;
+    }
+    return texto;
+}
+
+function formatarDataParaIso(dataBr = '') {
+    const texto = String(dataBr || '').trim();
+    const matchBr = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
+    if (matchBr) {
+        return `${matchBr[3]}-${matchBr[2]}-${matchBr[1]}`;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
+        return texto;
+    }
+    return null;
+}
+
+function formatarTelefoneBr(telObj) {
+    if (!telObj) return '';
+    const tel = telObj.telefone || telObj;
+    const ddd = String(tel.ddd || '').replace(/\D/g, '');
+    const num = String(tel.numero || '').replace(/\D/g, '');
+    if (!ddd || !num) return '';
+    if (num.length === 9) {
+        return `(${ddd}) ${num.slice(0, 5)}-${num.slice(5)}`;
+    }
+    if (num.length === 8) {
+        return `(${ddd}) ${num.slice(0, 4)}-${num.slice(4)}`;
+    }
+    return `(${ddd}) ${num}`;
+}
+
+function extrairEmailUsuarioLogado(payload = {}) {
+    const userStorage = lerUsuarioSalvoNoStorage();
+    const token = obterTokenAutenticacao();
+    const jwt = decodificarJwtPayload(token);
+
+    return (
+        payload.email ||
+        payload.candidato?.email ||
+        payload.metadata?.email ||
+        userStorage?.email ||
+        jwt?.email ||
+        ''
+    );
+}
+
+function resolverTelefonesApi(telefones = []) {
+    const lista = Array.isArray(telefones) ? telefones.filter(Boolean) : [];
+    if (!lista.length) {
+        return { celularFormatado: '', fixoFormatado: '' };
+    }
+
+    const normalizarTipo = (t) => String(t?.tipo_telefone || '').trim().toLowerCase();
+
+    const itemCelular = lista.find(t =>
+        ['celular', 'movel', 'móvel', 'whatsapp', 'pessoal'].includes(normalizarTipo(t))
+    );
+    const itemFixo = lista.find(t =>
+        ['fixo', 'residencial', 'comercial', 'telefone'].includes(normalizarTipo(t)) && t !== itemCelular
+    );
+
+    let celularEscolhido = itemCelular;
+    let fixoEscolhido = itemFixo;
+
+    if (!celularEscolhido && !fixoEscolhido && lista.length === 1) {
+        celularEscolhido = lista[0];
+    } else if (!celularEscolhido && lista.length > 1 && !fixoEscolhido) {
+        celularEscolhido = lista[0];
+        fixoEscolhido = lista[1];
+    }
+
+    return {
+        celularFormatado: celularEscolhido ? formatarTelefoneBr(celularEscolhido) : '',
+        fixoFormatado: fixoEscolhido ? formatarTelefoneBr(fixoEscolhido) : ''
+    };
+}
+
+function mapearFormacaoBancoParaItem(formacao = {}) {
+    const curso = String(formacao.curso || '').trim();
+    const nivel = String(formacao.nivel || '').trim();
+    const instituicao = String(formacao.instituicao || '').trim();
+    const status = String(formacao.status_formacao || '').trim();
+    const obs = String(formacao.descricao_formacao || '').trim();
+    const iniBr = formatarDataParaBr(formacao.data_inicio);
+    const fimBr = formatarDataParaBr(formacao.data_fim);
+
+    const emAndamento = status.toLowerCase() === 'em andamento';
+    const descricaoPadrao = `${curso} — ${instituicao}`;
+    const obsExibir = obs && obs !== descricaoPadrao ? obs : '';
+
+    return {
+        id_formacao: formacao.id_formacao,
+        raw: formacao,
+        titulo: `${curso}${nivel ? ` (${nivel})` : ''}`,
+        subtitulo: `${instituicao}${status ? ` • ${status}` : ''}${obsExibir ? ` — ${obsExibir}` : ''}`,
+        periodo: `${iniBr} - ${emAndamento ? 'Cursando atualmente' : (fimBr || 'Não informada')}`
+    };
+}
+
+function mapearExperienciaBancoParaItem(experiencia = {}) {
+    const cargo = String(experiencia.cargo || '').trim();
+    const empresa = String(experiencia.empresa || '').trim();
+    const contrato = String(experiencia.tipo_contrato || '').trim();
+    const atual = Boolean(experiencia.emprego_atual);
+    const obs = String(experiencia.descricao_experiencia || '').trim();
+    const iniBr = formatarDataParaBr(experiencia.data_inicio);
+    const fimBr = formatarDataParaBr(experiencia.data_fim);
+
+    return {
+        id_experiencia: experiencia.id_experiencia,
+        raw: experiencia,
+        titulo: `${cargo}${contrato ? ` (${contrato})` : ''}`,
+        subtitulo: `${empresa}${obs ? ` — ${obs}` : ''}`,
+        periodo: `${iniBr} - ${atual ? 'Trabalho atual' : (fimBr || 'Não informada')}`
+    };
+}
+
+function mapearCertificadoBancoParaItem(certificado = {}) {
+    const nome = String(certificado.nome_certificado || certificado.nome || '').trim();
+    const instituicao = String(certificado.instituicao || '').trim();
+    const emissaoBr = formatarDataParaBr(certificado.data_emissao);
+    const carga = Number(certificado.carga_horaria || 0);
+    const extraCarga = carga > 0 ? ` • ${carga}h` : '';
+    const codigo = String(certificado.codigo_validacao || '').trim();
+    const extraCodigo = codigo ? ` • Cód.: ${codigo}` : '';
+
+    return {
+        id_certificado: certificado.id_certificado,
+        raw: certificado,
+        titulo: nome,
+        subtitulo: `${instituicao}${extraCarga}${extraCodigo}`,
+        periodo: emissaoBr ? `Emissão: ${emissaoBr}` : ''
+    };
+}
+
+const obterBandeiraIdioma = (nomeIdioma) => {
+    const norm = String(nomeIdioma || '').toLowerCase().trim();
+    let codigoPais = '';
+
+    if (norm.includes('português') || norm.includes('portugues')) codigoPais = 'br';
+    else if (norm.includes('inglês') || norm.includes('ingles') || norm.includes('english')) codigoPais = 'us';
+    else if (norm.includes('espanhol') || norm.includes('spanish')) codigoPais = 'es';
+    else if (norm.includes('francês') || norm.includes('frances') || norm.includes('french')) codigoPais = 'fr';
+    else if (norm.includes('alemão') || norm.includes('alemao') || norm.includes('german')) codigoPais = 'de';
+    else if (norm.includes('italiano') || norm.includes('italian')) codigoPais = 'it';
+    else if (norm.includes('japonês') || norm.includes('japones') || norm.includes('japanese')) codigoPais = 'jp';
+    else if (norm.includes('mandarim') || norm.includes('chinês') || norm.includes('chines')) codigoPais = 'cn';
+    else if (norm.includes('coreano') || norm.includes('korean')) codigoPais = 'kr';
+    else if (norm.includes('russo') || norm.includes('russian')) codigoPais = 'ru';
+    else if (norm.includes('árabe') || norm.includes('arabe') || norm.includes('arabic')) codigoPais = 'sa';
+    else if (norm.includes('holandês') || norm.includes('holandes') || norm.includes('dutch')) codigoPais = 'nl';
+    else if (norm.includes('sueco') || norm.includes('swedish')) codigoPais = 'se';
+    else if (norm.includes('norueguês') || norm.includes('noruegues')) codigoPais = 'no';
+    else if (norm.includes('dinamarquês') || norm.includes('dinamarques')) codigoPais = 'dk';
+    else if (norm.includes('polonês') || norm.includes('polones')) codigoPais = 'pl';
+    else if (norm.includes('turco') || norm.includes('turkish')) codigoPais = 'tr';
+    else if (norm.includes('grego') || norm.includes('greek')) codigoPais = 'gr';
+    else if (norm.includes('hebraico') || norm.includes('hebrew')) codigoPais = 'il';
+    else if (norm.includes('hindi')) codigoPais = 'in';
+    else if (norm.includes('bengali')) codigoPais = 'bd';
+    else if (norm.includes('tailandês') || norm.includes('tailandes')) codigoPais = 'th';
+    else if (norm.includes('vietnamita')) codigoPais = 'vn';
+    else if (norm.includes('indonésio') || norm.includes('indonesio')) codigoPais = 'id';
+    else if (norm.includes('malaio')) codigoPais = 'my';
+    else if (norm.includes('húngaro') || norm.includes('hungaro')) codigoPais = 'hu';
+    else if (norm.includes('tcheco')) codigoPais = 'cz';
+    else if (norm.includes('romeno')) codigoPais = 'ro';
+    else if (norm.includes('finlandês') || norm.includes('finlandes')) codigoPais = 'fi';
+    else if (norm.includes('ucraniano')) codigoPais = 'ua';
+
+    if (codigoPais) {
+        return `<img src="https://flagcdn.com/w80/${codigoPais}.png" alt="${nomeIdioma}" class="bandeira-idioma-img">`;
+    }
+
+    return `<span class="bandeira-idioma-fallback">🌐</span>`;
+};
+
+function mapearIdiomaBancoParaItem(idiomaObj = {}) {
+    const nome = String(idiomaObj.nome || idiomaObj.idioma || '').trim();
+    const proficiencia = String(idiomaObj.proficiencia || idiomaObj.nivel || '').trim();
+    const bandeiraImg = obterBandeiraIdioma(nome);
+
+    return {
+        id_idioma: idiomaObj.id_idioma,
+        nome,
+        proficiencia,
+        raw: idiomaObj,
+        titulo: `<div class="item-idioma-conteudo">${bandeiraImg}<span>${nome}</span></div>`,
+        subtitulo: `Nível: ${proficiencia}`
+    };
+}
+
+function mapearHabilidadeBancoParaItem(habilidadeObj = {}) {
+    const nomeHabilidade = String(
+        habilidadeObj.nome_habilidade || habilidadeObj.nome || habilidadeObj.titulo || ''
+    ).trim();
+
+    return {
+        id_habilidade: habilidadeObj.id_habilidade,
+        nome_habilidade: nomeHabilidade,
+        raw: habilidadeObj,
+        titulo: nomeHabilidade
+    };
+}
+
+function mapearDiversidadeBancoParaEstado(divObj = {}, atual = {}) {
+    return {
+        id_diversidade: divObj.id_diversidade ?? atual.id_diversidade ?? null,
+        raca: divObj.raca_cor ?? divObj.raca ?? atual.raca ?? '',
+        genero: divObj.identidade_genero ?? divObj.genero ?? atual.genero ?? '',
+        pcd: divObj.pcd ?? atual.pcd ?? '',
+        faixaEtaria: divObj.faixa_etaria ?? divObj.faixaEtaria ?? atual.faixaEtaria ?? '',
+        orientacao: divObj.orientacao_sexual ?? divObj.orientacao ?? atual.orientacao ?? '',
+        pronomes: divObj.pronomes ?? atual.pronomes ?? '',
+        acessibilidade: divObj.acessibilidade ?? atual.acessibilidade ?? ''
+    };
+}
 
 function criarEstadoInicial() {
     return {
@@ -57,6 +395,7 @@ function criarEstadoInicial() {
         idiomas: [],
         habilidades: [],
         diversidade: {
+            id_diversidade: null,
             raca: '',
             genero: '',
             pcd: '',
@@ -70,11 +409,13 @@ function criarEstadoInicial() {
 
 function carregarEstadoSalvo() {
     const base = criarEstadoInicial();
-    const atualMemoria = window.perfilCandidatoState || {};
+    const storageKey = obterStorageKeyPerfil();
+    const mesmoUsuarioMemoria = window.perfilCandidatoStateOwner === chaveStorageAtiva;
+    const atualMemoria = mesmoUsuarioMemoria ? (window.perfilCandidatoState || {}) : {};
     let parsedStorage = {};
 
     try {
-        const bruto = localStorage.getItem(STORAGE_KEY_PERFIL);
+        const bruto = localStorage.getItem(storageKey);
         if (bruto) {
             parsedStorage = JSON.parse(bruto) || {};
         }
@@ -113,14 +454,20 @@ function carregarEstadoSalvo() {
             : (Array.isArray(parsedStorage.habilidades) ? parsedStorage.habilidades : [])
     };
 
+    window.perfilCandidatoStateOwner = chaveStorageAtiva;
     window.perfilCandidatoState = mesclado;
     return window.perfilCandidatoState;
 }
 
 function persistirEstadoPerfil(state) {
+    const storageKey = chaveStorageAtiva
+        ? `${STORAGE_KEY_PERFIL_BASE}_${chaveStorageAtiva}`
+        : obterStorageKeyPerfil();
+
+    window.perfilCandidatoStateOwner = chaveStorageAtiva;
     window.perfilCandidatoState = state;
     try {
-        localStorage.setItem(STORAGE_KEY_PERFIL, JSON.stringify(state));
+        localStorage.setItem(storageKey, JSON.stringify(state));
     } catch (_) {
         // Ignora falhas de storage
     }
@@ -128,6 +475,7 @@ function persistirEstadoPerfil(state) {
 
 export function renderMeusDados() {
     try {
+        chaveStorageAtiva = null;
         const state = carregarEstadoSalvo();
 
         if (!state.diversidade) {
@@ -137,8 +485,18 @@ export function renderMeusDados() {
         const containerPagina = document.createElement('div');
         containerPagina.className = 'pagina-layout-dashboard';
 
-        const sidebar = criarSidebar('candidato', state.dadosPessoais.nome || 'Candidato');
+        let nomeSidebarAtual = state.dadosPessoais.nome || 'Candidato';
+        let sidebar = criarSidebar('candidato', nomeSidebarAtual);
         containerPagina.appendChild(sidebar);
+
+        function atualizarNomeSidebar(novoNome) {
+            const nomeLimpo = String(novoNome || '').trim();
+            if (!nomeLimpo || nomeLimpo === nomeSidebarAtual) return;
+            nomeSidebarAtual = nomeLimpo;
+            const novaSidebar = criarSidebar('candidato', nomeSidebarAtual);
+            sidebar.replaceWith(novaSidebar);
+            sidebar = novaSidebar;
+        }
 
         const conteudoPrincipal = document.createElement('main');
         conteudoPrincipal.className = 'conteudo-principal';
@@ -211,6 +569,590 @@ export function renderMeusDados() {
             aplicarValorCampo(formEl, 'select-bairro', dp.bairro);
             aplicarValorCampo(formEl, 'select-cidade', dp.cidade);
             aplicarValorCampo(formEl, 'select-estado', dp.estado);
+        }
+
+        function sincronizarDomDiversidade(formEl) {
+            if (!formEl || state.etapaAtual !== 7) return;
+            const containerDiv = formEl.querySelector('#container-diversidade-campos');
+            if (!containerDiv) return;
+
+            const div = state.diversidade || {};
+            const mapaRadios = {
+                'div-raca': div.raca || '',
+                'div-genero': div.genero || '',
+                'div-pcd': div.pcd || '',
+                'div-idade': div.faixaEtaria || '',
+                'div-orientacao': div.orientacao || '',
+                'div-pronomes': div.pronomes || ''
+            };
+
+            Object.entries(mapaRadios).forEach(([nomeRadio, valorSelecionado]) => {
+                containerDiv.querySelectorAll(`input[name="${nomeRadio}"]`).forEach((radio) => {
+                    const marcado = Boolean(valorSelecionado) && radio.value === valorSelecionado;
+                    radio.checked = marcado;
+                    const pill = radio.closest('.div-pill-opcao');
+                    if (pill) {
+                        pill.classList.toggle('selecionada', marcado);
+                    }
+                });
+            });
+
+            const inputAcess = containerDiv.querySelector('#div-acessibilidade');
+            if (inputAcess) {
+                inputAcess.value = div.acessibilidade || '';
+            }
+        }
+
+        function preencherEstadoComDadosApi(payload) {
+            if (!payload) return;
+            const cand = payload.candidato || {};
+            const meta = payload.metadata || {};
+            const end = Array.isArray(cand.endereco) ? (cand.endereco[0] || {}) : (cand.endereco || {});
+            const { celularFormatado, fixoFormatado } = resolverTelefonesApi(cand.telefones);
+            const emailResolvido = extrairEmailUsuarioLogado(payload);
+
+            const idUsuarioApi =
+                cand.id_usuario ||
+                payload.id_usuario ||
+                cand.id_candidato ||
+                emailResolvido;
+
+            if (idUsuarioApi) {
+                const novaChave = obterStorageKeyPerfil(idUsuarioApi);
+                migrarStorageSeNecessario(novaChave, state);
+
+                try {
+                    const brutoApi = localStorage.getItem(novaChave);
+                    if (brutoApi) {
+                        const salvoUsuario = JSON.parse(brutoApi) || {};
+                        if (salvoUsuario.dadosPessoais) {
+                            state.dadosPessoais = { ...state.dadosPessoais, ...salvoUsuario.dadosPessoais };
+                        }
+                        const temDiversidadeAtual = Object.values(state.diversidade || {}).some(Boolean);
+                        if (!temDiversidadeAtual && salvoUsuario.diversidade) {
+                            state.diversidade = { ...state.diversidade, ...salvoUsuario.diversidade };
+                        }
+                    }
+                } catch (_) {
+                    // Ignora falhas de leitura do storage
+                }
+            }
+
+            state.dadosPessoais = {
+                ...state.dadosPessoais,
+                nome: cand.nome || meta.nome || meta.nome_completo || state.dadosPessoais.nome,
+                nascimento: formatarDataParaBr(cand.data_nascimento || meta.data_nascimento) || state.dadosPessoais.nascimento,
+                genero: meta.genero || state.dadosPessoais.genero,
+                estadoCivil: meta.estadoCivil || meta.estado_civil || state.dadosPessoais.estadoCivil,
+                cpf: (cand.cpf || meta.cpf) ? mascaras.cpf(cand.cpf || meta.cpf) : state.dadosPessoais.cpf,
+                rg: meta.rg ? mascaras.rg(meta.rg) : state.dadosPessoais.rg,
+                email: emailResolvido || state.dadosPessoais.email,
+                celular: celularFormatado || state.dadosPessoais.celular,
+                telefone: fixoFormatado || state.dadosPessoais.telefone,
+                linkedin: cand.linkedin ?? state.dadosPessoais.linkedin,
+                portfolio: cand.url_portfolio ?? state.dadosPessoais.portfolio,
+                cep: end.cep ? mascaras.cep(end.cep) : state.dadosPessoais.cep,
+                logradouro: end.logradouro ?? state.dadosPessoais.logradouro,
+                numero: end.numero ?? state.dadosPessoais.numero,
+                complemento: end.complemento ?? state.dadosPessoais.complemento,
+                bairro: end.bairro ?? state.dadosPessoais.bairro,
+                cidade: end.cidade ?? state.dadosPessoais.cidade,
+                estado: end.estado ?? state.dadosPessoais.estado
+            };
+
+            if (meta.diversidade && typeof meta.diversidade === 'object') {
+                state.diversidade = {
+                    ...state.diversidade,
+                    ...meta.diversidade
+                };
+            }
+
+            persistirEstadoPerfil(state);
+            atualizarNomeSidebar(state.dadosPessoais.nome);
+        }
+
+        async function carregarDadosPessoaisDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/perfil', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (!resp.ok) return;
+                const payload = await resp.json().catch(() => null);
+                if (!payload) return;
+
+                preencherEstadoComDadosApi(payload);
+                if (formularioAtualEl && state.etapaAtual === 1) {
+                    hidratarCamposEtapa1(formularioAtualEl);
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar dados pessoais da API:', err);
+            }
+        }
+
+        async function salvarDadosPessoaisNaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const dp = state.dadosPessoais;
+            const body = {
+                dadosPessoais: {
+                    nome: dp.nome,
+                    data_nascimento: formatarDataParaIso(dp.nascimento),
+                    genero: dp.genero,
+                    estadoCivil: dp.estadoCivil,
+                    cpf: dp.cpf,
+                    rg: dp.rg,
+                    email: dp.email,
+                    celular: dp.celular,
+                    telefone: dp.telefone,
+                    linkedin: dp.linkedin,
+                    url_portfolio: dp.portfolio
+                },
+                endereco: {
+                    cep: dp.cep,
+                    logradouro: dp.logradouro,
+                    numero: dp.numero,
+                    complemento: dp.complemento,
+                    bairro: dp.bairro,
+                    cidade: dp.cidade,
+                    estado: dp.estado
+                }
+            };
+
+            const resp = await fetch('/candidato/perfil/dados-pessoais', {
+                method: 'PUT',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(body)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar dados pessoais no servidor.');
+            }
+
+            if (data.candidato) {
+                preencherEstadoComDadosApi({
+                    email: dp.email,
+                    metadata: {
+                        genero: dp.genero,
+                        estadoCivil: dp.estadoCivil,
+                        rg: dp.rg
+                    },
+                    candidato: data.candidato
+                });
+            }
+
+            return data;
+        }
+
+        async function carregarFormacoesDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/formacoes', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (resp.status === 404) {
+                    return;
+                }
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !Array.isArray(data.formacoes)) return;
+
+                state.formacoes = data.formacoes.map(mapearFormacaoBancoParaItem);
+                persistirEstadoPerfil(state);
+
+                if (state.etapaAtual === 2) {
+                    renderizarTelaAtual();
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar formações da API:', err);
+            }
+        }
+
+        async function criarFormacaoNaApi(payload) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch('/candidato/formacoes', {
+                method: 'POST',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(payload)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar formação académica no servidor.');
+            }
+
+            return data.formacao;
+        }
+
+        async function removerFormacaoNaApi(idFormacao) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch(`/candidato/formacoes/${idFormacao}`, {
+                method: 'DELETE',
+                headers: obterHeadersAuth()
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao remover formação académica no servidor.');
+            }
+
+            return data;
+        }
+
+        async function carregarExperienciasDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/experiencias', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (resp.status === 404) {
+                    return;
+                }
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !Array.isArray(data.experiencias)) return;
+
+                state.experiencias = data.experiencias.map(mapearExperienciaBancoParaItem);
+                persistirEstadoPerfil(state);
+
+                if (state.etapaAtual === 3) {
+                    renderizarTelaAtual();
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar experiências da API:', err);
+            }
+        }
+
+        async function criarExperienciaNaApi(payload) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch('/candidato/experiencias', {
+                method: 'POST',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(payload)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar experiência profissional no servidor.');
+            }
+
+            return data.experiencia;
+        }
+
+        async function removerExperienciaNaApi(idExperiencia) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch(`/candidato/experiencias/${idExperiencia}`, {
+                method: 'DELETE',
+                headers: obterHeadersAuth()
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao remover experiência profissional no servidor.');
+            }
+
+            return data;
+        }
+
+        async function carregarCertificadosDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/certificados', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (resp.status === 404) {
+                    return;
+                }
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !Array.isArray(data.certificados)) return;
+
+                state.cursos = data.certificados.map(mapearCertificadoBancoParaItem);
+                persistirEstadoPerfil(state);
+
+                if (state.etapaAtual === 4) {
+                    renderizarTelaAtual();
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar certificados da API:', err);
+            }
+        }
+
+        async function criarCertificadoNaApi(payload) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch('/candidato/certificados', {
+                method: 'POST',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(payload)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar curso/certificado no servidor.');
+            }
+
+            return data.certificado;
+        }
+
+        async function removerCertificadoNaApi(idCertificado) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch(`/candidato/certificados/${idCertificado}`, {
+                method: 'DELETE',
+                headers: obterHeadersAuth()
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao remover curso/certificado no servidor.');
+            }
+
+            return data;
+        }
+
+        async function carregarIdiomasDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/idiomas', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (resp.status === 404) {
+                    return;
+                }
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !Array.isArray(data.idiomas)) return;
+
+                state.idiomas = data.idiomas.map(mapearIdiomaBancoParaItem);
+                persistirEstadoPerfil(state);
+
+                if (state.etapaAtual === 5) {
+                    renderizarTelaAtual();
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar idiomas da API:', err);
+            }
+        }
+
+        async function criarIdiomaNaApi(payload) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch('/candidato/idiomas', {
+                method: 'POST',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(payload)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar idioma no servidor.');
+            }
+
+            return data.idioma;
+        }
+
+        async function removerIdiomaNaApi(idIdioma) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch(`/candidato/idiomas/${idIdioma}`, {
+                method: 'DELETE',
+                headers: obterHeadersAuth()
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao remover idioma no servidor.');
+            }
+
+            return data;
+        }
+
+        async function carregarHabilidadesDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/habilidades', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (resp.status === 404) {
+                    return;
+                }
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !Array.isArray(data.habilidades)) return;
+
+                state.habilidades = data.habilidades.map(mapearHabilidadeBancoParaItem);
+                persistirEstadoPerfil(state);
+
+                if (state.etapaAtual === 6) {
+                    renderizarTelaAtual();
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar habilidades da API:', err);
+            }
+        }
+
+        async function criarHabilidadeNaApi(payload) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch('/candidato/habilidades', {
+                method: 'POST',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(payload)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar habilidade no servidor.');
+            }
+
+            return data.habilidade;
+        }
+
+        async function removerHabilidadeNaApi(idHabilidade) {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const resp = await fetch(`/candidato/habilidades/${idHabilidade}`, {
+                method: 'DELETE',
+                headers: obterHeadersAuth()
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao remover habilidade no servidor.');
+            }
+
+            return data;
+        }
+
+        async function carregarDiversidadeDaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) return;
+
+            try {
+                const resp = await fetch('/candidato/diversidade', {
+                    method: 'GET',
+                    headers: obterHeadersAuth()
+                });
+
+                if (resp.status === 404) {
+                    return;
+                }
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.diversidade) return;
+
+                state.diversidade = mapearDiversidadeBancoParaEstado(data.diversidade, state.diversidade);
+                persistirEstadoPerfil(state);
+
+                if (state.etapaAtual === 7) {
+                    if (formularioAtualEl && formularioAtualEl.querySelector('#container-diversidade-campos')) {
+                        sincronizarDomDiversidade(formularioAtualEl);
+                    } else {
+                        renderizarTelaAtual();
+                    }
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar diversidade da API:', err);
+            }
+        }
+
+        async function salvarDiversidadeNaApi() {
+            const token = obterTokenAutenticacao();
+            if (!token) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const div = state.diversidade || {};
+            const body = {
+                raca_cor: div.raca || null,
+                identidade_genero: div.genero || null,
+                pcd: div.pcd || null,
+                faixa_etaria: div.faixaEtaria || null,
+                orientacao_sexual: div.orientacao || null,
+                pronomes: div.pronomes || null,
+                acessibilidade: div.acessibilidade || null
+            };
+
+            const resp = await fetch('/candidato/diversidade', {
+                method: 'PUT',
+                headers: obterHeadersAuth(),
+                body: JSON.stringify(body)
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao guardar diversidade no servidor.');
+            }
+
+            if (data.diversidade) {
+                state.diversidade = mapearDiversidadeBancoParaEstado(data.diversidade, state.diversidade);
+                persistirEstadoPerfil(state);
+            }
+
+            return data.diversidade;
         }
 
         function abrirSeletorCalendario(inputData) {
@@ -642,7 +1584,7 @@ export function renderMeusDados() {
             atualizar();
         }
 
-        function adicionarFormacaoDoFormulario(formEl) {
+        async function adicionarFormacaoDoFormulario(formEl) {
             const obrigatoriosFormacao = [
                 'f-instituicao',
                 'f-curso',
@@ -677,26 +1619,76 @@ export function renderMeusDados() {
             const cursando = cursandoEl ? cursandoEl.checked : false;
             const obs = obsEl ? obsEl.value.trim() : '';
 
-            state.formacoes.push({
-                titulo: `${curso}${grau ? ` (${grau})` : ''}`,
-                subtitulo: `${inst} • ${sit}${obs ? ` — ${obs}` : ''}`,
-                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`
-            });
-            persistirEstadoPerfil(state);
+            const dataInicioIso = formatarDataParaIso(ini);
+            if (!dataInicioIso) {
+                exibirErro('Data de início inválida. Use o formato dd/mm/aaaa.');
+                return;
+            }
 
-            if (instEl) instEl.value = '';
-            if (cursoEl) cursoEl.value = '';
-            if (grauEl) grauEl.value = '';
-            if (sitEl) sitEl.value = '';
-            if (iniEl) iniEl.value = '';
-            if (fimEl) fimEl.value = '';
-            if (cursandoEl) cursandoEl.checked = false;
-            if (obsEl) obsEl.value = '';
+            const dataFimIso = (!cursando && fim) ? formatarDataParaIso(fim) : null;
+            if (!cursando && fim && !dataFimIso) {
+                exibirErro('Data de conclusão inválida. Use o formato dd/mm/aaaa.');
+                return;
+            }
 
-            renderizarTelaAtual();
+            const btnAdd = formEl.querySelector('#btn-adicionar-formacao');
+            if (btnAdd) {
+                btnAdd.disabled = true;
+                btnAdd.textContent = 'A guardar...';
+            }
+
+            try {
+                const payload = {
+                    instituicao: inst,
+                    curso,
+                    nivel: grau,
+                    status_formacao: cursando ? 'Em andamento' : sit,
+                    data_inicio: dataInicioIso,
+                    data_fim: dataFimIso,
+                    cursando,
+                    descricao_formacao: obs || `${curso} — ${inst}`
+                };
+
+                const criada = await criarFormacaoNaApi(payload);
+                state.formacoes.push(mapearFormacaoBancoParaItem(criada));
+                persistirEstadoPerfil(state);
+
+                if (instEl) instEl.value = '';
+                if (cursoEl) cursoEl.value = '';
+                if (grauEl) grauEl.value = '';
+                if (sitEl) sitEl.value = '';
+                if (iniEl) iniEl.value = '';
+                if (fimEl) fimEl.value = '';
+                if (cursandoEl) cursandoEl.checked = false;
+                if (obsEl) obsEl.value = '';
+
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+                if (btnAdd) {
+                    btnAdd.disabled = false;
+                    btnAdd.textContent = '+ Adicionar formação';
+                }
+            }
         }
 
-        function adicionarExperienciaDoFormulario(formEl) {
+        async function removerFormacaoItem(idx) {
+            const item = state.formacoes[idx];
+            if (!item) return;
+
+            try {
+                if (item.id_formacao) {
+                    await removerFormacaoNaApi(item.id_formacao);
+                }
+                state.formacoes.splice(idx, 1);
+                persistirEstadoPerfil(state);
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+            }
+        }
+
+        async function adicionarExperienciaDoFormulario(formEl) {
             const obrigatoriosExp = [
                 'exp-cargo',
                 'exp-empresa',
@@ -714,7 +1706,6 @@ export function renderMeusDados() {
 
             const cargoEl = formEl.querySelector('#exp-cargo');
             const empresaEl = formEl.querySelector('#exp-empresa');
-            const locEl = formEl.querySelector('#exp-localizacao');
             const contratoEl = formEl.querySelector('#exp-contrato');
             const iniEl = formEl.querySelector('#exp-inicio');
             const fimEl = formEl.querySelector('#exp-fim');
@@ -723,33 +1714,88 @@ export function renderMeusDados() {
 
             const cargo = cargoEl ? cargoEl.value.trim() : '';
             const empresa = empresaEl ? empresaEl.value.trim() : '';
-            const loc = locEl ? locEl.value.trim() : '';
             const contrato = contratoEl ? contratoEl.value : '';
             const ini = iniEl ? iniEl.value.trim() : '';
             const fim = fimEl ? fimEl.value.trim() : '';
             const atual = atualEl ? atualEl.checked : false;
             const obs = obsEl ? obsEl.value.trim() : '';
 
-            state.experiencias.push({
-                titulo: `${cargo}${contrato ? ` (${contrato})` : ''}`,
-                subtitulo: `${empresa}${loc ? ` • ${loc}` : ''}${obs ? ` — ${obs}` : ''}`,
-                periodo: `${ini} - ${atual ? 'Trabalho atual' : (fim || 'Não informada')}`
-            });
-            persistirEstadoPerfil(state);
+            const dataInicioIso = formatarDataParaIso(ini);
+            if (!dataInicioIso) {
+                exibirErro('Data de início inválida. Use o formato dd/mm/aaaa.');
+                return;
+            }
 
-            if (cargoEl) cargoEl.value = '';
-            if (empresaEl) empresaEl.value = '';
-            if (locEl) locEl.value = '';
-            if (contratoEl) contratoEl.value = '';
-            if (iniEl) iniEl.value = '';
-            if (fimEl) fimEl.value = '';
-            if (atualEl) atualEl.checked = false;
-            if (obsEl) obsEl.value = '';
+            const dataFimIso = (!atual && fim) ? formatarDataParaIso(fim) : null;
+            if (!atual && fim && !dataFimIso) {
+                exibirErro('Data de conclusão inválida. Use o formato dd/mm/aaaa.');
+                return;
+            }
 
-            renderizarTelaAtual();
+            if (dataFimIso && dataFimIso < dataInicioIso) {
+                exibirErro('A data de conclusão não pode ser anterior à data de início.');
+                return;
+            }
+
+            const btnAdd = formEl.querySelector('#btn-adicionar-experiencia');
+            if (btnAdd) {
+                btnAdd.disabled = true;
+                btnAdd.textContent = 'A guardar...';
+            }
+
+            try {
+                const payload = {
+                    cargo,
+                    empresa,
+                    tipo_contrato: contrato || null,
+                    data_inicio: dataInicioIso,
+                    data_fim: dataFimIso,
+                    emprego_atual: atual,
+                    descricao_experiencia: obs || null
+                };
+
+                const criada = await criarExperienciaNaApi(payload);
+                state.experiencias.push(mapearExperienciaBancoParaItem(criada));
+                persistirEstadoPerfil(state);
+
+                if (cargoEl) cargoEl.value = '';
+                if (empresaEl) empresaEl.value = '';
+                if (contratoEl) contratoEl.value = '';
+                if (iniEl) iniEl.value = '';
+                if (fimEl) fimEl.value = '';
+                if (atualEl) {
+                    atualEl.checked = false;
+                    atualEl.dispatchEvent(new Event('change'));
+                }
+                if (obsEl) obsEl.value = '';
+
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+                if (btnAdd) {
+                    btnAdd.disabled = false;
+                    btnAdd.textContent = '+ Adicionar experiência';
+                }
+            }
         }
 
-        function adicionarCursoDoFormulario(formEl) {
+        async function removerExperienciaItem(idx) {
+            const item = state.experiencias[idx];
+            if (!item) return;
+
+            try {
+                if (item.id_experiencia) {
+                    await removerExperienciaNaApi(item.id_experiencia);
+                }
+                state.experiencias.splice(idx, 1);
+                persistirEstadoPerfil(state);
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+            }
+        }
+
+        async function adicionarCursoDoFormulario(formEl) {
             const obrigatoriosCurso = [
                 'c-nome',
                 'c-instituicao',
@@ -781,67 +1827,90 @@ export function renderMeusDados() {
             const cursando = cursandoEl ? cursandoEl.checked : false;
             const obs = obsEl ? obsEl.value.trim() : '';
 
-            state.cursos.push({
-                titulo: `${nome}${tipo ? ` (${tipo})` : ''}`,
-                subtitulo: `${inst}${obs ? ` — ${obs}` : ''}`,
-                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`
-            });
-            persistirEstadoPerfil(state);
-
-            if (nomeEl) nomeEl.value = '';
-            if (instEl) instEl.value = '';
-            if (tipoEl) tipoEl.value = '';
-            if (iniEl) iniEl.value = '';
-            if (fimEl) fimEl.value = '';
-            if (cursandoEl) cursandoEl.checked = false;
-            if (obsEl) obsEl.value = '';
-
-            renderizarTelaAtual();
-        }
-
-        const obterBandeiraIdioma = (nomeIdioma) => {
-            const norm = nomeIdioma.toLowerCase().trim();
-            let codigoPais = '';
-
-            if (norm.includes('português') || norm.includes('portugues')) codigoPais = 'br';
-            else if (norm.includes('inglês') || norm.includes('ingles') || norm.includes('english')) codigoPais = 'us';
-            else if (norm.includes('espanhol') || norm.includes('spanish')) codigoPais = 'es';
-            else if (norm.includes('francês') || norm.includes('frances') || norm.includes('french')) codigoPais = 'fr';
-            else if (norm.includes('alemão') || norm.includes('alemao') || norm.includes('german')) codigoPais = 'de';
-            else if (norm.includes('italiano') || norm.includes('italian')) codigoPais = 'it';
-            else if (norm.includes('japonês') || norm.includes('japones') || norm.includes('japanese')) codigoPais = 'jp';
-            else if (norm.includes('mandarim') || norm.includes('chinês') || norm.includes('chines')) codigoPais = 'cn';
-            else if (norm.includes('coreano') || norm.includes('korean')) codigoPais = 'kr';
-            else if (norm.includes('russo') || norm.includes('russian')) codigoPais = 'ru';
-            else if (norm.includes('árabe') || norm.includes('arabe') || norm.includes('arabic')) codigoPais = 'sa';
-            else if (norm.includes('holandês') || norm.includes('holandes') || norm.includes('dutch')) codigoPais = 'nl';
-            else if (norm.includes('sueco') || norm.includes('swedish')) codigoPais = 'se';
-            else if (norm.includes('norueguês') || norm.includes('noruegues')) codigoPais = 'no';
-            else if (norm.includes('dinamarquês') || norm.includes('dinamarques')) codigoPais = 'dk';
-            else if (norm.includes('polonês') || norm.includes('polones')) codigoPais = 'pl';
-            else if (norm.includes('turco') || norm.includes('turkish')) codigoPais = 'tr';
-            else if (norm.includes('grego') || norm.includes('greek')) codigoPais = 'gr';
-            else if (norm.includes('hebraico') || norm.includes('hebrew')) codigoPais = 'il';
-            else if (norm.includes('hindi')) codigoPais = 'in';
-            else if (norm.includes('bengali')) codigoPais = 'bd';
-            else if (norm.includes('tailandês') || norm.includes('tailandes')) codigoPais = 'th';
-            else if (norm.includes('vietnamita')) codigoPais = 'vn';
-            else if (norm.includes('indonésio') || norm.includes('indonesio')) codigoPais = 'id';
-            else if (norm.includes('malaio')) codigoPais = 'my';
-            else if (norm.includes('húngaro') || norm.includes('hungaro')) codigoPais = 'hu';
-            else if (norm.includes('tcheco')) codigoPais = 'cz';
-            else if (norm.includes('romeno')) codigoPais = 'ro';
-            else if (norm.includes('finlandês') || norm.includes('finlandes')) codigoPais = 'fi';
-            else if (norm.includes('ucraniano')) codigoPais = 'ua';
-
-            if (codigoPais) {
-                return `<img src="https://flagcdn.com/w80/${codigoPais}.png" alt="${nomeIdioma}" class="bandeira-idioma-img">`;
+            const dataInicioIso = formatarDataParaIso(ini);
+            if (!dataInicioIso) {
+                exibirErro('Data de início inválida. Use o formato dd/mm/aaaa.');
+                return;
             }
 
-            return `<span class="bandeira-idioma-fallback">🌐</span>`;
-        };
+            const dataFimIso = (!cursando && fim) ? formatarDataParaIso(fim) : null;
+            if (!cursando && fim && !dataFimIso) {
+                exibirErro('Data de conclusão inválida. Use o formato dd/mm/aaaa.');
+                return;
+            }
 
-        function adicionarIdiomaDoFormulario(formEl) {
+            if (dataFimIso && dataFimIso < dataInicioIso) {
+                exibirErro('A data de conclusão não pode ser anterior à data de início.');
+                return;
+            }
+
+            const dataEmissaoIso = dataFimIso || dataInicioIso || new Date().toISOString().slice(0, 10);
+
+            const btnAdd = formEl.querySelector('#btn-adicionar-curso');
+            if (btnAdd) {
+                btnAdd.disabled = true;
+                btnAdd.textContent = 'A guardar...';
+            }
+
+            try {
+                const criado = await criarCertificadoNaApi({
+                    nome_certificado: `${nome}${tipo ? ` (${tipo})` : ''}`,
+                    instituicao: inst,
+                    carga_horaria: 0,
+                    data_emissao: dataEmissaoIso,
+                    codigo_validacao: null,
+                    url_validacao: null
+                });
+
+                const itemMapeado = mapearCertificadoBancoParaItem(criado);
+                if (obs) {
+                    itemMapeado.subtitulo = `${itemMapeado.subtitulo} — ${obs}`;
+                }
+                if (cursando) {
+                    itemMapeado.periodo = `${ini} - Cursando atualmente`;
+                }
+
+                state.cursos.push(itemMapeado);
+                persistirEstadoPerfil(state);
+
+                if (nomeEl) nomeEl.value = '';
+                if (instEl) instEl.value = '';
+                if (tipoEl) tipoEl.value = '';
+                if (iniEl) iniEl.value = '';
+                if (fimEl) fimEl.value = '';
+                if (cursandoEl) {
+                    cursandoEl.checked = false;
+                    cursandoEl.dispatchEvent(new Event('change'));
+                }
+                if (obsEl) obsEl.value = '';
+
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+                if (btnAdd) {
+                    btnAdd.disabled = false;
+                    btnAdd.textContent = '+ Adicionar curso';
+                }
+            }
+        }
+
+        async function removerCursoItem(idx) {
+            const item = state.cursos[idx];
+            if (!item) return;
+
+            try {
+                if (item.id_certificado) {
+                    await removerCertificadoNaApi(item.id_certificado);
+                }
+                state.cursos.splice(idx, 1);
+                persistirEstadoPerfil(state);
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+            }
+        }
+
+        async function adicionarIdiomaDoFormulario(formEl) {
             if (!validarCamposObrigatorios(
                 formEl,
                 ['i-idioma', 'i-nivel'],
@@ -853,22 +1922,65 @@ export function renderMeusDados() {
             const idiomaEl = formEl.querySelector('#i-idioma');
             const nivelEl = formEl.querySelector('#i-nivel');
             const idioma = idiomaEl ? idiomaEl.value.trim() : '';
-            const nivel = nivelEl ? nivelEl.value : '';
+            const nivel = nivelEl ? nivelEl.value.trim() : '';
 
-            const bandeiraImg = obterBandeiraIdioma(idioma);
-            state.idiomas.push({
-                titulo: `<div class="item-idioma-conteudo">${bandeiraImg}<span>${idioma}</span></div>`,
-                subtitulo: `Nível: ${nivel}`
-            });
-            persistirEstadoPerfil(state);
+            const btnAdd = formEl.querySelector('#btn-adicionar-idioma');
+            if (btnAdd) {
+                btnAdd.disabled = true;
+                btnAdd.textContent = 'A guardar...';
+            }
 
-            if (idiomaEl) idiomaEl.value = '';
-            if (nivelEl) nivelEl.value = '';
+            try {
+                const salvo = await criarIdiomaNaApi({
+                    nome: idioma,
+                    proficiencia: nivel
+                });
 
-            renderizarTelaAtual();
+                const itemMapeado = mapearIdiomaBancoParaItem(salvo);
+                const idxExistente = state.idiomas.findIndex(
+                    (it) =>
+                        (salvo?.id_idioma && it.id_idioma === salvo.id_idioma) ||
+                        String(it.nome || '').toLowerCase() === idioma.toLowerCase()
+                );
+
+                if (idxExistente >= 0) {
+                    state.idiomas[idxExistente] = itemMapeado;
+                } else {
+                    state.idiomas.push(itemMapeado);
+                }
+
+                persistirEstadoPerfil(state);
+
+                if (idiomaEl) idiomaEl.value = '';
+                if (nivelEl) nivelEl.value = '';
+
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+                if (btnAdd) {
+                    btnAdd.disabled = false;
+                    btnAdd.textContent = '+ Adicionar idioma';
+                }
+            }
         }
 
-        function adicionarHabilidadeDoFormulario(formEl) {
+        async function removerIdiomaItem(idx) {
+            const item = state.idiomas[idx];
+            if (!item) return;
+
+            try {
+                if (item.id_idioma) {
+                    await removerIdiomaNaApi(item.id_idioma);
+                }
+                state.idiomas.splice(idx, 1);
+                persistirEstadoPerfil(state);
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+            }
+        }
+
+        async function adicionarHabilidadeDoFormulario(formEl) {
             if (!validarCamposObrigatorios(
                 formEl,
                 ['h-habilidade'],
@@ -880,14 +1992,59 @@ export function renderMeusDados() {
             const habEl = formEl.querySelector('#h-habilidade');
             const hab = habEl ? habEl.value.trim() : '';
 
-            state.habilidades.push({
-                titulo: hab
-            });
-            persistirEstadoPerfil(state);
+            const btnAdd = formEl.querySelector('#btn-adicionar-habilidade');
+            if (btnAdd) {
+                btnAdd.disabled = true;
+                btnAdd.textContent = 'A guardar...';
+            }
 
-            if (habEl) habEl.value = '';
+            try {
+                const salva = await criarHabilidadeNaApi({
+                    nome_habilidade: hab
+                });
 
-            renderizarTelaAtual();
+                const itemMapeado = mapearHabilidadeBancoParaItem(salva);
+                const idxExistente = state.habilidades.findIndex(
+                    (it) =>
+                        (salva?.id_habilidade && it.id_habilidade === salva.id_habilidade) ||
+                        String(it.nome_habilidade || it.titulo || '').trim().toLowerCase() ===
+                        String(itemMapeado.nome_habilidade || '').trim().toLowerCase()
+                );
+
+                if (idxExistente >= 0) {
+                    state.habilidades[idxExistente] = itemMapeado;
+                } else {
+                    state.habilidades.push(itemMapeado);
+                }
+
+                persistirEstadoPerfil(state);
+
+                if (habEl) habEl.value = '';
+
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+                if (btnAdd) {
+                    btnAdd.disabled = false;
+                    btnAdd.textContent = '+ Adicionar habilidade';
+                }
+            }
+        }
+
+        async function removerHabilidadeItem(idx) {
+            const item = state.habilidades[idx];
+            if (!item) return;
+
+            try {
+                if (item.id_habilidade) {
+                    await removerHabilidadeNaApi(item.id_habilidade);
+                }
+                state.habilidades.splice(idx, 1);
+                persistirEstadoPerfil(state);
+                renderizarTelaAtual();
+            } catch (err) {
+                exibirErro(err.message);
+            }
         }
 
         function montarControlesListaDinamica(formEl, {
@@ -1088,6 +2245,7 @@ export function renderMeusDados() {
                 state.dadosPessoais.bairro = val('select-bairro');
                 state.dadosPessoais.cidade = val('select-cidade');
                 state.dadosPessoais.estado = val('select-estado');
+                atualizarNomeSidebar(state.dadosPessoais.nome);
             } else if (state.etapaAtual === 7) {
                 const raca = formEl.querySelector('input[name="div-raca"]:checked');
                 const genero = formEl.querySelector('input[name="div-genero"]:checked');
@@ -1097,13 +2255,13 @@ export function renderMeusDados() {
                 const pronomes = formEl.querySelector('input[name="div-pronomes"]:checked');
                 const acessibilidade = formEl.querySelector('#div-acessibilidade');
 
-                if (raca) state.diversidade.raca = raca.value;
-                if (genero) state.diversidade.genero = genero.value;
-                if (pcd) state.diversidade.pcd = pcd.value;
-                if (idade) state.diversidade.faixaEtaria = idade.value;
-                if (orientacao) state.diversidade.orientacao = orientacao.value;
-                if (pronomes) state.diversidade.pronomes = pronomes.value;
-                if (acessibilidade) state.diversidade.acessibilidade = acessibilidade.value.trim();
+                state.diversidade.raca = raca ? raca.value : '';
+                state.diversidade.genero = genero ? genero.value : '';
+                state.diversidade.pcd = pcd ? pcd.value : '';
+                state.diversidade.faixaEtaria = idade ? idade.value : '';
+                state.diversidade.orientacao = orientacao ? orientacao.value : '';
+                state.diversidade.pronomes = pronomes ? pronomes.value : '';
+                state.diversidade.acessibilidade = acessibilidade ? acessibilidade.value.trim() : '';
             }
 
             persistirEstadoPerfil(state);
@@ -1188,7 +2346,7 @@ export function renderMeusDados() {
                     textoContinuar: 'Continuar',
                     secoes: [
                         {
-                            titulo: 'Formação Acadêmica',
+                            titulo: 'Formação Académica',
                             icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`,
                             linhas: [
                                 [
@@ -1196,8 +2354,8 @@ export function renderMeusDados() {
                                     { id: 'f-curso', label: 'Curso', placeholder: 'Nome do curso...', obrigatorio: true }
                                 ],
                                 [
-                                    { id: 'f-grau', label: 'Grau acadêmico', placeholder: 'Ex: Bacharelado, Técnico...', obrigatorio: true },
-                                    { id: 'f-situacao', label: 'Situação', tipo: 'select', opcoes: ['Concluído', 'Cursando', 'Trancado'], obrigatorio: true },
+                                    { id: 'f-grau', label: 'Grau académico', placeholder: 'Ex: Bacharelado, Técnico...', obrigatorio: true },
+                                    { id: 'f-situacao', label: 'Situação', tipo: 'select', opcoes: ['Em andamento', 'Concluído', 'Trancado'], obrigatorio: true },
                                     { id: 'f-inicio', label: 'Data de início', placeholder: 'dd/mm/aaaa', maxLength: 10, obrigatorio: true, iconeDireita: iconeCalendario },
                                     { id: 'f-fim', label: 'Data de conclusão', placeholder: 'dd/mm/aaaa', maxLength: 10, iconeDireita: iconeCalendario }
                                 ],
@@ -1216,11 +2374,7 @@ export function renderMeusDados() {
                                 titulo: 'Suas Formações',
                                 textoVazio: 'Nenhuma formação cadastrada.',
                                 itens: state.formacoes,
-                                onRemover: (idx) => {
-                                    state.formacoes.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
+                                onRemover: (idx) => removerFormacaoItem(idx)
                             }
                         }
                     ]
@@ -1260,11 +2414,7 @@ export function renderMeusDados() {
                                 titulo: 'Suas Experiências',
                                 textoVazio: 'Nenhuma experiência cadastrada. Se for seu primeiro emprego, você pode avançar sem preencher.',
                                 itens: state.experiencias,
-                                onRemover: (idx) => {
-                                    state.experiencias.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
+                                onRemover: (idx) => removerExperienciaItem(idx)
                             }
                         }
                     ]
@@ -1304,11 +2454,7 @@ export function renderMeusDados() {
                                 titulo: 'Seus cursos e certificados',
                                 textoVazio: 'Nenhum curso cadastrado.',
                                 itens: state.cursos,
-                                onRemover: (idx) => {
-                                    state.cursos.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
+                                onRemover: (idx) => removerCursoItem(idx)
                             }
                         }
                     ]
@@ -1351,11 +2497,7 @@ export function renderMeusDados() {
                                 titulo: 'Seus idiomas',
                                 textoVazio: 'Nenhum idioma cadastrado.',
                                 itens: state.idiomas,
-                                onRemover: (idx) => {
-                                    state.idiomas.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
+                                onRemover: (idx) => removerIdiomaItem(idx)
                             }
                         }
                     ]
@@ -1387,11 +2529,7 @@ export function renderMeusDados() {
                                 titulo: 'Suas habilidades',
                                 textoVazio: 'Nenhuma habilidade cadastrada.',
                                 itens: state.habilidades,
-                                onRemover: (idx) => {
-                                    state.habilidades.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
+                                onRemover: (idx) => removerHabilidadeItem(idx)
                             }
                         }
                     ]
@@ -1424,6 +2562,22 @@ export function renderMeusDados() {
             if (span) span.textContent = mensagem;
             alertaErroEl.style.display = 'flex';
             alertaErroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function dispararCarregamentoEtapa(etapa) {
+            if (etapa === 2) {
+                carregarFormacoesDaApi();
+            } else if (etapa === 3) {
+                carregarExperienciasDaApi();
+            } else if (etapa === 4) {
+                carregarCertificadosDaApi();
+            } else if (etapa === 5) {
+                carregarIdiomasDaApi();
+            } else if (etapa === 6) {
+                carregarHabilidadesDaApi();
+            } else if (etapa === 7) {
+                carregarDiversidadeDaApi();
+            }
         }
 
         function renderizarTelaAtual() {
@@ -1558,6 +2712,7 @@ export function renderMeusDados() {
                     state.etapaAtual = idDestino;
                     persistirEstadoPerfil(state);
                     renderizarTelaAtual();
+                    dispararCarregamentoEtapa(idDestino);
                 }
             });
             conteudoPrincipal.appendChild(stepperElement);
@@ -1598,7 +2753,7 @@ export function renderMeusDados() {
                     placeholderAtivo: 'dd/mm/aaaa',
                     textoAtual: 'Cursando atualmente',
                     selectSituacaoId: 'f-situacao',
-                    valorSituacaoAtual: 'Cursando'
+                    valorSituacaoAtual: 'Em andamento'
                 });
                 configurarLimpezaErroAoDigitar(formularioAtualEl, [
                     'f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio'
@@ -1612,11 +2767,7 @@ export function renderMeusDados() {
                     camposLimpar: ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio', 'f-fim', 'f-obs'],
                     checkboxAtualId: 'f-cursando',
                     onAdicionar: adicionarFormacaoDoFormulario,
-                    onRemover: (idx) => {
-                        state.formacoes.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
+                    onRemover: (idx) => removerFormacaoItem(idx)
                 });
             } else if (state.etapaAtual === 3) {
                 configurarEstadoAtualOuCursando(formularioAtualEl, {
@@ -1637,11 +2788,7 @@ export function renderMeusDados() {
                     camposLimpar: ['exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio', 'exp-fim', 'exp-obs'],
                     checkboxAtualId: 'exp-atual',
                     onAdicionar: adicionarExperienciaDoFormulario,
-                    onRemover: (idx) => {
-                        state.experiencias.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
+                    onRemover: (idx) => removerExperienciaItem(idx)
                 });
             } else if (state.etapaAtual === 4) {
                 configurarEstadoAtualOuCursando(formularioAtualEl, {
@@ -1662,11 +2809,7 @@ export function renderMeusDados() {
                     camposLimpar: ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio', 'c-fim', 'c-obs'],
                     checkboxAtualId: 'c-cursando',
                     onAdicionar: adicionarCursoDoFormulario,
-                    onRemover: (idx) => {
-                        state.cursos.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
+                    onRemover: (idx) => removerCursoItem(idx)
                 });
             } else if (state.etapaAtual === 5) {
                 configurarLimpezaErroAoDigitar(formularioAtualEl, ['i-idioma', 'i-nivel']);
@@ -1678,11 +2821,7 @@ export function renderMeusDados() {
                     itens: state.idiomas,
                     camposLimpar: ['i-idioma', 'i-nivel'],
                     onAdicionar: adicionarIdiomaDoFormulario,
-                    onRemover: (idx) => {
-                        state.idiomas.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
+                    onRemover: (idx) => removerIdiomaItem(idx)
                 });
             } else if (state.etapaAtual === 6) {
                 configurarLimpezaErroAoDigitar(formularioAtualEl, ['h-habilidade']);
@@ -1703,11 +2842,7 @@ export function renderMeusDados() {
                     itens: state.habilidades,
                     camposLimpar: ['h-habilidade'],
                     onAdicionar: adicionarHabilidadeDoFormulario,
-                    onRemover: (idx) => {
-                        state.habilidades.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
+                    onRemover: (idx) => removerHabilidadeItem(idx)
                 });
             } else if (state.etapaAtual === 7) {
                 montarSecaoDiversidade(formularioAtualEl);
@@ -1718,11 +2853,11 @@ export function renderMeusDados() {
             statusAutosaveEl.style.cssText = 'font-size:12.5px;color:#475569;margin:8px 0 12px;display:flex;align-items:center;gap:8px;';
             statusAutosaveEl.innerHTML = `<span style="color:#16a34a;">●</span><span id="texto-status-autosave">Salvamento automático ativo</span>`;
 
-            const atualizarIndicadorSalvo = () => {
+            const atualizarIndicadorSalvo = (mensagemCustom = null) => {
                 const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
                 const spanTexto = statusAutosaveEl.querySelector('#texto-status-autosave');
                 if (spanTexto) {
-                    spanTexto.textContent = `Rascunho guardado automaticamente às ${hora}`;
+                    spanTexto.textContent = mensagemCustom || `Rascunho guardado automaticamente às ${hora}`;
                 }
             };
 
@@ -1733,9 +2868,39 @@ export function renderMeusDados() {
                 btnSalvarRascunho.id = 'btn-salvar-rascunho';
                 btnSalvarRascunho.className = 'btn-resumo-secundario';
                 btnSalvarRascunho.textContent = 'Salvar agora';
-                btnSalvarRascunho.addEventListener('click', () => {
+                btnSalvarRascunho.addEventListener('click', async () => {
                     salvarDadosDaEtapaAtual(formularioAtualEl);
-                    atualizarIndicadorSalvo();
+                    if (state.etapaAtual === 1) {
+                        btnSalvarRascunho.disabled = true;
+                        const textoOriginal = btnSalvarRascunho.textContent;
+                        btnSalvarRascunho.textContent = 'Guardando...';
+                        try {
+                            await salvarDadosPessoaisNaApi();
+                            const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                            atualizarIndicadorSalvo(`Dados pessoais guardados no servidor às ${hora}`);
+                        } catch (err) {
+                            exibirErro(err.message);
+                        } finally {
+                            btnSalvarRascunho.disabled = false;
+                            btnSalvarRascunho.textContent = textoOriginal;
+                        }
+                    } else if (state.etapaAtual === 7) {
+                        btnSalvarRascunho.disabled = true;
+                        const textoOriginal = btnSalvarRascunho.textContent;
+                        btnSalvarRascunho.textContent = 'Guardando...';
+                        try {
+                            await salvarDiversidadeNaApi();
+                            const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                            atualizarIndicadorSalvo(`Diversidade guardada no servidor às ${hora}`);
+                        } catch (err) {
+                            exibirErro(err.message);
+                        } finally {
+                            btnSalvarRascunho.disabled = false;
+                            btnSalvarRascunho.textContent = textoOriginal;
+                        }
+                    } else {
+                        atualizarIndicadorSalvo();
+                    }
                 });
                 barraAcoesForm.insertBefore(btnSalvarRascunho, barraAcoesForm.firstChild);
             }
@@ -1752,7 +2917,7 @@ export function renderMeusDados() {
 
             const btnContinuar = formularioAtualEl.querySelector('#btn-continuar');
             if (btnContinuar) {
-                btnContinuar.addEventListener('click', () => {
+                btnContinuar.addEventListener('click', async () => {
                     salvarDadosDaEtapaAtual(formularioAtualEl);
 
                     if (state.etapaAtual === 1) {
@@ -1770,53 +2935,78 @@ export function renderMeusDados() {
                         )) {
                             return;
                         }
+
+                        btnContinuar.disabled = true;
+                        const textoOriginal = btnContinuar.textContent;
+                        btnContinuar.textContent = 'Guardando...';
+                        try {
+                            await salvarDadosPessoaisNaApi();
+                        } catch (err) {
+                            btnContinuar.disabled = false;
+                            btnContinuar.textContent = textoOriginal;
+                            exibirErro(err.message);
+                            return;
+                        }
+                        btnContinuar.disabled = false;
+                        btnContinuar.textContent = textoOriginal;
                     } else if (state.etapaAtual === 2) {
-                        const idsObrigatoriosFormacao = ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio'];
-                        const camposPreenchidos = idsObrigatoriosFormacao.some(id => {
+                        const camposFormacao = [
+                            'f-instituicao',
+                            'f-curso',
+                            'f-grau',
+                            'f-situacao',
+                            'f-inicio',
+                            'f-fim',
+                            'f-obs'
+                        ];
+                        const algumCampoPreenchido = camposFormacao.some(id => {
                             const el = formularioAtualEl.querySelector(`#${id}`);
-                            return el && el.value.trim();
+                            if (!el) return false;
+                            if (el.type === 'checkbox') return el.checked;
+                            return Boolean(el.value.trim());
                         });
 
-                        if (camposPreenchidos || state.formacoes.length === 0) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                idsObrigatoriosFormacao,
-                                'Existem campos obrigatórios não preenchidos. Verifique os itens destacados em vermelho.'
-                            )) {
-                                return;
-                            }
+                        if (algumCampoPreenchido) {
+                            exibirErro('Clique em "+ Adicionar formação" para guardar a formação preenchida ou em "Limpar campos" para avançar.');
+                            return;
+                        }
+
+                        if (state.formacoes.length === 0) {
+                            exibirErro('Adicione pelo menos uma formação académica antes de continuar.');
+                            return;
                         }
                     } else if (state.etapaAtual === 3) {
-                        const idsExp = ['exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio'];
-                        const algumPreenchido = idsExp.some(id => {
+                        const camposExperiencia = [
+                            'exp-cargo',
+                            'exp-empresa',
+                            'exp-contrato',
+                            'exp-inicio',
+                            'exp-fim',
+                            'exp-obs'
+                        ];
+                        const algumPreenchido = camposExperiencia.some(id => {
                             const el = formularioAtualEl.querySelector(`#${id}`);
-                            return el && el.value.trim();
+                            if (!el) return false;
+                            if (el.type === 'checkbox') return el.checked;
+                            return Boolean(el.value.trim());
                         });
 
                         if (algumPreenchido) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                idsExp,
-                                'Complete os campos da experiência ou clique em "Limpar campos" para avançar sem experiência.'
-                            )) {
-                                return;
-                            }
+                            exibirErro('Clique em "+ Adicionar experiência" para guardar a experiência preenchida ou em "Limpar campos" para avançar.');
+                            return;
                         }
                     } else if (state.etapaAtual === 4) {
-                        const idsCurso = ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio'];
-                        const algumPreenchido = idsCurso.some(id => {
+                        const camposCurso = ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio', 'c-fim', 'c-obs'];
+                        const algumPreenchido = camposCurso.some(id => {
                             const el = formularioAtualEl.querySelector(`#${id}`);
-                            return el && el.value.trim();
+                            if (!el) return false;
+                            if (el.type === 'checkbox') return el.checked;
+                            return Boolean(el.value.trim());
                         });
 
                         if (algumPreenchido) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                idsCurso,
-                                'Complete os campos do curso ou clique em "Limpar campos" para avançar sem curso.'
-                            )) {
-                                return;
-                            }
+                            exibirErro('Clique em "+ Adicionar Curso/Certificação" para guardar o item preenchido ou em "Limpar campos" para avançar.');
+                            return;
                         }
                     } else if (state.etapaAtual === 5) {
                         const idiomaVal = formularioAtualEl.querySelector('#i-idioma')?.value.trim();
@@ -1837,12 +3027,26 @@ export function renderMeusDados() {
                             return;
                         }
                     } else if (state.etapaAtual === 7) {
-                        state.cadastroConcluido = true;
+                        btnContinuar.disabled = true;
+                        const textoOriginal = btnContinuar.textContent;
+                        btnContinuar.textContent = 'A finalizar...';
+                        try {
+                            await salvarDiversidadeNaApi();
+                            state.cadastroConcluido = true;
+                        } catch (err) {
+                            btnContinuar.disabled = false;
+                            btnContinuar.textContent = textoOriginal;
+                            exibirErro(err.message);
+                            return;
+                        }
+                        btnContinuar.disabled = false;
+                        btnContinuar.textContent = textoOriginal;
                     }
 
                     state.etapaAtual++;
                     persistirEstadoPerfil(state);
                     renderizarTelaAtual();
+                    dispararCarregamentoEtapa(state.etapaAtual);
                 });
             }
 
@@ -1854,6 +3058,7 @@ export function renderMeusDados() {
                         state.etapaAtual--;
                         persistirEstadoPerfil(state);
                         renderizarTelaAtual();
+                        dispararCarregamentoEtapa(state.etapaAtual);
                     }
                 });
             }
@@ -1880,6 +3085,13 @@ export function renderMeusDados() {
         window.addEventListener('pagehide', salvarAoSair);
 
         renderizarTelaAtual();
+        carregarDadosPessoaisDaApi();
+        carregarFormacoesDaApi();
+        carregarExperienciasDaApi();
+        carregarCertificadosDaApi();
+        carregarIdiomasDaApi();
+        carregarHabilidadesDaApi();
+        carregarDiversidadeDaApi();
         containerPagina.appendChild(conteudoPrincipal);
         return containerPagina;
 

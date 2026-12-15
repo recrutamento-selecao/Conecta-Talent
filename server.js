@@ -9,6 +9,13 @@ import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 import vagaRoutes from './src/routes/vagaRoutes.js';
 import vagaFavoritaRoutes from './src/routes/vagaFavoritaRoutes.js';
 import curriculoRoutes from './src/routes/curriculoRoutes.js';
+import candidatoPerfilRoutes from './src/routes/candidatoPerfilRoutes.js';
+import candidatoFormacaoRoutes from './src/routes/candidatoFormacaoRoutes.js';
+import candidatoExperienciaRoutes from './src/routes/candidatoExperienciaRoutes.js';
+import candidatoCertificadoRoutes from './src/routes/candidatoCertificadoRoutes.js';
+import candidatoIdiomaRoutes from './src/routes/candidatoIdiomaRoutes.js';
+import candidatoHabilidadeRoutes from './src/routes/candidatoHabilidadeRoutes.js';
+import candidatoDiversidadeRoutes from './src/routes/candidatoDiversidadeRoutes.js';
 import unidadeRoutes from './src/routes/unidadeRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
@@ -324,6 +331,15 @@ app.use('/vagas', vagaRoutes);
 
 // --- ROTAS PROTEGIDAS DE CURRÍCULO ---
 app.use('/curriculos', curriculoRoutes);
+
+// --- ROTAS PROTEGIDAS DE PERFIL, FORMAÇÃO, EXPERIÊNCIA, CERTIFICADOS, IDIOMAS, HABILIDADES E DIVERSIDADE DO CANDIDATO ---
+app.use('/candidato/perfil', candidatoPerfilRoutes);
+app.use(candidatoFormacaoRoutes);
+app.use(candidatoExperienciaRoutes);
+app.use(candidatoCertificadoRoutes);
+app.use(candidatoIdiomaRoutes);
+app.use(candidatoHabilidadeRoutes);
+app.use(candidatoDiversidadeRoutes);
 
 // --- ROTAS PROTEGIDAS DE UNIDADES / FILIAIS ---
 app.use('/adicionar/filial', unidadeRoutes);
