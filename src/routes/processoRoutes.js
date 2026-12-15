@@ -1,0 +1,12 @@
+import {exigirPermissao} from '../middlewares/permissaoMiddleware.js';
+import {Router} from 'express';
+import {exigirAutenticacao,exigirPerfil} from '../middlewares/authMiddleware.js';
+import ProcessoController from '../controllers/processoController.js';
+const router=Router();
+router.use(exigirAutenticacao,exigirPerfil('Empresa','Recrutador'));
+router.get('/candidaturas',exigirPermissao('gerenciar_candidatos'),ProcessoController.listar);
+router.get('/candidaturas/:id/curriculo',exigirPermissao('gerenciar_candidatos'),ProcessoController.curriculo);
+router.put('/candidaturas/:id',exigirPermissao('gerenciar_candidatos','processos_seletivos'),ProcessoController.alterar);
+router.post('/candidaturas/:id/avaliacoes',exigirPerfil('Recrutador'),exigirPermissao('gerenciar_candidatos','processos_seletivos'),ProcessoController.avaliar);
+router.post('/candidaturas/:id/entrevistas',exigirPermissao('gerenciar_candidatos','agenda'),ProcessoController.entrevista);
+export default router;

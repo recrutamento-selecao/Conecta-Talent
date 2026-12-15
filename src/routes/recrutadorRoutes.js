@@ -1,0 +1,11 @@
+import RecrutadorController from "../controllers/recrutadorController.js";
+import { Router } from 'express';
+import { empresaAutenticada } from '../middlewares/empresaAutenticada.js';
+const router = Router();
+router.use(empresaAutenticada);
+router.get('/', RecrutadorController.listar);
+router.post('/', RecrutadorController.criar);
+router.post('/:id/reenviar-acesso', RecrutadorController.reenviarAcesso);
+router.put('/:id', RecrutadorController.atualizar);
+router.delete('/:id', RecrutadorController.desativar);
+export default router;
