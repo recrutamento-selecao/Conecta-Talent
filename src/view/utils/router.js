@@ -283,7 +283,6 @@ export function iniciarRouter() {
 
         const hash = obterHashNormalizada();
         if (
-            hash === '#vagas-inicio' ||
             hash === '#candidato-vagas' ||
             hash === '#vagas-favoritas' ||
             hash === '#vagas-favoritas-candidato'
