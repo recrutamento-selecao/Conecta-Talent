@@ -7,6 +7,8 @@ import { supabase, supabaseAdmin } from './src/config/supabase.js';
 import authRoutes from './src/routes/authRoutes.js';
 import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 import vagaRoutes from './src/routes/vagaRoutes.js';
+import vagaFavoritaRoutes from './src/routes/vagaFavoritaRoutes.js';
+import curriculoRoutes from './src/routes/curriculoRoutes.js';
 import unidadeRoutes from './src/routes/unidadeRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
@@ -24,7 +26,7 @@ if (!process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY) {
     process.exit(1);
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
 app.use(express.static(path.join(__dirname, 'src', 'view')));
@@ -85,13 +87,13 @@ app.post('/autenticacao/login', async (req, res) => {
 
         if (erroUsuarioBanco || !dadosUsuarioBanco) {
             return res.status(403).json({
-                erro: 'Perfil de usuário não encontrado na tabela usuario.'
+                erro: 'Perfil de utilizador não encontrado na tabela usuario.'
             });
         }
 
         if (dadosUsuarioBanco.ativo === false) {
             return res.status(403).json({
-                erro: 'Usuário inativo. Entre em contato com o suporte.'
+                erro: 'Utilizador inativo. Entre em contacto com o suporte.'
             });
         }
 
@@ -116,6 +118,82 @@ app.post('/autenticacao/login', async (req, res) => {
         });
     } catch (err) {
         console.error('Erro interno no servidor ao fazer login:', err);
+        return res.status(500).json({ erro: 'Erro interno no servidor.' });
+    }
+});
+
+// --- ROTA PARA OBTER DADOS DO USUÁRIO LOGADO ---
+app.get('/autenticacao/me', AuthMiddleware.validarToken, async (req, res) => {
+    try {
+        const tokenUsuario = req.usuario || req.user || {};
+        const idUsuario = tokenUsuario.id_usuario || tokenUsuario.id || null;
+
+        if (!idUsuario) {
+            return res.status(401).json({ erro: 'Usuário não autenticado.' });
+        }
+
+        const dbClient = supabaseAdmin || supabase;
+
+        const { data: usuarioBanco, error: erroUsuario } = await dbClient
+            .from('usuario')
+            .select('id_usuario, perfil_usuario, ativo')
+            .eq('id_usuario', idUsuario)
+            .maybeSingle();
+
+        if (erroUsuario) {
+            console.error('Erro ao buscar usuário em /autenticacao/me:', erroUsuario);
+            return res.status(500).json({ erro: 'Erro ao consultar dados do usuário.' });
+        }
+
+        let authUser = tokenUsuario;
+        if (supabaseAdmin) {
+            const { data: adminUserData } = await supabaseAdmin.auth.admin.getUserById(idUsuario);
+            if (adminUserData?.user) {
+                authUser = adminUserData.user;
+            }
+        }
+
+        const { data: candidatoBanco, error: erroCandidato } = await dbClient
+            .from('candidato')
+            .select('id_candidato, nome, id_usuario')
+            .eq('id_usuario', idUsuario)
+            .maybeSingle();
+
+        if (erroCandidato) {
+            console.error('Erro ao buscar candidato em /autenticacao/me:', erroCandidato);
+        }
+
+        const nomeFinal =
+            candidatoBanco?.nome ||
+            authUser?.user_metadata?.full_name ||
+            authUser?.user_metadata?.name ||
+            authUser?.user_metadata?.nome_completo ||
+            authUser?.user_metadata?.nome ||
+            authUser?.email ||
+            'Candidato';
+
+        const perfilFinal =
+            usuarioBanco?.perfil_usuario ||
+            tokenUsuario.perfil_usuario ||
+            tokenUsuario.perfil ||
+            'candidato';
+
+        const emailFinal = authUser?.email || tokenUsuario.email || '';
+
+        const usuario = {
+            id_usuario: idUsuario,
+            id: idUsuario,
+            id_candidato: candidatoBanco?.id_candidato ?? null,
+            nome: nomeFinal,
+            nome_completo: nomeFinal,
+            email: emailFinal,
+            perfil: String(perfilFinal).trim().toLowerCase(),
+            perfil_usuario: perfilFinal
+        };
+
+        return res.status(200).json({ usuario, user: usuario });
+    } catch (err) {
+        console.error('Erro interno em /autenticacao/me:', err);
         return res.status(500).json({ erro: 'Erro interno no servidor.' });
     }
 });
@@ -165,7 +243,7 @@ app.post('/autenticacao/esqueci-senha', async (req, res) => {
         }
 
         return res.status(200).json({
-            mensagem: 'Link de redefinição enviado! Verifique sua caixa de entrada e spam.'
+            mensagem: 'Link de redefinição enviado! Verifique a sua caixa de entrada e spam.'
         });
     } catch (err) {
         console.error('Erro interno ao enviar recuperação de senha:', err);
@@ -240,8 +318,12 @@ app.use('/autenticacao', authRoutes);
 // --- ROTAS PROTEGIDAS DE RECRUTADORES ---
 app.use('/recrutadores', recrutadorRoutes);
 
-// --- ROTAS PROTEGIDAS DE VAGAS ---
+// --- ROTAS PROTEGIDAS DE VAGAS E FAVORITAS ---
+app.use('/vagas', vagaFavoritaRoutes);
 app.use('/vagas', vagaRoutes);
+
+// --- ROTAS PROTEGIDAS DE CURRÍCULO ---
+app.use('/curriculos', curriculoRoutes);
 
 // --- ROTAS PROTEGIDAS DE UNIDADES / FILIAIS ---
 app.use('/adicionar/filial', unidadeRoutes);

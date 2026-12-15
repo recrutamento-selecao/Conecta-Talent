@@ -14,7 +14,7 @@ import { renderDashboardCandidato } from '../pages/dashboard-candidato.js';
 import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
 import { renderDashboardRecrutador } from '../pages/dashboard-recrutador.js';
 import { renderDashboardAdministrador } from '../pages/dashboard-administrador.js';
-import { renderCandidatoVagas } from '../pages/candidato-vagas.js';
+import { renderCandidatoVagas, verificarUsuarioLogadoApi } from '../pages/candidato-vagas.js';
 import { renderVagasFavoritasCandidato } from '../pages/vagas-favoritas-candidato.js';
 import { renderMinhasCandidaturas } from '../pages/minhas-candidaturas.js';
 import { renderCurriculoCandidato } from '../pages/curriculo-candidato.js';
@@ -107,11 +107,15 @@ const PERMISSOES_POR_ROTA = {
     '#mfa': ['administrador', 'empresa', 'recrutador', 'candidato']
 };
 
-function obterPerfilUsuarioLogado() {
+async function obterUsuarioSessao() {
+    const usuarioApi = await verificarUsuarioLogadoApi();
+    if (usuarioApi) {
+        return usuarioApi;
+    }
+
     try {
         const usuarioRaw = localStorage.getItem('usuarioLogado');
         const usuario = usuarioRaw ? JSON.parse(usuarioRaw) : null;
-
         const perfilBruto =
             usuario?.perfil_usuario ||
             usuario?.perfil ||
@@ -119,13 +123,21 @@ function obterPerfilUsuarioLogado() {
             localStorage.getItem('perfilUsuario') ||
             '';
 
-        return String(perfilBruto).trim().toLowerCase();
+        const perfil = String(perfilBruto).trim().toLowerCase();
+        if (!perfil) return null;
+
+        return {
+            id: usuario?.id_usuario ?? usuario?.id ?? null,
+            nome: usuario?.nome_completo || usuario?.nome || usuario?.email || 'Usuário',
+            perfil,
+            email: usuario?.email || ''
+        };
     } catch {
-        return '';
+        return null;
     }
 }
 
-function verificarAcesso(hash) {
+async function verificarAcesso(hash) {
     const rotaLimpa = (hash || '').split('?')[0];
     const perfisPermitidos = PERMISSOES_POR_ROTA[rotaLimpa];
 
@@ -134,8 +146,12 @@ function verificarAcesso(hash) {
         return { permitido: true, redirecionarPara: null };
     }
 
-    const token = localStorage.getItem('token');
-    const perfil = obterPerfilUsuarioLogado();
+    const token =
+        localStorage.getItem('token') ||
+        localStorage.getItem('access_token') ||
+        sessionStorage.getItem('token');
+    const usuario = await obterUsuarioSessao();
+    const perfil = usuario?.perfil || '';
 
     if (!token || !perfil) {
         return { permitido: false, redirecionarPara: '#login' };
@@ -294,7 +310,7 @@ export function iniciarRouter() {
         }
     });
 
-    function navegar() {
+    async function navegar() {
         const hash = obterHashNormalizada();
         const params = extrairParametrosHash();
         const ehRecuperacao =
@@ -304,7 +320,7 @@ export function iniciarRouter() {
             hash.includes('type=recovery');
 
         if (!ehRecuperacao) {
-            const acesso = verificarAcesso(hash);
+            const acesso = await verificarAcesso(hash);
             if (!acesso.permitido && acesso.redirecionarPara) {
                 alert('Você não tem permissão para acessar esta tela.');
                 if (window.location.hash !== acesso.redirecionarPara) {
@@ -350,6 +366,10 @@ export function iniciarRouter() {
             window.scrollTo(0, 0);
             return;
         }
+
+        const usuarioSessao = await obterUsuarioSessao();
+        const perfilSessao = usuarioSessao?.perfil || '';
+        const nomeSessao = usuarioSessao?.nome || 'Usuário';
 
         switch (hash) {
             case '#sobre-nos':
@@ -401,7 +421,7 @@ export function iniciarRouter() {
             case '#curriculo':
             case '#curriculo-candidato':
                 trocarEstiloPagina('curriculo-candidato');
-                app.appendChild(renderCurriculoCandidato('João Oliveira'));
+                app.appendChild(renderCurriculoCandidato(nomeSessao));
                 break;
             case '#dashboard-candidato':
                 trocarEstiloPagina('dashboard-candidato');
@@ -436,12 +456,12 @@ export function iniciarRouter() {
                 break;
             case '#meus-dados-recrutador':
                 trocarEstiloPagina('meus-dados-recrutador');
-                app.appendChild(renderMeusDadosRecrutador('Thaeny Soares'));
+                app.appendChild(renderMeusDadosRecrutador(nomeSessao));
                 break;
             case '#dados-empresa':
             case '#meus-dados-empresa':
                 trocarEstiloPagina('dados-empresa');
-                app.appendChild(renderMeusDadosEmpresa('Empresa'));
+                app.appendChild(renderMeusDadosEmpresa(nomeSessao));
                 break;
             case '#adicionar-filial':
                 trocarEstiloPagina('adicionar-filial');
@@ -452,18 +472,18 @@ export function iniciarRouter() {
             case '#alterar-senha-empresa':
             case '#seguranca-empresa':
                 trocarEstiloPagina('alterar-senha-empresa');
-                app.appendChild(renderAlterarSenhaEmpresa('Twelse LTDA'));
+                app.appendChild(renderAlterarSenhaEmpresa(nomeSessao));
                 break;
             case '#alterar-senha-candidato':
             case '#seguranca-candidato':
                 trocarEstiloPagina('alterar-senha-candidato');
-                app.appendChild(renderAlterarSenhaCandidato('João Oliveira'));
+                app.appendChild(renderAlterarSenhaCandidato(nomeSessao));
                 break;
             case '#minhas-vagas':
                 trocarEstiloPagina('minhas-vagas');
                 app.appendChild(
-                    obterPerfilUsuarioLogado() === 'recrutador'
-                        ? renderMinhasVagasRecrutador('Thaeny Soares')
+                    perfilSessao === 'recrutador'
+                        ? renderMinhasVagasRecrutador(nomeSessao)
                         : renderMinhasVagas()
                 );
                 break;
@@ -473,7 +493,7 @@ export function iniciarRouter() {
                 break;
             case '#minhas-vagas-recrutador':
                 trocarEstiloPagina('minhas-vagas-recrutador');
-                app.appendChild(renderMinhasVagasRecrutador('Thaeny Soares'));
+                app.appendChild(renderMinhasVagasRecrutador(nomeSessao));
                 break;
             case '#gerenciar-recrutadores':
                 trocarEstiloPagina('gerenciar-recrutadores');
@@ -502,12 +522,12 @@ export function iniciarRouter() {
             case '#candidaturas-recebidas-recrutador':
             case '#recebidas-recrutador':
                 trocarEstiloPagina('candidaturas-recebidas-recrutador');
-                app.appendChild(renderCandidaturasRecebidasRecrutador('Thaeny Soares'));
+                app.appendChild(renderCandidaturasRecebidasRecrutador(nomeSessao));
                 break;
             case '#candidaturas-recebidas-empresa':
             case '#candidaturas-recebidas':
                 trocarEstiloPagina('candidaturas-recebidas-empresa');
-                app.appendChild(renderCandidaturasRecebidasEmpresa('Thaeny Soares'));
+                app.appendChild(renderCandidaturasRecebidasEmpresa(nomeSessao));
                 break;
             case '#meus-planos-empresa':
                 trocarEstiloPagina('meus-planos-empresa');

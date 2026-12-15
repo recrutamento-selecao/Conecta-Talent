@@ -4,17 +4,44 @@ const LIMITE_CURRICULOS = 3;
 const TAMANHO_MAX_MB = 5;
 const FORMATOS_ACEITOS = [".pdf", ".doc", ".docx"];
 
-const curriculosEmMemoria = [
-    {
-        id: "curr-1",
-        tipo: "Administrativo",
-        titulo: "Currículo Administrativo e Operações",
-        nomeArquivo: "Joao_Oliveira_Administrativo.pdf",
-        tamanhoFormatado: "420 KB",
-        atualizadoEm: "10/11/2026",
-        padrao: true
+let curriculosEmMemoria = [];
+
+function obterTokenAutenticacao() {
+    return (
+        localStorage.getItem("token") ||
+        localStorage.getItem("access_token") ||
+        sessionStorage.getItem("token") ||
+        ""
+    );
+}
+
+function obterHeadersAuth() {
+    const token = obterTokenAutenticacao();
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
     }
-];
+    return headers;
+}
+
+async function buscarNomeUsuarioLogado() {
+    const token = obterTokenAutenticacao();
+    if (!token) return null;
+
+    try {
+        const response = await fetch("/autenticacao/me", {
+            method: "GET",
+            headers: obterHeadersAuth()
+        });
+        if (!response.ok) return null;
+
+        const payload = await response.json().catch(() => null);
+        const usuario = payload?.usuario || payload?.user || payload?.dados || payload;
+        return usuario?.nome_completo || usuario?.nome || usuario?.email || null;
+    } catch {
+        return null;
+    }
+}
 
 export function obterCurriculosCandidato() {
     return curriculosEmMemoria.map((item) => ({ ...item }));
@@ -36,23 +63,22 @@ function escaparHtml(texto = "") {
         .replace(/"/g, "&quot;");
 }
 
-function formatarTamanho(bytes = 0) {
-    if (!bytes || bytes <= 0) return "250 KB";
-    const kb = bytes / 1024;
-    if (kb < 1024) return `${Math.round(kb)} KB`;
-    return `${(kb / 1024).toFixed(1)} MB`;
+function lerArquivoComoBase64(arquivo) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Falha ao ler o arquivo selecionado."));
+        reader.readAsDataURL(arquivo);
+    });
 }
 
-function obterDataHoje() {
-    return new Date().toLocaleDateString("pt-BR");
-}
-
-export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
+export function renderCurriculoCandidato(usuarioLogado = null) {
     const container = document.createElement("div");
     container.className = "pagina-layout-dashboard cv-layout";
 
-    const sidebar = criarSidebar("candidato", usuarioLogado);
-    container.appendChild(sidebar);
+    let nomeSidebar = usuarioLogado || "Candidato";
+    let sidebarAtual = criarSidebar("candidato", nomeSidebar);
+    container.appendChild(sidebarAtual);
 
     const main = document.createElement("main");
     main.className = "conteudo-principal cv-main";
@@ -60,9 +86,53 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
 
     let tipoCurriculo = "Tecnologia / TI";
     let tituloCurriculo = "";
+    let resumoProfissional = "";
     let arquivoSelecionado = null;
     let definirComoPadrao = false;
     let feedback = null;
+    let carregando = true;
+    let salvando = false;
+
+    function atualizarSidebar(novoNome) {
+        if (!novoNome || novoNome === nomeSidebar) return;
+        nomeSidebar = novoNome;
+        const novaSidebar = criarSidebar("candidato", nomeSidebar);
+        sidebarAtual.replaceWith(novaSidebar);
+        sidebarAtual = novaSidebar;
+    }
+
+    async function carregarCurriculosApi() {
+        carregando = true;
+        renderizar();
+
+        try {
+            if (!usuarioLogado) {
+                const nomeApi = await buscarNomeUsuarioLogado();
+                if (nomeApi) atualizarSidebar(nomeApi);
+            }
+
+            const response = await fetch("/curriculos", {
+                method: "GET",
+                headers: obterHeadersAuth()
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.erro || `Erro HTTP ${response.status} ao carregar currículos.`);
+            }
+
+            curriculosEmMemoria = Array.isArray(data.curriculos) ? data.curriculos : [];
+        } catch (err) {
+            curriculosEmMemoria = [];
+            feedback = {
+                tipo: "erro",
+                texto: err.message || "Não foi possível carregar os currículos da API."
+            };
+        } finally {
+            carregando = false;
+            renderizar();
+        }
+    }
 
     function validarUpload() {
         if (curriculosEmMemoria.length >= LIMITE_CURRICULOS) {
@@ -126,32 +196,38 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                 </div>
 
                 <div class="cv-lista">
-                    ${curriculosEmMemoria
-                        .map(
-                            (curr) => `
+                    ${
+                        carregando
+                            ? `<p class="cv-item-meta">Carregando currículos...</p>`
+                            : curriculosEmMemoria.length === 0
+                                ? `<p class="cv-item-meta">Nenhum currículo cadastrado na API.</p>`
+                                : curriculosEmMemoria
+                                      .map(
+                                          (curr) => `
                         <article class="cv-item ${curr.padrao ? "is-padrao" : ""}">
                             <div>
                                 <div class="cv-item-topo">
-                                    <span class="cv-tipo-tag">${escaparHtml(curr.tipo)}</span>
+                                    <span class="cv-tipo-tag">${escaparHtml(curr.tipo || "Geral")}</span>
                                     ${curr.padrao ? `<span class="cv-padrao-tag">Padrão</span>` : ""}
                                 </div>
-                                <h3 class="cv-item-nome">${escaparHtml(curr.titulo)}</h3>
-                                <p class="cv-item-arquivo">📄 ${escaparHtml(curr.nomeArquivo)}</p>
-                                <p class="cv-item-meta">${escaparHtml(curr.tamanhoFormatado)} • Atualizado em ${escaparHtml(curr.atualizadoEm)}</p>
+                                <h3 class="cv-item-nome">${escaparHtml(curr.titulo || curr.nome_curriculo || "")}</h3>
+                                <p class="cv-item-arquivo">📄 ${escaparHtml(curr.nomeArquivo || curr.caminho_arquivo || "")}</p>
+                                <p class="cv-item-meta">${curr.tamanhoFormatado ? `${escaparHtml(curr.tamanhoFormatado)} • ` : ""}Atualizado em ${escaparHtml(curr.atualizadoEm || "")}</p>
                             </div>
 
                             <div class="cv-item-acoes">
                                 ${
                                     !curr.padrao
-                                        ? `<button type="button" class="cv-btn-light-sm" data-acao="padrao" data-id="${escaparHtml(curr.id)}">Tornar padrão</button>`
+                                        ? `<button type="button" class="cv-btn-light-sm" data-acao="padrao" data-id="${escaparHtml(curr.id)}" ${salvando ? "disabled" : ""}>Tornar padrão</button>`
                                         : ""
                                 }
-                                <button type="button" class="cv-btn-danger-sm" data-acao="remover" data-id="${escaparHtml(curr.id)}">Remover</button>
+                                <button type="button" class="cv-btn-danger-sm" data-acao="remover" data-id="${escaparHtml(curr.id)}" ${salvando ? "disabled" : ""}>Remover</button>
                             </div>
                         </article>
                     `
-                        )
-                        .join("")}
+                                      )
+                                      .join("")
+                    }
                 </div>
             </section>
 
@@ -175,7 +251,7 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                             <label for="cv-tipo" class="cv-label">
                                 Tipo / área do currículo <span class="cv-required">*</span>
                             </label>
-                            <select id="cv-tipo" name="tipo" class="cv-select" ${atingiuLimite ? "disabled" : ""}>
+                            <select id="cv-tipo" name="tipo" class="cv-select" ${atingiuLimite || salvando ? "disabled" : ""}>
                                 <option value="Tecnologia / TI" ${tipoCurriculo === "Tecnologia / TI" ? "selected" : ""}>Tecnologia / TI</option>
                                 <option value="Administrativo" ${tipoCurriculo === "Administrativo" ? "selected" : ""}>Administrativo</option>
                                 <option value="Dados e BI" ${tipoCurriculo === "Dados e BI" ? "selected" : ""}>Dados e BI</option>
@@ -195,7 +271,7 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                                 class="cv-input"
                                 placeholder="Ex.: Currículo Focado em TI / Suporte"
                                 value="${escaparHtml(tituloCurriculo)}"
-                                ${atingiuLimite ? "disabled" : ""}
+                                ${atingiuLimite || salvando ? "disabled" : ""}
                             />
                         </div>
 
@@ -209,7 +285,22 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                                 type="file"
                                 class="cv-file-input"
                                 accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                ${atingiuLimite ? "disabled" : ""}
+                                ${atingiuLimite || salvando ? "disabled" : ""}
+                            />
+                        </div>
+
+                        <div class="cv-field cv-field--full">
+                            <label for="cv-resumo" class="cv-label">
+                                Resumo profissional (opcional)
+                            </label>
+                            <input
+                                id="cv-resumo"
+                                name="resumo"
+                                type="text"
+                                class="cv-input"
+                                placeholder="Breve resumo de experiência para esta versão"
+                                value="${escaparHtml(resumoProfissional)}"
+                                ${atingiuLimite || salvando ? "disabled" : ""}
                             />
                         </div>
                     </div>
@@ -219,7 +310,7 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                             type="checkbox"
                             id="cv-marcar-padrao"
                             ${definirComoPadrao || curriculosEmMemoria.length === 0 ? "checked" : ""}
-                            ${atingiuLimite ? "disabled" : ""}
+                            ${atingiuLimite || salvando ? "disabled" : ""}
                         />
                         Definir este currículo como padrão para candidaturas
                     </label>
@@ -227,11 +318,11 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                     <div class="cv-divider"></div>
 
                     <div class="cv-actions">
-                        <button type="button" id="cv-btn-limpar" class="cv-btn-secondary">
+                        <button type="button" id="cv-btn-limpar" class="cv-btn-secondary" ${salvando ? "disabled" : ""}>
                             Limpar campos
                         </button>
-                        <button type="submit" id="cv-btn-salvar" class="cv-btn-primary" ${atingiuLimite ? "disabled" : ""}>
-                            Salvar currículo
+                        <button type="submit" id="cv-btn-salvar" class="cv-btn-primary" ${atingiuLimite || salvando ? "disabled" : ""}>
+                            ${salvando ? "Salvando..." : "Salvar currículo"}
                         </button>
                     </div>
                 </form>
@@ -248,6 +339,10 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
             tituloCurriculo = e.target.value;
         });
 
+        main.querySelector("#cv-resumo")?.addEventListener("input", (e) => {
+            resumoProfissional = e.target.value;
+        });
+
         main.querySelector("#cv-arquivo")?.addEventListener("change", (e) => {
             arquivoSelecionado = e.target.files?.[0] || null;
         });
@@ -258,6 +353,7 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
 
         main.querySelector("#cv-btn-limpar")?.addEventListener("click", () => {
             tituloCurriculo = "";
+            resumoProfissional = "";
             arquivoSelecionado = null;
             definirComoPadrao = false;
             feedback = null;
@@ -265,41 +361,64 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
         });
 
         main.querySelectorAll('[data-acao="padrao"]').forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
                 const idAlvo = btn.dataset.id;
-                curriculosEmMemoria.forEach((item) => {
-                    item.padrao = item.id === idAlvo;
-                });
-                feedback = {
-                    tipo: "sucesso",
-                    texto: "Currículo padrão atualizado para suas próximas candidaturas."
-                };
+                salvando = true;
                 renderizar();
+
+                try {
+                    const response = await fetch(`/curriculos/${encodeURIComponent(idAlvo)}/padrao`, {
+                        method: "PATCH",
+                        headers: obterHeadersAuth()
+                    });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        throw new Error(data.erro || "Erro ao definir currículo padrão.");
+                    }
+                    feedback = {
+                        tipo: "sucesso",
+                        texto: "Currículo padrão atualizado para suas próximas candidaturas."
+                    };
+                    await carregarCurriculosApi();
+                } catch (err) {
+                    feedback = { tipo: "erro", texto: err.message };
+                } finally {
+                    salvando = false;
+                    renderizar();
+                }
             });
         });
 
         main.querySelectorAll('[data-acao="remover"]').forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
                 const idAlvo = btn.dataset.id;
-                const indice = curriculosEmMemoria.findIndex((item) => item.id === idAlvo);
-                if (indice === -1) return;
-
-                const eraPadrao = curriculosEmMemoria[indice].padrao;
-                curriculosEmMemoria.splice(indice, 1);
-
-                if (eraPadrao && curriculosEmMemoria.length > 0) {
-                    curriculosEmMemoria[0].padrao = true;
-                }
-
-                feedback = {
-                    tipo: "sucesso",
-                    texto: "Currículo removido da sua lista."
-                };
+                salvando = true;
                 renderizar();
+
+                try {
+                    const response = await fetch(`/curriculos/${encodeURIComponent(idAlvo)}`, {
+                        method: "DELETE",
+                        headers: obterHeadersAuth()
+                    });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        throw new Error(data.erro || "Erro ao remover currículo.");
+                    }
+                    feedback = {
+                        tipo: "sucesso",
+                        texto: "Currículo removido da sua lista."
+                    };
+                    await carregarCurriculosApi();
+                } catch (err) {
+                    feedback = { tipo: "erro", texto: err.message };
+                } finally {
+                    salvando = false;
+                    renderizar();
+                }
             });
         });
 
-        form?.addEventListener("submit", (e) => {
+        form?.addEventListener("submit", async (e) => {
             e.preventDefault();
             const erro = validarUpload();
             if (erro) {
@@ -308,36 +427,52 @@ export function renderCurriculoCandidato(usuarioLogado = "João Oliveira") {
                 return;
             }
 
-            const tornarPadrao =
-                definirComoPadrao || curriculosEmMemoria.length === 0;
-
-            if (tornarPadrao) {
-                curriculosEmMemoria.forEach((item) => {
-                    item.padrao = false;
-                });
-            }
-
-            curriculosEmMemoria.push({
-                id: `curr-${Date.now()}`,
-                tipo: tipoCurriculo,
-                titulo: tituloCurriculo.trim(),
-                nomeArquivo: arquivoSelecionado.name,
-                tamanhoFormatado: formatarTamanho(arquivoSelecionado.size),
-                atualizadoEm: obterDataHoje(),
-                padrao: tornarPadrao
-            });
-
-            tituloCurriculo = "";
-            arquivoSelecionado = null;
-            definirComoPadrao = false;
-            feedback = {
-                tipo: "sucesso",
-                texto: "Currículo salvo com sucesso."
-            };
+            salvando = true;
+            feedback = null;
             renderizar();
+
+            try {
+                const base64Arquivo = await lerArquivoComoBase64(arquivoSelecionado);
+                const tornarPadrao = definirComoPadrao || curriculosEmMemoria.length === 0;
+
+                const response = await fetch("/curriculos", {
+                    method: "POST",
+                    headers: obterHeadersAuth(),
+                    body: JSON.stringify({
+                        nome_curriculo: tituloCurriculo.trim(),
+                        tipo: tipoCurriculo,
+                        resumo_profissional: resumoProfissional.trim(),
+                        padrao: tornarPadrao,
+                        arquivo: {
+                            nome: arquivoSelecionado.name,
+                            base64: base64Arquivo
+                        }
+                    })
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.erro || "Erro ao salvar currículo.");
+                }
+
+                tituloCurriculo = "";
+                resumoProfissional = "";
+                arquivoSelecionado = null;
+                definirComoPadrao = false;
+                feedback = {
+                    tipo: "sucesso",
+                    texto: "Currículo salvo com sucesso."
+                };
+                await carregarCurriculosApi();
+            } catch (err) {
+                feedback = { tipo: "erro", texto: err.message };
+            } finally {
+                salvando = false;
+                renderizar();
+            }
         });
     }
 
-    renderizar();
+    carregarCurriculosApi();
     return container;
 }
