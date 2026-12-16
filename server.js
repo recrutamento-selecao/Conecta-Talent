@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -18,6 +19,7 @@ import candidatoIdiomaRoutes from './src/routes/candidatoIdiomaRoutes.js';
 import candidatoHabilidadeRoutes from './src/routes/candidatoHabilidadeRoutes.js';
 import candidatoDiversidadeRoutes from './src/routes/candidatoDiversidadeRoutes.js';
 import unidadeRoutes from './src/routes/unidadeRoutes.js';
+import usuarioAdminRoutes from './src/routes/usuarioAdminRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
 import AuthController from './src/controllers/authController.js';
@@ -161,24 +163,30 @@ app.get('/autenticacao/me', AuthMiddleware.validarToken, async (req, res) => {
             }
         }
 
-        const { data: candidatoBanco, error: erroCandidato } = await dbClient
-            .from('candidato')
-            .select('id_candidato, nome, id_usuario')
-            .eq('id_usuario', idUsuario)
-            .maybeSingle();
-
-        if (erroCandidato) {
-            console.error('Erro ao buscar candidato em /autenticacao/me:', erroCandidato);
-        }
+        const [
+            { data: candidatoBanco },
+            { data: empresaBanco },
+            { data: recrutadorBanco },
+            { data: adminBanco }
+        ] = await Promise.all([
+            dbClient.from('candidato').select('id_candidato, nome, id_usuario').eq('id_usuario', idUsuario).maybeSingle(),
+            dbClient.from('empresa').select('id_empresa, razao_social, nome_fantasia, id_usuario').eq('id_usuario', idUsuario).maybeSingle(),
+            dbClient.from('recrutador').select('id_recrutador, nome, id_usuario').eq('id_usuario', idUsuario).maybeSingle(),
+            dbClient.from('administrador').select('id_administrador, nome, id_usuario').eq('id_usuario', idUsuario).maybeSingle()
+        ]);
 
         const nomeFinal =
             candidatoBanco?.nome ||
+            recrutadorBanco?.nome ||
+            adminBanco?.nome ||
+            empresaBanco?.nome_fantasia ||
+            empresaBanco?.razao_social ||
             authUser?.user_metadata?.full_name ||
             authUser?.user_metadata?.name ||
             authUser?.user_metadata?.nome_completo ||
             authUser?.user_metadata?.nome ||
             authUser?.email ||
-            'Candidato';
+            'Usuário';
 
         const perfilFinal =
             usuarioBanco?.perfil_usuario ||
@@ -192,6 +200,9 @@ app.get('/autenticacao/me', AuthMiddleware.validarToken, async (req, res) => {
             id_usuario: idUsuario,
             id: idUsuario,
             id_candidato: candidatoBanco?.id_candidato ?? null,
+            id_empresa: empresaBanco?.id_empresa ?? null,
+            id_recrutador: recrutadorBanco?.id_recrutador ?? null,
+            id_administrador: adminBanco?.id_administrador ?? null,
             nome: nomeFinal,
             nome_completo: nomeFinal,
             email: emailFinal,
@@ -322,6 +333,9 @@ app.post('/autenticacao/redefinir-senha', async (req, res) => {
 
 // --- ROTAS DE CADASTRO E AUTENTICAÇÃO ---
 app.use('/autenticacao', authRoutes);
+
+// --- ROTAS PROTEGIDAS DE ADMINISTRAÇÃO DE USUÁRIOS (APENAS ADMINISTRADOR) ---
+app.use('/usuarios', usuarioAdminRoutes);
 
 // --- ROTAS PROTEGIDAS DE RECRUTADORES ---
 app.use('/recrutadores', recrutadorRoutes);

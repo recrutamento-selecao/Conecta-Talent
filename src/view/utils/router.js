@@ -41,6 +41,7 @@ import { renderCandidaturasRecebidasEmpresa } from '../pages/candidaturas-recebi
 import { renderCandidaturasRecebidasRecrutador } from '../pages/candidaturas-recebidas-recrutador.js';
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
+import { renderGerenciarUsuarios } from '../pages/gerenciar-usuarios.js';
 
 const ROTA_DASHBOARD_POR_PERFIL = {
     administrador: '#dashboard-administrador',
@@ -97,6 +98,7 @@ const PERMISSOES_POR_ROTA = {
 
     // Administrador
     '#dashboard-administrador': ['administrador'],
+    '#gerenciar-usuarios': ['administrador'],
     '#relatorio-vagas': ['administrador'],
     '#relatorio-recrutador': ['administrador'],
 
@@ -188,6 +190,7 @@ function trocarEstiloPagina(nomePagina) {
         'dashboard-candidato': './view/css/dashboard-candidato.css',
         'dashboard-recrutador': './view/css/dashboard-recrutador.css',
         'dashboard-administrador': './view/css/dashboard-administrador.css',
+        'gerenciar-usuarios': './view/css/banco-talentos.css',
         'autenticacao2FA': './view/css/autenticacao2FA.css',
         'verificacao': './view/css/autenticacao2FA.css',
         'mfa-config': './view/css/mfaConfig.css',
@@ -220,7 +223,7 @@ function trocarEstiloPagina(nomePagina) {
         'banco-talentos': './view/css/banco-talentos.css',
         'candidatos-favoritados': './view/css/candidatos-favoritados.css',
         'candidaturas-recebidas-empresa': './view/css/banco-talentos.css',
-        'candidaturas-recebidas-recrutador': './view/css/candidaturas-recebidas-recrutador.css',
+        'candidaturas-recebidas-recrutador': './view/css/candidaturas-recebidas-recrutador.js',
         'sobre-nos': './view/css/sobre-nos.css',
         'recursos': './view/css/recursos.css',
         'planos': './view/css/planos.css',
@@ -438,6 +441,10 @@ export function iniciarRouter() {
             case '#dashboard-administrador':
                 trocarEstiloPagina('dashboard-administrador');
                 app.appendChild(renderDashboardAdministrador());
+                break;
+            case '#gerenciar-usuarios':
+                trocarEstiloPagina('gerenciar-usuarios');
+                app.appendChild(renderGerenciarUsuarios(nomeSessao));
                 break;
             case '#verificacao':
             case '#2fa':
