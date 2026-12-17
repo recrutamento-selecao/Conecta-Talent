@@ -48,28 +48,31 @@ const MENUS_POR_PERFIL = {
         {
             id: "vagas", icone: "assets/icons/clipboard-text-branco.svg", texto: "Gestão de vagas",
             submenu: [
-                { texto: "Gerenciar vagas", href: "#gerenciar-vagas" }
+                { texto: "Gerenciar vagas", href: "#gerenciar-vagas" },
+                { texto: "Vagas ativas", href: "#vagas-ativas-empresa" },
+                { texto: "Vagas encerradas", href: "#vagas-encerradas-empresa" }
             ]
         },
         {
             id: "assinaturas", icone: "assets/icons/license-branco.svg", texto: "Assinaturas",
             submenu: [
-                { texto: "Meu plano", href: "#meu-plano" }
+                { texto: "Meu plano", href: "#meu-plano" },
+                { texto: "Pagamentos", href: "#historico-pagamentos" }
             ]
         },
         {
             id: "relatorios", icone: "assets/icons/file-analytics-branco.svg", texto: "Relatórios",
             submenu: [
-                { texto: "Relatório de recrutador", href: "#relatorio-recrutador" },
-                { texto: "Relatório de vagas", href: "#relatorio-vagas" }
+                { texto: "Relatório de vagas", href: "#relatorio-vagas-empresa" },
+                { texto: "Relatório de contratações", href: "#relatorio-contratacoes" }
             ]
         },
         {
-            id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
+            id: "configuracao", icone: "assets/icons/settings-branco.svg", texto: "Configuração",
             submenu: [
-                { texto: "Meus dados", href: "#dados-empresa" },
                 { texto: "Adicionar filial", href: "#adicionar-filial" },
-                { texto: "Alterar senha", href: "#alterar-senha-empresa" }
+                { texto: "Dados da empresa", href: "#dados-empresa" },
+                { texto: "Segurança", href: "#seguranca-empresa" }
             ]
         }
     ],
@@ -79,8 +82,17 @@ const MENUS_POR_PERFIL = {
         {
             id: "vagas", icone: "assets/icons/briefcase-branco.svg", texto: "Vagas",
             submenu: [
-                { texto: "Criar Vaga", href: "#criar-vaga" },
-                { texto: "Minhas Vagas", href: "#minhas-vagas-recrutador" }
+                { texto: "Criar Vaga", href: "#criar-vagas" },
+                { texto: "Minhas Vagas", href: "#minhas-vagas" },
+                { texto: "Vagas Ativas", href: "#vagas-ativas" },
+                { texto: "Vagas Encerradas", href: "#vagas-encerradas" }
+            ]
+        },
+        {
+            id: "processos", icone: "assets/icons/clipboard-text-branco.svg", texto: "Processos Seletivos",
+            submenu: [
+                { texto: "Criar Processo", href: "#criar-processo" },
+                { texto: "Meus Processos", href: "#meus-processos" }
             ]
         },
         {
@@ -93,13 +105,22 @@ const MENUS_POR_PERFIL = {
         {
             id: "candidaturas", icone: "assets/icons/file-description-branco.svg", texto: "Candidaturas",
             submenu: [
-                { texto: "Recebidas", href: "#candidaturas-recebidas-empresa" }
+                { texto: "Recebidas", href: "#candidaturas-recebidas" },
+                { texto: "Em Triagem", href: "#candidaturas-triagem" }
+            ]
+        },
+        {
+            id: "agenda", icone: "assets/icons/calendar-week-branco.svg", texto: "Agenda",
+            submenu: [
+                { texto: "Calendário", href: "#agenda-calendario" },
+                { texto: "Entrevistas", href: "#agenda-entrevistas" }
             ]
         },
         {
             id: "perfil", icone: "assets/icons/settings-branco.svg", texto: "Perfil",
             submenu: [
-                { texto: "Meus Dados", href: "#meus-dados-recrutador" }
+                { texto: "Meus Dados", href: "#meus-dados-recrutador" },
+                { texto: "Alterar Senha", href: "#alterar-senha-recrutador" }
             ]
         }
     ],
@@ -122,7 +143,14 @@ const MENUS_POR_PERFIL = {
         {
             id: "curriculo", icone: "assets/icons/file-description-branco.svg", texto: "Currículo",
             submenu: [
-                { texto: "Meu currículo", href: "#curriculo-candidato" }
+                { texto: "Meu currículo", href: "#meu-curriculo" }
+            ]
+        },
+        {
+            id: "agenda", icone: "assets/icons/calendar-week-branco.svg", texto: "Agenda",
+            submenu: [
+                { texto: "Entrevistas", href: "#entrevistas-candidato" },
+                { texto: "Calendário", href: "#calendario-candidato" }
             ]
         },
         {
@@ -196,49 +224,49 @@ function resolverNomeExibicao(nomeParametro, usuario) {
     return "Utilizador";
 }
 
-function criarItemMenu(item) {
+function criarItemSidebar(item) {
     const container = document.createElement("div");
     container.classList.add("container-menu-item");
 
-    const linkPrincipal = document.createElement("a");
-    linkPrincipal.classList.add("item-sidebar");
-    linkPrincipal.href = item.submenu ? "#" : item.href;
+    const itemSidebar = document.createElement("a");
+    itemSidebar.classList.add("item-sidebar");
+    itemSidebar.href = item.submenu ? "#" : item.href;
 
-    const atualizarAtivo = () => {
+    const atualizarEstadoAtivo = () => {
         const hashAtual = window.location.hash || "#dashboard-candidato";
         if (!item.submenu && item.href === hashAtual) {
-            linkPrincipal.classList.add("ativo");
+            itemSidebar.classList.add("ativo");
         } else {
-            linkPrincipal.classList.remove("ativo");
+            itemSidebar.classList.remove("ativo");
         }
     };
 
-    atualizarAtivo();
-    window.addEventListener("hashchange", atualizarAtivo);
+    atualizarEstadoAtivo();
+    window.addEventListener("hashchange", atualizarEstadoAtivo);
 
     const icone = document.createElement("img");
     icone.classList.add("icone-sidebar");
     icone.src = item.icone;
     icone.alt = `Ícone ${item.texto}`;
 
-    const textoItem = document.createElement("span");
-    textoItem.classList.add("link-sidebar");
-    textoItem.textContent = item.texto;
+    const spanTexto = document.createElement("span");
+    spanTexto.classList.add("link-sidebar");
+    spanTexto.textContent = item.texto;
 
-    linkPrincipal.appendChild(icone);
-    linkPrincipal.appendChild(textoItem);
+    itemSidebar.appendChild(icone);
+    itemSidebar.appendChild(spanTexto);
 
     if (item.submenu && item.submenu.length > 0) {
         const seta = document.createElement("img");
         seta.classList.add("seta-direita-menu");
         seta.src = "assets/icons/arrow-right-branco.svg";
         seta.alt = "Seta";
-        linkPrincipal.appendChild(seta);
+        itemSidebar.appendChild(seta);
 
-        const submenuEl = document.createElement("div");
-        submenuEl.classList.add("submenu");
+        const submenu = document.createElement("div");
+        submenu.classList.add("submenu");
 
-        let contemHashAtual = false;
+        let submenuContemHashAtual = false;
 
         item.submenu.forEach((sub) => {
             const linkSub = document.createElement("a");
@@ -250,9 +278,9 @@ function criarItemMenu(item) {
                 const hashAtual = window.location.hash;
                 if (sub.href === hashAtual) {
                     linkSub.classList.add("ativo");
-                    submenuEl.classList.add("ativo");
+                    submenu.classList.add("ativo");
                     seta.classList.add("ativa");
-                    linkPrincipal.classList.add("ativo");
+                    itemSidebar.classList.add("ativo");
                 } else {
                     linkSub.classList.remove("ativo");
                 }
@@ -262,37 +290,37 @@ function criarItemMenu(item) {
             window.addEventListener("hashchange", atualizarSubAtivo);
 
             if (sub.href === window.location.hash) {
-                contemHashAtual = true;
+                submenuContemHashAtual = true;
             }
 
-            submenuEl.appendChild(linkSub);
+            submenu.appendChild(linkSub);
         });
 
-        if (contemHashAtual) {
-            submenuEl.classList.add("ativo");
+        if (submenuContemHashAtual) {
+            submenu.classList.add("ativo");
             seta.classList.add("ativa");
-            linkPrincipal.classList.add("ativo");
+            itemSidebar.classList.add("ativo");
         }
 
-        linkPrincipal.addEventListener("click", (evento) => {
-            evento.preventDefault();
-            const jaAberto = submenuEl.classList.contains("ativo");
+        itemSidebar.addEventListener("click", (e) => {
+            e.preventDefault();
+            const estaAtivo = submenu.classList.contains("ativo");
 
-            document.querySelectorAll(".submenu.ativo").forEach((aberto) => {
-                if (aberto !== submenuEl) {
-                    aberto.classList.remove("ativo");
-                    aberto.parentElement.querySelector(".seta-direita-menu")?.classList.remove("ativa");
+            document.querySelectorAll(".submenu.ativo").forEach((s) => {
+                if (s !== submenu) {
+                    s.classList.remove("ativo");
+                    s.parentElement.querySelector(".seta-direita-menu")?.classList.remove("ativa");
                 }
             });
 
-            submenuEl.classList.toggle("ativo", !jaAberto);
-            seta.classList.toggle("ativa", !jaAberto);
+            submenu.classList.toggle("ativo", !estaAtivo);
+            seta.classList.toggle("ativa", !estaAtivo);
         });
 
-        container.appendChild(linkPrincipal);
-        container.appendChild(submenuEl);
+        container.appendChild(itemSidebar);
+        container.appendChild(submenu);
     } else {
-        container.appendChild(linkPrincipal);
+        container.appendChild(itemSidebar);
     }
 
     return container;
@@ -307,9 +335,8 @@ export function criarSidebar(tipoUsuario = null, nomeUsuario = null) {
     const sidebar = document.createElement("aside");
     sidebar.classList.add("sidebar");
 
-    // Cabeçalho
-    const cabecalho = document.createElement("div");
-    cabecalho.classList.add("cabecalho-sidebar");
+    const cabecalhoSidebar = document.createElement("div");
+    cabecalhoSidebar.classList.add("cabecalho-sidebar");
 
     const campoLogo = document.createElement("div");
     campoLogo.classList.add("campo-logo");
@@ -317,84 +344,81 @@ export function criarSidebar(tipoUsuario = null, nomeUsuario = null) {
     const imgLogo = document.createElement("img");
     imgLogo.classList.add("img-logo");
     imgLogo.src = "assets/images/icone-logo.png";
-    imgLogo.alt = "Logo Conecta Talent";
 
-    const campoTextoLogo = document.createElement("div");
-    campoTextoLogo.classList.add("campo-texto");
+    const textoLogo = document.createElement("div");
+    textoLogo.classList.add("campo-texto");
 
-    const tituloLogo = document.createElement("h1");
-    tituloLogo.classList.add("primeiro-nome-logo");
-    tituloLogo.textContent = "Conecta";
+    const primeiroNomeLogo = document.createElement("h1");
+    primeiroNomeLogo.classList.add("primeiro-nome-logo");
+    primeiroNomeLogo.textContent = "Conecta";
 
-    const subtituloLogo = document.createElement("span");
-    subtituloLogo.classList.add("segundo-nome-logo");
-    subtituloLogo.textContent = "Talent";
+    const segundoNomeLogo = document.createElement("span");
+    segundoNomeLogo.classList.add("segundo-nome-logo");
+    segundoNomeLogo.textContent = "Talent";
 
-    campoTextoLogo.appendChild(tituloLogo);
-    campoTextoLogo.appendChild(subtituloLogo);
+    textoLogo.appendChild(primeiroNomeLogo);
+    textoLogo.appendChild(segundoNomeLogo);
     campoLogo.appendChild(imgLogo);
-    campoLogo.appendChild(campoTextoLogo);
+    campoLogo.appendChild(textoLogo);
 
-    const botaoRecolher = document.createElement("button");
-    botaoRecolher.classList.add("btn-menu");
-    botaoRecolher.title = "Recolher Menu";
+    const botaoMenu = document.createElement("button");
+    botaoMenu.classList.add("btn-menu");
+    botaoMenu.title = "Recolher Menu";
 
     const iconeMenu = document.createElement("img");
     iconeMenu.classList.add("icone-menu");
     iconeMenu.src = "assets/icons/menu-branco.svg";
     iconeMenu.alt = "Ícone menu";
-    botaoRecolher.appendChild(iconeMenu);
+    botaoMenu.appendChild(iconeMenu);
 
-    cabecalho.appendChild(campoLogo);
-    cabecalho.appendChild(botaoRecolher);
+    cabecalhoSidebar.appendChild(campoLogo);
+    cabecalhoSidebar.appendChild(botaoMenu);
 
-    // Navegação
-    const areaScroll = document.createElement("div");
-    areaScroll.classList.add("conteudo-menu-scroll");
+    const wrapperScroll = document.createElement("div");
+    wrapperScroll.classList.add("conteudo-menu-scroll");
 
-    const nav = document.createElement("nav");
-    nav.classList.add("menu-sidebar");
+    const navMenu = document.createElement("nav");
+    navMenu.classList.add("menu-sidebar");
 
-    const itens = MENUS_POR_PERFIL[chavePerfil] || MENUS_POR_PERFIL.candidato;
-    itens.forEach((item) => {
-        nav.appendChild(criarItemMenu(item));
+    const itensMenu = MENUS_POR_PERFIL[chavePerfil] || MENUS_POR_PERFIL.candidato;
+    itensMenu.forEach((item) => {
+        navMenu.appendChild(criarItemSidebar(item));
     });
 
-    areaScroll.appendChild(nav);
+    wrapperScroll.appendChild(navMenu);
 
-    // Rodapé do utilizador
-    const rodape = document.createElement("div");
-    rodape.classList.add("rodape-sidebar");
+    const rodapeSidebar = document.createElement("div");
+    rodapeSidebar.classList.add("rodape-sidebar");
 
-    const blocoPerfil = document.createElement("div");
-    blocoPerfil.classList.add("campo-perfil-logado");
+    const campoPerfilLogado = document.createElement("div");
+    campoPerfilLogado.classList.add("campo-perfil-logado");
 
     const iconePerfil = document.createElement("img");
     iconePerfil.classList.add("icone-perfil");
     iconePerfil.src = "assets/icons/user-circle-branco.svg";
     iconePerfil.alt = "Foto Perfil";
 
-    const infoUsuario = document.createElement("div");
-    infoUsuario.classList.add("campo-informacoes-usuario");
+    const informacoesUsuario = document.createElement("div");
+    informacoesUsuario.classList.add("campo-informacoes-usuario");
 
-    const nomeEl = document.createElement("p");
-    nomeEl.classList.add("nome-usuario");
-    nomeEl.textContent = nomeExibicao;
+    const usuario = document.createElement("p");
+    usuario.classList.add("nome-usuario");
+    usuario.textContent = nomeExibicao;
 
-    const perfilEl = document.createElement("span");
-    perfilEl.classList.add("funcao-usuario");
-    perfilEl.textContent = rotuloPerfil;
+    const funcaoUsuario = document.createElement("span");
+    funcaoUsuario.classList.add("funcao-usuario");
+    funcaoUsuario.textContent = rotuloPerfil;
 
-    infoUsuario.appendChild(nomeEl);
-    infoUsuario.appendChild(perfilEl);
+    informacoesUsuario.appendChild(usuario);
+    informacoesUsuario.appendChild(funcaoUsuario);
 
-    blocoPerfil.appendChild(iconePerfil);
-    blocoPerfil.appendChild(infoUsuario);
+    campoPerfilLogado.appendChild(iconePerfil);
+    campoPerfilLogado.appendChild(informacoesUsuario);
 
-    const linkSair = document.createElement("a");
-    linkSair.classList.add("campo-sair");
-    linkSair.href = "#login";
-    linkSair.addEventListener("click", () => {
+    const campoSair = document.createElement("a");
+    campoSair.classList.add("campo-sair");
+    campoSair.href = "#login";
+    campoSair.addEventListener("click", () => {
         localStorage.removeItem("token");
         localStorage.removeItem("supabaseSession");
         localStorage.removeItem("usuarioLogado");
@@ -404,25 +428,24 @@ export function criarSidebar(tipoUsuario = null, nomeUsuario = null) {
     const iconeSair = document.createElement("img");
     iconeSair.classList.add("icone-sair");
     iconeSair.src = "assets/icons/logout.svg";
-    iconeSair.alt = "Sair";
 
     const textoSair = document.createElement("span");
     textoSair.classList.add("texto-sair");
     textoSair.textContent = "Sair";
 
-    linkSair.appendChild(iconeSair);
-    linkSair.appendChild(textoSair);
+    campoSair.appendChild(iconeSair);
+    campoSair.appendChild(textoSair);
 
-    rodape.appendChild(blocoPerfil);
-    rodape.appendChild(linkSair);
+    rodapeSidebar.appendChild(campoPerfilLogado);
+    rodapeSidebar.appendChild(campoSair);
 
-    botaoRecolher.addEventListener("click", () => {
+    botaoMenu.addEventListener("click", () => {
         sidebar.classList.toggle("fechada");
     });
 
-    sidebar.appendChild(cabecalho);
-    sidebar.appendChild(areaScroll);
-    sidebar.appendChild(rodape);
+    sidebar.appendChild(cabecalhoSidebar);
+    sidebar.appendChild(wrapperScroll);
+    sidebar.appendChild(rodapeSidebar);
 
     return sidebar;
 }

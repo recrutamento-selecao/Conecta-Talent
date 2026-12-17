@@ -45,8 +45,8 @@ import { renderGerenciarPlanos, PLANOS_ADM_INICIAIS } from '../pages/gerenciar-p
 import { renderFormPlanoAdm } from '../pages/form-plano-adm.js';
 import { renderGerenciarUsuarios } from '../pages/gerenciar-usuarios.js';
 import { renderGerenciarAssinaturas, renderVisualizarAssinatura } from '../pages/gerenciar-assinaturas.js';
-import { renderPagamentosAdm, renderVisualizarPagamento } from '../pages/pagamentos-admin.js';
 import { criarSidebar } from '../components/sidebar.js';
+import { criarModalSair } from '../components/modal-sair.js';
 
 const ROTA_DASHBOARD_POR_PERFIL = {
     administrador: '#dashboard-administrador',
@@ -296,24 +296,6 @@ function extrairIdAssinaturaHash() {
     return sessionStorage.getItem('assinaturaSelecionadaAdm') || 'bluecore';
 }
 
-function extrairIdPagamentoHash() {
-    const hashBruto = window.location.hash || '';
-    const semHash = hashBruto.startsWith('#') ? hashBruto.slice(1) : hashBruto;
-    const [rota, query] = semHash.split('?');
-
-    if (query) {
-        const params = new URLSearchParams(query);
-        if (params.get('id')) return decodeURIComponent(params.get('id'));
-    }
-
-    const partes = rota.replace(/^\/+/, '').split('/');
-    if (partes[0] === 'pagamentos' && partes[1]) {
-        return decodeURIComponent(partes[1]);
-    }
-
-    return sessionStorage.getItem('pagamentoSelecionadoAdmin') || 'PAY-10842';
-}
-
 function montarLayoutAdmin(conteudo) {
     trocarEstiloPagina('dashboard-administrador');
     const layout = document.createElement('div');
@@ -334,6 +316,16 @@ export function iniciarRouter() {
     }
 
     garantirCssModal();
+
+    criarModalSair({
+        onConfirmarSaida: () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('supabaseSession');
+            localStorage.removeItem('usuarioLogado');
+            localStorage.removeItem('perfilUsuario');
+            window.location.hash = '#login';
+        }
+    });
 
     document.addEventListener('click', (e) => {
         const btnCandidatar = e.target.closest('.btn-candidatar');
@@ -412,21 +404,6 @@ export function iniciarRouter() {
 
         const hashSemBarra = hash.replace(/^#\/+/, '#');
 
-        if (hashSemBarra.startsWith('#pagamentos/')) {
-            const idPagamento = extrairIdPagamentoHash();
-            const tela = renderVisualizarPagamento(idPagamento, {
-                onVoltar: () => {
-                    window.location.hash = '#pagamentos';
-                },
-                onVerEmpresa: () => {
-                    window.location.hash = '#gerenciar-usuarios';
-                }
-            });
-            app.append(montarLayoutAdmin(tela));
-            window.scrollTo(0, 0);
-            return;
-        }
-
         switch (hashSemBarra) {
             case '#sobre-nos':
             case '#sobre':
@@ -487,30 +464,6 @@ export function iniciarRouter() {
                 const tela = renderVisualizarAssinatura(idAssinatura, {
                     onVoltar: () => {
                         window.location.hash = '#gerenciar-assinaturas';
-                    },
-                    onVerEmpresa: () => {
-                        window.location.hash = '#gerenciar-usuarios';
-                    }
-                });
-                app.append(montarLayoutAdmin(tela));
-                break;
-            }
-            case '#pagamentos':
-            case '#gerenciar-pagamentos': {
-                const tela = renderPagamentosAdmin({
-                    onVisualizar: (pagamento) => {
-                        sessionStorage.setItem('pagamentoSelecionadoAdm', pagamento.id);
-                        window.location.hash = `#visualizar-pagamento?id=${encodeURIComponent(pagamento.id)}`;
-                    }
-                });
-                app.append(montarLayoutAdmin(tela));
-                break;
-            }
-            case '#visualizar-pagamento': {
-                const idPagamento = extrairIdPagamentoHash();
-                const tela = renderVisualizarPagamento(idPagamento, {
-                    onVoltar: () => {
-                        window.location.hash = '#pagamentos';
                     },
                     onVerEmpresa: () => {
                         window.location.hash = '#gerenciar-usuarios';
@@ -628,7 +581,7 @@ export function iniciarRouter() {
                 break;
             case '#alterar-senha-candidato':
             case '#seguranca-candidato':
-                trocarEstiloPagina('alterar-senha-candidato');
+                trocarEstiloPagina('alterar-senha-empresa');
                 app.appendChild(renderAlterarSenhaCandidato('João Oliveira'));
                 break;
             case '#minhas-vagas':
