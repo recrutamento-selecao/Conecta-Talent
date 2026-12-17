@@ -176,10 +176,11 @@ export function renderGerenciarUsuarios(nomeAdminParam = null) {
     conteudoPrincipal.style.cssText = `
         flex: 1 1 auto;
         min-width: 0;
-        width: 100%;
+        width: calc(100% - 250px);
         max-width: none !important;
-        margin-left: 0 !important;
+        margin-left: 250px !important;
         margin-right: 0 !important;
+        min-height: 100vh;
         box-sizing: border-box;
     `;
 
@@ -206,11 +207,16 @@ export function renderGerenciarUsuarios(nomeAdminParam = null) {
     pagina.innerHTML = `
         <style>
             .pagina-layout-dashboard .sidebar {
-                position: sticky;
-                top: 0;
-                height: 100vh;
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                bottom: 0 !important;
+                width: 250px;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                overflow-y: auto !important;
                 flex-shrink: 0;
-                align-self: flex-start;
+                z-index: 50;
             }
             .pagina-gerenciar-usuarios,
             #minhas-vagas-recrutador .pagina-gerenciar-usuarios {
@@ -665,6 +671,16 @@ export function renderGerenciarUsuarios(nomeAdminParam = null) {
                 .gu-btn-limpar { margin-left: 0; }
             }
             @media (max-width: 640px) {
+                .pagina-layout-dashboard .sidebar {
+                    position: static !important;
+                    width: 100% !important;
+                    height: auto !important;
+                    max-height: none !important;
+                }
+                .conteudo-principal {
+                    width: 100% !important;
+                    margin-left: 0 !important;
+                }
                 .gu-resumo-grid { grid-template-columns: 1fr; }
                 .gu-sucesso-linha { grid-template-columns: 1fr; gap: 0.15rem; }
             }

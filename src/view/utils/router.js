@@ -42,6 +42,7 @@ import { renderCandidaturasRecebidasRecrutador } from '../pages/candidaturas-rec
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
 import { renderGerenciarUsuarios } from '../pages/gerenciar-usuarios.js';
+import { renderGerenciarPlanos } from '../pages/gerenciar-planos.js';
 
 const ROTA_DASHBOARD_POR_PERFIL = {
     administrador: '#dashboard-administrador',
@@ -99,6 +100,7 @@ const PERMISSOES_POR_ROTA = {
     // Administrador
     '#dashboard-administrador': ['administrador'],
     '#gerenciar-usuarios': ['administrador'],
+    '#gerenciar-planos': ['administrador'],
     '#relatorio-vagas': ['administrador'],
     '#relatorio-recrutador': ['administrador'],
 
@@ -191,6 +193,7 @@ function trocarEstiloPagina(nomePagina) {
         'dashboard-recrutador': './view/css/dashboard-recrutador.css',
         'dashboard-administrador': './view/css/dashboard-administrador.css',
         'gerenciar-usuarios': './view/css/banco-talentos.css',
+        'gerenciar-planos': './view/css/banco-talentos.css',
         'autenticacao2FA': './view/css/autenticacao2FA.css',
         'verificacao': './view/css/autenticacao2FA.css',
         'mfa-config': './view/css/mfaConfig.css',
@@ -445,6 +448,10 @@ export function iniciarRouter() {
             case '#gerenciar-usuarios':
                 trocarEstiloPagina('gerenciar-usuarios');
                 app.appendChild(renderGerenciarUsuarios(nomeSessao));
+                break;
+            case '#gerenciar-planos':
+                trocarEstiloPagina('gerenciar-planos');
+                app.appendChild(renderGerenciarPlanos(nomeSessao));
                 break;
             case '#verificacao':
             case '#2fa':

@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -20,6 +19,7 @@ import candidatoHabilidadeRoutes from './src/routes/candidatoHabilidadeRoutes.js
 import candidatoDiversidadeRoutes from './src/routes/candidatoDiversidadeRoutes.js';
 import unidadeRoutes from './src/routes/unidadeRoutes.js';
 import usuarioAdminRoutes from './src/routes/usuarioAdminRoutes.js';
+import planoAdminRoutes from './src/routes/planoAdminRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
 import AuthController from './src/controllers/authController.js';
@@ -334,8 +334,9 @@ app.post('/autenticacao/redefinir-senha', async (req, res) => {
 // --- ROTAS DE CADASTRO E AUTENTICAÇÃO ---
 app.use('/autenticacao', authRoutes);
 
-// --- ROTAS PROTEGIDAS DE ADMINISTRAÇÃO DE USUÁRIOS (APENAS ADMINISTRADOR) ---
+// --- ROTAS PROTEGIDAS DE ADMINISTRAÇÃO (APENAS ADMINISTRADOR) ---
 app.use('/usuarios', usuarioAdminRoutes);
+app.use('/planos-admin', planoAdminRoutes);
 
 // --- ROTAS PROTEGIDAS DE RECRUTADORES ---
 app.use('/recrutadores', recrutadorRoutes);
