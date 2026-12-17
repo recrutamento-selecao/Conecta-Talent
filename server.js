@@ -20,6 +20,7 @@ import candidatoDiversidadeRoutes from './src/routes/candidatoDiversidadeRoutes.
 import unidadeRoutes from './src/routes/unidadeRoutes.js';
 import usuarioAdminRoutes from './src/routes/usuarioAdminRoutes.js';
 import planoAdminRoutes from './src/routes/planoAdminRoutes.js';
+import assinaturaAdminRoutes from './src/routes/assinaturaAdminRoutes.js';
 import AuthMiddleware from './src/middlewares/authMiddleware.js';
 import EmpresaMiddleware from './src/middlewares/empresaMiddleware.js';
 import AuthController from './src/controllers/authController.js';
@@ -337,6 +338,7 @@ app.use('/autenticacao', authRoutes);
 // --- ROTAS PROTEGIDAS DE ADMINISTRAÇÃO (APENAS ADMINISTRADOR) ---
 app.use('/usuarios', usuarioAdminRoutes);
 app.use('/planos-admin', planoAdminRoutes);
+app.use('/assinaturas-admin', assinaturaAdminRoutes);
 
 // --- ROTAS PROTEGIDAS DE RECRUTADORES ---
 app.use('/recrutadores', recrutadorRoutes);

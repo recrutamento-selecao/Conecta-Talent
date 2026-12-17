@@ -43,6 +43,7 @@ import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
 import { renderGerenciarUsuarios } from '../pages/gerenciar-usuarios.js';
 import { renderGerenciarPlanos } from '../pages/gerenciar-planos.js';
+import { renderGerenciarAssinaturas, renderVisualizarAssinatura } from '../pages/gerenciar-assinaturas.js';
 
 const ROTA_DASHBOARD_POR_PERFIL = {
     administrador: '#dashboard-administrador',
@@ -101,6 +102,8 @@ const PERMISSOES_POR_ROTA = {
     '#dashboard-administrador': ['administrador'],
     '#gerenciar-usuarios': ['administrador'],
     '#gerenciar-planos': ['administrador'],
+    '#gerenciar-assinaturas': ['administrador'],
+    '#visualizar-assinatura': ['administrador'],
     '#relatorio-vagas': ['administrador'],
     '#relatorio-recrutador': ['administrador'],
 
@@ -194,6 +197,8 @@ function trocarEstiloPagina(nomePagina) {
         'dashboard-administrador': './view/css/dashboard-administrador.css',
         'gerenciar-usuarios': './view/css/banco-talentos.css',
         'gerenciar-planos': './view/css/banco-talentos.css',
+        'gerenciar-assinaturas': './view/css/banco-talentos.css',
+        'visualizar-assinatura': './view/css/banco-talentos.css',
         'autenticacao2FA': './view/css/autenticacao2FA.css',
         'verificacao': './view/css/autenticacao2FA.css',
         'mfa-config': './view/css/mfaConfig.css',
@@ -287,7 +292,8 @@ function extrairParametrosHash() {
     const raw = window.location.hash.startsWith('#')
         ? window.location.hash.slice(1)
         : window.location.hash;
-    return new URLSearchParams(raw);
+    const queryIndex = raw.indexOf('?');
+    return new URLSearchParams(queryIndex >= 0 ? raw.slice(queryIndex + 1) : raw);
 }
 
 export function iniciarRouter() {
@@ -318,6 +324,7 @@ export function iniciarRouter() {
 
     async function navegar() {
         const hash = obterHashNormalizada();
+        const rotaLimpa = hash.split('?')[0];
         const params = extrairParametrosHash();
         const ehRecuperacao =
             hash === '#redefinir-senha' ||
@@ -377,7 +384,7 @@ export function iniciarRouter() {
         const perfilSessao = usuarioSessao?.perfil || '';
         const nomeSessao = usuarioSessao?.nome || 'Usuário';
 
-        switch (hash) {
+        switch (rotaLimpa) {
             case '#sobre-nos':
             case '#sobre':
                 trocarEstiloPagina('sobre-nos');
@@ -453,6 +460,28 @@ export function iniciarRouter() {
                 trocarEstiloPagina('gerenciar-planos');
                 app.appendChild(renderGerenciarPlanos(nomeSessao));
                 break;
+            case '#gerenciar-assinaturas':
+                trocarEstiloPagina('gerenciar-assinaturas');
+                app.appendChild(
+                    renderGerenciarAssinaturas({
+                        onVisualizar: (assinatura) => {
+                            window.location.hash = `#visualizar-assinatura?id=${encodeURIComponent(assinatura.id)}`;
+                        }
+                    })
+                );
+                break;
+            case '#visualizar-assinatura': {
+                trocarEstiloPagina('visualizar-assinatura');
+                const idParam = params.get('id') || '';
+                app.appendChild(
+                    renderVisualizarAssinatura(idParam, {
+                        onVoltar: () => {
+                            window.location.hash = '#gerenciar-assinaturas';
+                        }
+                    })
+                );
+                break;
+            }
             case '#verificacao':
             case '#2fa':
                 trocarEstiloPagina('verificacao');
