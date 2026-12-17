@@ -41,6 +41,12 @@ import { renderCandidaturasRecebidasEmpresa } from '../pages/candidaturas-recebi
 import { renderCandidaturasRecebidasRecrutador } from '../pages/candidaturas-recebidas-recrutador.js';
 import { renderRelatorioVagas } from '../pages/relatorio-vagas.js';
 import { renderRelatorioRecrutadores } from '../pages/relatorio-recrutadores.js';
+import { renderGerenciarPlanos, PLANOS_ADM_INICIAIS } from '../pages/gerenciar-planos.js';
+import { renderFormPlanoAdm } from '../pages/form-plano-adm.js';
+import { renderGerenciarUsuarios } from '../pages/gerenciar-usuarios.js';
+import { renderGerenciarAssinaturas, renderVisualizarAssinatura } from '../pages/gerenciar-assinaturas.js';
+import { renderPagamentosAdm, renderVisualizarPagamento } from '../pages/pagamentos-admin.js';
+import { criarSidebar } from '../components/sidebar.js';
 
 const ROTA_DASHBOARD_POR_PERFIL = {
     administrador: '#dashboard-administrador',
@@ -272,6 +278,54 @@ function extrairParametrosHash() {
     return new URLSearchParams(queryString);
 }
 
+function extrairIdAssinaturaHash() {
+    const hashBruto = window.location.hash || '';
+    const semHash = hashBruto.startsWith('#') ? hashBruto.slice(1) : hashBruto;
+    const [rota, query] = semHash.split('?');
+
+    if (query) {
+        const params = new URLSearchParams(query);
+        if (params.get('id')) return params.get('id');
+    }
+
+    const partes = rota.replace(/^\/+/, '').split('/');
+    if (partes[0] === 'assinaturas' && partes[1]) {
+        return decodeURIComponent(partes[1]);
+    }
+
+    return sessionStorage.getItem('assinaturaSelecionadaAdm') || 'bluecore';
+}
+
+function extrairIdPagamentoHash() {
+    const hashBruto = window.location.hash || '';
+    const semHash = hashBruto.startsWith('#') ? hashBruto.slice(1) : hashBruto;
+    const [rota, query] = semHash.split('?');
+
+    if (query) {
+        const params = new URLSearchParams(query);
+        if (params.get('id')) return decodeURIComponent(params.get('id'));
+    }
+
+    const partes = rota.replace(/^\/+/, '').split('/');
+    if (partes[0] === 'pagamentos' && partes[1]) {
+        return decodeURIComponent(partes[1]);
+    }
+
+    return sessionStorage.getItem('pagamentoSelecionadoAdmin') || 'PAY-10842';
+}
+
+function montarLayoutAdmin(conteudo) {
+    trocarEstiloPagina('dashboard-administrador');
+    const layout = document.createElement('div');
+    layout.className = 'pagina-layout-dashboard';
+    layout.append(criarSidebar('administrador', 'Pedro Vitara'));
+    const main = document.createElement('main');
+    main.className = 'conteudo-principal';
+    main.append(conteudo);
+    layout.append(main);
+    return layout;
+}
+
 export function iniciarRouter() {
     const app = document.getElementById('app');
     if (!app) {
@@ -356,7 +410,24 @@ export function iniciarRouter() {
             return;
         }
 
-        switch (hash) {
+        const hashSemBarra = hash.replace(/^#\/+/, '#');
+
+        if (hashSemBarra.startsWith('#pagamentos/')) {
+            const idPagamento = extrairIdPagamentoHash();
+            const tela = renderVisualizarPagamento(idPagamento, {
+                onVoltar: () => {
+                    window.location.hash = '#pagamentos';
+                },
+                onVerEmpresa: () => {
+                    window.location.hash = '#gerenciar-usuarios';
+                }
+            });
+            app.append(montarLayoutAdmin(tela));
+            window.scrollTo(0, 0);
+            return;
+        }
+
+        switch (hashSemBarra) {
             case '#sobre-nos':
             case '#sobre':
                 trocarEstiloPagina('sobre-nos');
@@ -390,6 +461,102 @@ export function iniciarRouter() {
                 trocarEstiloPagina('login');
                 app.appendChild(renderLogin());
                 break;
+            case '#gerenciar-usuarios': {
+                app.append(montarLayoutAdmin(renderGerenciarUsuarios()));
+                break;
+            }
+            case '#gerenciar-assinaturas':
+            case '#assinaturas': {
+                const tela = renderGerenciarAssinaturas({
+                    onVisualizar: (assinatura) => {
+                        sessionStorage.setItem('assinaturaSelecionadaAdm', assinatura.id);
+                        window.location.hash = `#visualizar-assinatura?id=${encodeURIComponent(assinatura.id)}`;
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
+            case '#visualizar-assinatura':
+            case '#assinaturas/bluecore':
+            case '#assinaturas/technova':
+            case '#assinaturas/inova-rh':
+            case '#assinaturas/grupo-alfa':
+            case '#assinaturas/startup-hub':
+            case '#assinaturas/instituto-futuro': {
+                const idAssinatura = extrairIdAssinaturaHash();
+                const tela = renderVisualizarAssinatura(idAssinatura, {
+                    onVoltar: () => {
+                        window.location.hash = '#gerenciar-assinaturas';
+                    },
+                    onVerEmpresa: () => {
+                        window.location.hash = '#gerenciar-usuarios';
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
+            case '#pagamentos':
+            case '#gerenciar-pagamentos': {
+                const tela = renderPagamentosAdmin({
+                    onVisualizar: (pagamento) => {
+                        sessionStorage.setItem('pagamentoSelecionadoAdm', pagamento.id);
+                        window.location.hash = `#visualizar-pagamento?id=${encodeURIComponent(pagamento.id)}`;
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
+            case '#visualizar-pagamento': {
+                const idPagamento = extrairIdPagamentoHash();
+                const tela = renderVisualizarPagamento(idPagamento, {
+                    onVoltar: () => {
+                        window.location.hash = '#pagamentos';
+                    },
+                    onVerEmpresa: () => {
+                        window.location.hash = '#gerenciar-usuarios';
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
+            case '#gerenciar-planos': {
+                const tela = renderGerenciarPlanos(PLANOS_ADM_INICIAIS, {
+                    onNovoPlano: () => {
+                        window.location.hash = '#novo-plano';
+                    },
+                    onEditarPlano: (plano) => {
+                        sessionStorage.setItem('planoEditandoAdm', JSON.stringify(plano));
+                        window.location.hash = '#editar-plano';
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
+            case '#novo-plano': {
+                const tela = renderFormPlanoAdm('novo', null, {
+                    onVoltar: () => {
+                        window.location.hash = '#gerenciar-planos';
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
+            case '#editar-plano': {
+                let planoSalvo = null;
+                try {
+                    const bruto = sessionStorage.getItem('planoEditandoAdm');
+                    planoSalvo = bruto ? JSON.parse(bruto) : null;
+                } catch {
+                    planoSalvo = null;
+                }
+                const tela = renderFormPlanoAdm('editar', planoSalvo, {
+                    onVoltar: () => {
+                        window.location.hash = '#gerenciar-planos';
+                    }
+                });
+                app.append(montarLayoutAdmin(tela));
+                break;
+            }
             case '#candidato-vagas':
                 trocarEstiloPagina('candidato-vagas');
                 app.appendChild(renderCandidatoVagas());
