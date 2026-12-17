@@ -1,0 +1,20 @@
+import CurriculoController from '../controllers/curriculoController.js';
+import CandidaturaController from '../controllers/candidaturaController.js';
+import CandidatoController from "../controllers/candidatoController.js";
+import { Router } from 'express';
+import AuthController from '../controllers/authController.js';
+import { exigirAutenticacao, exigirPerfil } from '../middlewares/authMiddleware.js';
+
+const router = Router();
+router.post('/cadastro', AuthController.cadastrarCandidato);
+router.use(exigirAutenticacao, exigirPerfil('Candidato'));
+router.get('/perfil', CandidatoController.obterPerfil);
+router.put('/perfil', CandidatoController.atualizarPerfil);
+router.get('/curriculos', CurriculoController.listar);
+router.post('/curriculos', CurriculoController.criar);
+router.put('/curriculos/:id/padrao', CurriculoController.padrao);
+router.delete('/curriculos/:id', CurriculoController.excluir);
+router.get('/curriculos/:id/arquivo', CurriculoController.link);
+router.get('/candidaturas', CandidaturaController.listar);
+router.post('/candidaturas', CandidaturaController.criar);
+export default router;

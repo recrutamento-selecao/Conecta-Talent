@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dashboardDados} from '../src/view/utils/dashboardDados.js';
+import {relatorioVagas,relatorioRecrutadores,escapar,candidaturaUI} from '../src/view/utils/painelDados.js';
+const d = {vagas:[{id_vaga:1,id_recrutador:5,titulo_vaga:'Dev',status_vaga:'Ativa',data_abertura:'2020-01-01',data_encerramento:'2099-12-31',quantidade_vagas:2}],candidaturas:[{id_vaga:1,status_candidatura:'Contratada'},{id_vaga:1,status_candidatura:'Recebida'}],recrutadores:[{id_recrutador:5,nome:'Ana',ativo:true}],permissoes:{gerenciar_vagas:true,gerenciar_candidatos:true}};
+test('dashboard contabiliza vagas, candidaturas e preenchimento',()=>{const r=dashboardDados(d,true);assert.equal(r.kpis[0].valor,1);assert.equal(r.kpis[1].valor,2);assert.equal(r.kpis[3].valor,'50%');});
+test('relatórios agrupam por vaga e recrutador',()=>{assert.equal(relatorioVagas(d)[0].contratados,1);assert.equal(relatorioRecrutadores(d)[0].taxaConversao,'50%');});
+test('painel não exibe indicadores restritos como zero',()=>{assert.equal(dashboardDados({...d,permissoes:{}},false).kpis[0].valor,'Restrito');});
+test('texto dinâmico escapa HTML',()=>assert.equal(escapar('<script>'),'&lt;script&gt;'));
+test('candidatura utiliza etapa real e identificador',()=>{const r=candidaturaUI({id_candidatura:9,id_etapa:2,vaga:{etapa_processo:[{id_etapa:2,nome_etapa:'Entrevista'}]},candidato:{nome:'Ana'}});assert.equal(r.id,9);assert.equal(r.etapa,'Entrevista');});

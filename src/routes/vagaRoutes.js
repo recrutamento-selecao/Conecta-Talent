@@ -1,0 +1,17 @@
+import {exigirPermissao} from '../middlewares/permissaoMiddleware.js';
+import VagaController from "../controllers/vagaController.js";
+import {Router} from 'express';
+import {exigirAutenticacao,exigirPerfil} from '../middlewares/authMiddleware.js';
+const router=Router();
+router.get('/',VagaController.listarPublicas);
+router.get('/empresa',exigirAutenticacao,exigirPerfil('Empresa'),VagaController.listarEmpresa);
+router.use(exigirAutenticacao,exigirPerfil('Recrutador','Empresa'));
+router.use(exigirPermissao('gerenciar_vagas'), VagaController.identificarRecrutador);
+router.get('/minhas',exigirPerfil('Recrutador'),VagaController.listarMinhas);
+router.get('/unidades',VagaController.listarUnidades);
+router.get('/:id',VagaController.buscar);
+router.post('/:id/duplicar',VagaController.duplicar);
+router.post('/',exigirPerfil('Recrutador'),VagaController.criar);
+router.put('/:id',VagaController.atualizar);
+router.delete('/:id',VagaController.excluir);
+export default router;

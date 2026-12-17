@@ -1,0 +1,12 @@
+import {Router} from 'express';
+import {exigirAutenticacao,exigirPerfil} from '../middlewares/authMiddleware.js';
+import {exigirPermissao} from '../middlewares/permissaoMiddleware.js';
+import PainelController from '../controllers/painelController.js';
+const router=Router();
+router.use(exigirAutenticacao,exigirPerfil('Empresa','Recrutador'));
+router.get('/dashboard',PainelController.dashboard);
+router.get('/relatorios',exigirPermissao('relatorios'),PainelController.relatorios);
+router.get('/permissoes',PainelController.permissoes);
+router.get('/talentos',exigirPerfil('Recrutador'),exigirPermissao('banco_talentos'),PainelController.talentos);
+router.put('/talentos/:id/favorito',exigirPerfil('Recrutador'),exigirPermissao('banco_talentos'),PainelController.favoritar);
+export default router;
