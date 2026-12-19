@@ -1,48 +1,7 @@
+import {nomeUsuario,escapar,dataBR,local} from '../utils/painelDados.js';
+import {api} from '../utils/api.js';
+import {mostrarMensagem} from '../utils/modais.js';
 import { criarSidebar } from '../components/sidebar.js';
-
-const DADOS_CANDIDATO = {
-    usuario: { nome: "João Oliveira", perfil: "candidato" },
-    kpis: [
-        { 
-            titulo: "Candidaturas", 
-            valor: "12", 
-            destaque: "+3 novas", 
-            subtexto: "esta semana"
-        },
-        { 
-            titulo: "Entrevistas Agendadas", 
-            valor: "2", 
-            destaque: "1 para amanhã", 
-            subtexto: "fique atento"
-        },
-        { 
-            titulo: "Em Andamento", 
-            valor: "10", 
-            destaque: "Aguardando", 
-            subtexto: "retorno empresa"
-        },
-        { 
-            titulo: "Vagas Salvas", 
-            valor: "8", 
-            destaque: "Prontas", 
-            subtexto: "para candidatura"
-        }
-    ],
-    candidaturasRecentes: [
-        { cargo: "Desenvolvedor Front-end", empresa: "TechCorp Brasil", local: "São Paulo - SP", status: "Em análise", classeStatus: "em-analise", data: "15/09/2026" },
-        { cargo: "UX Designer", empresa: "Recruta+", local: "Rio de Janeiro - RJ", status: "Entrevista", classeStatus: "entrevista", data: "12/09/2026" },
-        { cargo: "Analista de Dados", empresa: "StartUp Valley", local: "Florianópolis - SC", status: "Aprovado", classeStatus: "aprovado", data: "08/09/2026" },
-        { cargo: "Product Manager", empresa: "Global RH", local: "Belo Horizonte - MG", status: "Recusado", classeStatus: "recusado", data: "05/09/2026" },
-        { cargo: "Dev Backend", empresa: "Educa Talentos", local: "Curitiba - PR", status: "Em análise", classeStatus: "em-analise", data: "01/09/2026" }
-    ],
-    vagasRecomendadas: [
-        { logo: null, cargo: "Desenvolvedor Full Stack", empresa: "TechCorp Brasil", local: "São Paulo - SP" },
-        { logo: null, cargo: "Designer de Produto", empresa: "Recruta+", local: "Rio de Janeiro - RJ" },
-        { logo: null, cargo: "Engenheiro de Dados", empresa: "StartUp Valley", local: "Florianópolis - SC" },
-        { logo: null, cargo: "Gerente de Projetos", empresa: "Global RH", local: "Belo Horizonte - MG" },
-        { logo: null, cargo: "Analista de Marketing", empresa: "Educa Talentos", local: "Curitiba - PR" }
-    ]
-};
 
 function obterInicialEmpresa(nomeEmpresa) {
     if (!nomeEmpresa) return "?";
@@ -116,7 +75,7 @@ function criarGridInferior(candidaturas, vagas) {
     headerCand.classList.add("card-painel-header");
     headerCand.innerHTML = `
         <h3>Candidaturas Recentes</h3>
-        <a href="#" class="link-ver-todas">Ver todas →</a>
+        <a href="#minhas-candidaturas" class="link-ver-todas">Ver todas →</a>
     `;
 
     const tabela = document.createElement("table");
@@ -135,12 +94,12 @@ function criarGridInferior(candidaturas, vagas) {
                 <tr>
                     <td>
                         <div class="vaga-detalhes">
-                            <strong>${item.cargo}</strong>
-                            <small>${item.empresa} • ${item.local}</small>
+                            <strong>${escapar(item.cargo)}</strong>
+                            <small>${escapar(item.empresa)} • ${escapar(item.local)}</small>
                         </div>
                     </td>
                     <td>
-                        <span class="badge ${item.classeStatus}">${item.status}</span>
+                        <span class="badge ${item.classeStatus}">${escapar(item.status)}</span>
                     </td>
                     <td class="coluna-data">${item.data}</td>
                 </tr>
@@ -149,7 +108,7 @@ function criarGridInferior(candidaturas, vagas) {
     `;
 
     cardCandidaturas.appendChild(headerCand);
-    cardCandidaturas.appendChild(tabela);
+    cardCandidaturas.appendChild(tabela);if(!candidaturas.length){const p=document.createElement('p');p.textContent='Você ainda não enviou candidaturas.';cardCandidaturas.append(p);}
 
     const cardVagas = document.createElement("div");
     cardVagas.classList.add("tabela-card");
@@ -157,8 +116,8 @@ function criarGridInferior(candidaturas, vagas) {
     const headerVagas = document.createElement("div");
     headerVagas.classList.add("card-painel-header");
     headerVagas.innerHTML = `
-        <h3>Vagas Recomendadas</h3>
-        <a href="#" class="link-ver-todas">Ver todas →</a>
+        <h3>Vagas disponíveis</h3>
+        <a href="#candidato-vagas" class="link-ver-todas">Ver todas →</a>
     `;
 
     const listaVagas = document.createElement("div");
@@ -171,14 +130,14 @@ function criarGridInferior(candidaturas, vagas) {
         const inicial = obterInicialEmpresa(vaga.empresa);
 
         const avatarHTML = vaga.logo 
-            ? `<img class="vaga-avatar-img" src="${vaga.logo}" alt="Logo ${vaga.empresa}">`
+            ? `<img class="vaga-avatar-img" src="${vaga.logo}" alt="Logo ${escapar(vaga.empresa)}">`
             : `<div class="vaga-avatar-admin">${inicial}</div>`;
 
         itemVaga.innerHTML = `
             ${avatarHTML}
             <div class="vaga-info-admin">
-                <strong>${vaga.cargo}</strong>
-                <small>${vaga.empresa} • ${vaga.local}</small>
+                <strong>${escapar(vaga.cargo)}</strong>
+                <small>${escapar(vaga.empresa)} • ${escapar(vaga.local)}</small>
             </div>
             <button class="btn-acao-salvar" title="Salvar vaga" aria-label="Salvar vaga">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,16 +147,15 @@ function criarGridInferior(candidaturas, vagas) {
         `;
 
         const btnSalvar = itemVaga.querySelector(".btn-acao-salvar");
-        btnSalvar.addEventListener("click", (e) => {
-            e.stopPropagation();
-            btnSalvar.classList.toggle("salvo");
-        });
+        btnSalvar.classList.toggle('salvo',vaga.salva);btnSalvar.setAttribute('aria-pressed',String(vaga.salva));
+        btnSalvar.addEventListener("click", async e=>{e.stopPropagation();btnSalvar.disabled=true;try{await api('/api/candidatos/favoritos/'+vaga.id,{method:vaga.salva?'DELETE':'PUT'});vaga.salva=!vaga.salva;btnSalvar.classList.toggle('salvo',vaga.salva);btnSalvar.setAttribute('aria-pressed',String(vaga.salva));const k=document.querySelectorAll('.kpi-valor')[3];if(k)k.textContent=Number(k.textContent)+(vaga.salva?1:-1);}catch(err){mostrarMensagem(err.message);}finally{btnSalvar.disabled=false;}});
+
 
         listaVagas.appendChild(itemVaga);
     });
 
     cardVagas.appendChild(headerVagas);
-    cardVagas.appendChild(listaVagas);
+    cardVagas.appendChild(listaVagas);if(!vagas.length){const p=document.createElement('p');p.textContent='Nenhuma vaga disponível no momento.';cardVagas.append(p);}
 
     section.appendChild(cardCandidaturas);
     section.appendChild(cardVagas);
@@ -206,7 +164,15 @@ function criarGridInferior(candidaturas, vagas) {
 }
 
 // Exporta a função que o router.js espera encontrar
-export function renderDashboardCandidato() {
+export function renderDashboardCandidato([cs=[],fs=[],vs=[]]=[]) {
+ const DADOS_CANDIDATO={usuario:{nome:nomeUsuario(),perfil:'candidato'},kpis:[
+ {titulo:'Candidaturas',valor:cs.length,destaque:'',subtexto:''},
+ {titulo:'Entrevistas agendadas',valor:cs.flatMap(c=>c.entrevista||[]).filter(e=>e.status==='Agendada'&&new Date(e.inicio)>new Date()).length,destaque:'',subtexto:''},
+ {titulo:'Em andamento',valor:cs.filter(c=>['Em processo','Aprovada'].includes(c.status_candidatura)).length,destaque:'',subtexto:''},
+ {titulo:'Vagas salvas',valor:fs.length,destaque:'',subtexto:''}],
+ candidaturasRecentes:cs.slice(0,5).map(c=>({cargo:c.vaga?.titulo_vaga||'Vaga',empresa:c.vaga?.unidade?.nome_fantasia||'',local:local(c.vaga?.unidade?.endereco),status:c.status_candidatura,classeStatus:'em-analise',data:dataBR(c.data_candidatura)})),
+ vagasRecomendadas:vs.filter(v=>!cs.some(c=>c.id_vaga===v.id_vaga)).slice(0,5).map(v=>({id:v.id_vaga,cargo:v.titulo_vaga,empresa:v.unidade?.nome_fantasia||'',local:local(v.unidade?.endereco),salva:fs.some(f=>f.id_vaga===v.id_vaga)}))};
+
     const container = document.createElement('div');
     container.classList.add('page-dashboard-candidato');
 
@@ -219,7 +185,7 @@ export function renderDashboardCandidato() {
     main.classList.add("conteudo-principal");
 
     main.appendChild(criarHeaderSaudacao(DADOS_CANDIDATO.usuario.nome));
-    main.appendChild(criarBannerBoasVindas());
+    main.appendChild(criarBannerBoasVindas());main.querySelector('.btn-primario').onclick=()=>location.hash='#meus-dados-candidato';
     main.appendChild(criarGridKPIs(DADOS_CANDIDATO.kpis));
     main.appendChild(criarGridInferior(DADOS_CANDIDATO.candidaturasRecentes, DADOS_CANDIDATO.vagasRecomendadas));
 

@@ -1,3 +1,4 @@
+import { iniciarMFA } from '../utils/fluxo-mfa.js';
 import { cadastroOAuthPendente, finalizarCadastroOAuth, iniciarOAuthCandidato } from '../utils/oauth-candidato.js';
 import { mascararCPF } from '../utils/mascaras.js';
 import { mostrarMensagem } from '../utils/modais.js';
@@ -844,17 +845,6 @@ export function renderCadastroCandidato() {
             renderizarEtapa();
         });
 
-        if (!fluxoOAuth) {
-            const social = document.createElement('div');
-            social.className = 'acoes-cadastro linha-inteira';
-            social.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px';
-            for (const [provedor,rotulo] of [['google','Cadastrar com Google'],['azure','Cadastrar com Microsoft']]) {
-                const btn = document.createElement('button'); btn.type='button'; btn.className='botao-social'; btn.textContent=rotulo;
-                btn.onclick=async()=>{ for(const b of social.querySelectorAll('button')) b.disabled=true; try{await iniciarOAuthCandidato(provedor);}catch(e){await mostrarMensagem(e.message);}finally{for(const b of social.querySelectorAll('button')) b.disabled=false;} };
-                social.append(btn);
-            }
-            card.append(social);
-        }
         card.appendChild(form1);
     }
 
@@ -997,8 +987,7 @@ export function renderCadastroCandidato() {
                     return;
                 }
 
-                mostrarMensagem(dados.mensagem || 'Cadastro de candidato realizado com sucesso!');
-                window.location.hash = '#login';
+                await iniciarMFA(container,dados,'Candidato');
             } catch (erro) {
                 mostrarMensagem(erro.message || 'Erro ao conectar com o servidor!');
             } finally {

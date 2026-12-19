@@ -3,19 +3,19 @@ import { api } from '../utils/api.js';
 import { criarSidebar } from '../components/sidebar.js';
 import { criarCampo } from '../components/campos.js';
 
-export function renderCadastrarRecrutador() {
+export function renderCadastrarRecrutador(emModal=false) {
     // Contentor principal da página com layout de dashboard (Sidebar + Conteúdo)
     const container = document.createElement('div');
     container.classList.add('page-cadastrar-recrutador', 'layout-dashboard-com-sidebar'); 
     
     const sidebar = criarSidebar('empresa'); 
-    container.appendChild(sidebar);
+    if(!emModal) container.appendChild(sidebar);
 
     const conteudoPrincipal = document.createElement('div');
     conteudoPrincipal.className = 'conteudo-principal-dashboard';
     conteudoPrincipal.style.cssText = `
         flex: 1;
-        padding: 2rem 2.5rem;
+        padding: 1rem;
         box-sizing: border-box;
         overflow-y: auto;
     `;
@@ -186,5 +186,5 @@ export function renderCadastrarRecrutador() {
     conteudoPrincipal.appendChild(form);
     container.appendChild(conteudoPrincipal);
 
-    return container;
+    return emModal ? conteudoPrincipal : container;
 }

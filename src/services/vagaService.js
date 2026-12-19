@@ -46,7 +46,7 @@ class VagaService {
             throw erroHttp(400, 'Modalidade inválida.');
         }
         if (!dataValida(vaga.data_abertura) || !dataValida(vaga.data_encerramento)
-            || vaga.data_encerramento < vaga.data_abertura) {
+            || vaga.data_encerramento <= vaga.data_abertura) {
             throw erroHttp(400, 'Datas de abertura e encerramento inválidas.');
         }
         for (const campo of ['quantidade_vagas', 'id_unidade', 'carga_horaria']) {
@@ -119,6 +119,7 @@ class VagaService {
     }
     static async criar(ator, dados) {
         if (!ator.id_recrutador) throw erroHttp(403, 'A criação é exclusiva do recrutador.');
+        if(dados.data_abertura < new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())) throw erroHttp(400,'A abertura deve ser a partir de hoje.');
         return VagaModel.salvarTransacao(null, ator, await this.validar(dados, ator), this.validarEtapas(dados.etapas || []));
     }
     static async duplicar(ator, idVaga) {
@@ -131,6 +132,7 @@ class VagaService {
     static async atualizar(ator, idVaga, dados) {
         const anterior = await this.buscar(ator, idVaga);
         const vaga = await this.validar({ ...anterior, ...dados }, ator);
+        if(vaga.data_abertura!==anterior.data_abertura&&vaga.data_abertura<new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date()))throw erroHttp(400,"A abertura deve ser a partir de hoje.");
         let etapas = dados.etapas === undefined ? null : this.validarEtapas(dados.etapas);
         if (etapas !== null) {
             const existentes = this.validarEtapas([...(anterior.etapa_processo || [])].sort((a,b)=>a.ordem_etapa-b.ordem_etapa).map(e=>({nome:e.nome_etapa,perguntas:e.perguntas||[]})));

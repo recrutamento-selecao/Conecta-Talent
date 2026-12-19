@@ -79,8 +79,11 @@ export function renderCandidaturasRecebidasEmpresa(lista = []) {
 
     <select id="cr-select-status" class="bt-select-inline" aria-label="Status">
       <option value="todos">Status: Todos</option>
-      <option value="Recebida">Recebida</option>
-      <option value="Em triagem">Em triagem</option>
+      <option value="Em processo">Em processo</option>
+      <option value="Aprovada">Aprovada</option>
+      <option value="Reprovada">Reprovada</option>
+      <option value="Contratada">Contratada</option>
+      <option value="Desistência">Desistência</option>
     </select>
 
     <select id="cr-select-vaga" class="bt-select-inline" aria-label="Vaga">

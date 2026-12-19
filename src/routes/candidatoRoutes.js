@@ -1,3 +1,4 @@
+import FavoritoVagaController from '../controllers/favoritoVagaController.js';
 import CurriculoController from '../controllers/curriculoController.js';
 import CandidaturaController from '../controllers/candidaturaController.js';
 import CandidatoController from "../controllers/candidatoController.js";
@@ -15,6 +16,10 @@ router.post('/curriculos', CurriculoController.criar);
 router.put('/curriculos/:id/padrao', CurriculoController.padrao);
 router.delete('/curriculos/:id', CurriculoController.excluir);
 router.get('/curriculos/:id/arquivo', CurriculoController.link);
+router.get('/favoritos',FavoritoVagaController.listar);
+router.put('/favoritos/:id',FavoritoVagaController.salvar);
+router.delete('/favoritos/:id',FavoritoVagaController.remover);
 router.get('/candidaturas', CandidaturaController.listar);
+router.post('/candidaturas/:id/desistir', CandidaturaController.desistir);
 router.post('/candidaturas', CandidaturaController.criar);
 export default router;

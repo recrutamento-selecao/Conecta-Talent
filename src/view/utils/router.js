@@ -35,7 +35,7 @@ import { renderDashboardCandidato } from '../pages/dashboard-candidato.js';
 import { renderDashboardEmpresa } from '../pages/dashboard-empresa.js';
 import { renderDashboardRecrutador } from '../pages/dashboard-recrutador.js';
 import { renderDashboardAdministrador } from '../pages/dashboard-administrador.js';
-import { renderCandidatoVagas } from '../pages/candidato-vagas.js';
+import { renderCandidatoVagas, definirFavoritos } from '../pages/candidato-vagas.js';
 import { renderVagasFavoritasCandidato } from '../pages/vagas-favoritas-candidato.js';
 import { renderMinhasCandidaturas } from '../pages/minhas-candidaturas.js';
 import { renderCurriculoCandidato } from '../pages/curriculo-candidato.js';
@@ -288,7 +288,7 @@ function extrairDadosVagaDoBotao(btn) {
 }
 
 function obterHashNormalizada() {
-    const hash = window.location.hash || '#home';
+    const hash = window.location.hash || (window.location.pathname === '/recrutador-acesso' ? '#login-recrutador' : '#home');
     return hash.startsWith('#') ? hash : `#${hash}`;
 }
 
@@ -365,7 +365,8 @@ export function iniciarRouter() {
         hash = aliases[hash] || hash;
         const params = extrairParametrosHash();
         const ehConvite = params.get('type') === 'invite';
-        const ehRecuperacao = ehConvite || window.location.pathname === '/redefinir-senha' ||
+        if(window.location.pathname==='/recrutador-acesso' && (params.has('error')||params.has('error_code'))){history.replaceState(null,'','/#login-recrutador');mostrarMensagem('Este link expirou. Solicite um novo em Esqueci minha senha.');hash='#login-recrutador';}
+        const ehRecuperacao = ehConvite || ['/redefinir-senha','/recrutador-acesso'].includes(window.location.pathname) && (params.has('access_token') || params.has('error') || params.has('error_code')) || window.location.pathname === '/redefinir-senha' ||
             hash === '#redefinir-senha' ||
             hash === '#/redefinir-senha' ||
             params.get('type') === 'recovery' ||
@@ -374,7 +375,7 @@ export function iniciarRouter() {
         if (!ehRecuperacao) {
             const acesso = verificarAcesso(hash);
             if (!acesso.permitido && acesso.redirecionarPara) {
-                mostrarMensagem('Você não tem permissão para acessar esta tela.');
+                mostrarMensagem(localStorage.getItem('token')?'Você não tem permissão para acessar esta tela.':'Sua sessão expirou ou não está iniciada. Entre novamente para continuar.');
                 if (window.location.hash !== acesso.redirecionarPara) {
                     window.location.hash = acesso.redirecionarPara;
                     return;
@@ -413,7 +414,7 @@ export function iniciarRouter() {
                     }
                 },
                 onIrParaLogin: async () => {
-                    window.history.replaceState(null, '', '/#login');
+                    window.history.replaceState(null, '', window.location.pathname === '/recrutador-acesso' ? '/#login-recrutador' : '/#login');
                     await encerrarSessao();
                     window.dispatchEvent(new HashChangeEvent('hashchange'));
                 }
@@ -465,9 +466,15 @@ export function iniciarRouter() {
                 trocarEstiloPagina('cadastro-candidato');
                 app.appendChild(renderCadastroCandidato());
                 break;
+            case '#recuperar-senha-recrutador':
+                trocarEstiloPagina('login'); app.appendChild(renderRecuperarSenha(true)); break;
             case '#recuperar-senha':
                 trocarEstiloPagina('login');
                 app.appendChild(renderRecuperarSenha());
+                break;
+            case '#login-recrutador':
+                trocarEstiloPagina('login');
+                app.appendChild(renderLogin(true));
                 break;
             case '#login':
                 trocarEstiloPagina('login');
@@ -475,12 +482,12 @@ export function iniciarRouter() {
                 break;
             case '#candidato-vagas':
                 trocarEstiloPagina('candidato-vagas');
-                carregar(api('/api/vagas'),renderCandidatoVagas);
+                carregar(Promise.all([api('/api/vagas'),api('/api/candidatos/favoritos')]),([v,f])=>{definirFavoritos(f);return renderCandidatoVagas(v);});
                 break;
             case '#vagas-favoritas':
             case '#vagas-favoritas-candidato':
                 trocarEstiloPagina('vagas-favoritas-candidato');
-                app.appendChild(renderVagasFavoritasCandidato());
+                carregar(api('/api/candidatos/favoritos'),f=>{definirFavoritos(f);return renderVagasFavoritasCandidato(f);});
                 break;
             case '#minhas-candidaturas':
                 trocarEstiloPagina('minhas-candidaturas');
@@ -493,7 +500,7 @@ export function iniciarRouter() {
                 break;
             case '#dashboard-candidato':
                 trocarEstiloPagina('dashboard-candidato');
-                app.appendChild(renderDashboardCandidato());
+                carregar(Promise.all([api('/api/candidatos/candidaturas'),api('/api/candidatos/favoritos'),api('/api/vagas')]),renderDashboardCandidato);
                 break;
             case '#dashboard-empresa':
                 trocarEstiloPagina('dashboard-empresa');
@@ -560,7 +567,8 @@ export function iniciarRouter() {
                 break;
             case '#cadastrar-recrutador':
                 trocarEstiloPagina('cadastrar-recrutador');
-                app.appendChild(renderCadastrarRecrutador());
+                app.appendChild(renderGerenciarRecrutadores());
+                {const dlg=document.createElement('dialog');dlg.className='ct-dialog ct-recrutador-modal';dlg.append(renderCadastrarRecrutador(true));app.append(dlg);dlg.showModal();dlg.addEventListener('cancel',e=>{e.preventDefault();location.hash='#gerenciar-recrutadores';});}
                 break;
             case '#proximas-entrevistas':
                 trocarEstiloPagina('candidaturas-recebidas-empresa');
@@ -674,7 +682,7 @@ export function iniciarRouter() {
                 break;
         }
 
-        const demonstrativas = ['#meus-dados','#meus-dados-candidato','#vagas-favoritas','#vagas-favoritas-candidato','#meu-plano','#meus-planos-empresa','#alterar-planos'];
+        const demonstrativas = ['#meus-dados','#meus-dados-candidato','#meu-plano','#meus-planos-empresa','#alterar-planos'];
         if ((demonstrativas.includes(hash) && !(hash === '#gerenciar-vagas' && obterPerfilUsuarioLogado() === 'recrutador'))) {
             const aviso = document.createElement('p');
             aviso.textContent = 'Interface preservada; dados locais ou demonstrativos, sem integração completa com o banco.';
@@ -684,5 +692,5 @@ export function iniciarRouter() {
     }
 
     window.addEventListener('hashchange', navegar);
-    window.addEventListener('load', navegar);
+    navegar();
 }

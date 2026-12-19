@@ -1,3 +1,4 @@
+import { iniciarMFA } from '../utils/fluxo-mfa.js';
 import { iniciarOAuthCandidato } from '../utils/oauth-candidato.js';
 import { mostrarMensagem } from '../utils/modais.js';
 import { criarFormularioDinamico } from '../components/form.js';
@@ -42,7 +43,7 @@ async function obterFator2FAPorToken(accessToken) {
     }
 }
 
-export function renderLoginPage() {
+export function renderLoginPage(recrutador = false) {
     const container = document.createElement('div');
     container.id = 'login-container';
 
@@ -62,17 +63,17 @@ export function renderLoginPage() {
     painelDireito.className = 'painel-direito';
 
     const btnVoltar = document.createElement('a');
-    btnVoltar.href = '#home';
+    btnVoltar.href = recrutador ? '#login' : '#login-recrutador';
     btnVoltar.className = 'btn-voltar';
-    btnVoltar.innerHTML = '← Voltar';
+    btnVoltar.textContent = recrutador ? '← Login geral' : 'Sou recrutador';
     btnVoltar.addEventListener('click', (event) => {
         event.preventDefault();
-        window.location.hash = '#home';
+        window.location.hash = btnVoltar.getAttribute('href');
     });
 
     const titulo = document.createElement('h2');
     titulo.className = 'titulo-login';
-    titulo.textContent = 'Acesse sua conta';
+    titulo.textContent = recrutador ? 'Bem-vindo, recrutador' : 'Acesse sua conta';
 
     const form = document.createElement('form');
     form.className = 'login-form';
@@ -157,7 +158,7 @@ export function renderLoginPage() {
     });
 
     selecaoPerfil.append(btnCandidato, btnEmpresa);
-    form.prepend(selecaoPerfil);
+    if (!recrutador) form.prepend(selecaoPerfil);
 
     const inputEmail = form.querySelector('#email, input[type="email"]');
     const inputSenha = form.querySelector('#senha, input[type="password"]');
@@ -208,7 +209,7 @@ export function renderLoginPage() {
         const email = inputEmail ? inputEmail.value.trim() : '';
 
         if (!email) {
-            window.location.hash = '#recuperar-senha';
+            window.location.hash = recrutador ? '#recuperar-senha-recrutador' : '#recuperar-senha';
             return;
         }
 
@@ -216,7 +217,7 @@ export function renderLoginPage() {
             const response = await fetch('/autenticacao/esqueci-senha', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email })
+                body: JSON.stringify({ email, recrutador })
             });
 
             const dados = await response.json().catch(() => ({}));
@@ -324,80 +325,18 @@ export function renderLoginPage() {
                 body: JSON.stringify({
                     email,
                     senha,
-                    perfil: perfilSelecionado
+                    perfil: recrutador ? 'recrutador' : perfilSelecionado
                 })
             });
 
             const dados = await response.json().catch(() => ({}));
 
             if (response.ok) {
-                const session = dados.session || dados.data?.session;
-                const token =
-                    session?.access_token ||
-                    dados.token ||
-                    dados.access_token ||
-                    dados.data?.session?.access_token;
-
-                if (!token) throw new Error('Sessão não recebida. Tente entrar novamente.');
-
-                const temSetSession = typeof supabase?.auth?.setSession === 'function';
-                const temMfaSdk =
-                    typeof supabase?.auth?.mfa?.getAuthenticatorAssuranceLevel === 'function' &&
-                    typeof supabase?.auth?.mfa?.listFactors === 'function';
-
-                if (session?.access_token && session?.refresh_token && temSetSession) {
-                    const { error: erroSessao } = await supabase.auth.setSession({
-                        access_token: session.access_token,
-                        refresh_token: session.refresh_token
-                    });
-                    if (erroSessao) throw new Error('Não foi possível iniciar sua sessão. Tente novamente.');
-                }
-
-                sessionStorage.removeItem('cadastroOAuthPendente');
-                localStorage.setItem('token', token);
-                localStorage.setItem(
-                    'usuarioLogado',
-                    JSON.stringify(
-                        dados.user ||
-                        dados.usuario ||
-                        dados.data?.user ||
-                        { email, perfil: perfilSelecionado }
-                    )
-                );
-
-                localStorage.setItem('perfilSelecionado', perfilSelecionado);
-
-                const perfilReal = String(dados.user?.perfil_usuario || dados.usuario?.perfil_usuario || '').toLowerCase();
-                if (!['empresa', 'candidato', 'recrutador', 'administrador'].includes(perfilReal)) {
-                    throw new Error('Perfil inválido.');
-                }
-                const destinoDashboard = '#dashboard-' + perfilReal;
-
-                let factorId2FA = null;
-
-                if (temSetSession && temMfaSdk) {
-                    const { data: factorsData } = await supabase.auth.mfa.listFactors();
-                    const fatoresVerificados = factorsData?.totp?.filter((f) => f.status === 'verified') || [];
-                    factorId2FA = fatoresVerificados[0]?.id || null;
-                } else {
-                    factorId2FA = await obterFator2FAPorToken(token);
-                }
-
-                // Para sempre na etapa de 2FA após o login:
-                // - 'verify': já existe fator TOTP verificado -> pede código de 6 dígitos
-                // - 'enroll': ainda não existe fator TOTP verificado -> gera QR Code e ativa
-                if (typeof renderMFAConfig === 'function') {
-                    container.replaceChildren(
-                        renderMFAConfig({
-                            mode: factorId2FA ? 'verify' : 'enroll',
-                            factorId: factorId2FA,
-                            destinoSucesso: destinoDashboard
-                        })
-                    );
-                    return;
-                }
-
-                window.location.hash = destinoDashboard;
+                const perfilReal=String(dados.user?.perfil_usuario||'').toLowerCase();
+                if (recrutador && perfilReal!=='recrutador') throw new Error('Esta tela é exclusiva de recrutadores.');
+                if (!['empresa','candidato','recrutador','administrador'].includes(perfilReal)) throw new Error('Perfil inválido.');
+                await iniciarMFA(container,dados,perfilReal);
+                return;
             } else {
                 mostrarMensagem(dados.erro || dados.error || 'Não foi possível realizar o login.');
             }
@@ -416,9 +355,7 @@ export function renderLoginPage() {
         btnVoltar,
         titulo,
         form,
-        divisor,
-        botoesSociais,
-        linkCadastro
+        ...(recrutador ? [] : [divisor, botoesSociais, linkCadastro])
     );
 
     layout.append(painelEsquerdo, painelDireito);

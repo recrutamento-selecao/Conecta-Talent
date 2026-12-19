@@ -23,7 +23,7 @@ class RecrutadorService {
                 ...registro,
                 nome: usuario?.user_metadata?.nome || usuario?.user_metadata?.display_name || '',
                 email: usuario?.email || '',
-                telefone: (await TelefoneModel.listar(registro.id_usuario)).map(v => v.telefone ? `+${v.telefone.ddi} (${v.telefone.ddd}) ${v.telefone.numero}` : '').filter(Boolean).join(', '),
+                telefone: (await TelefoneModel.listar(registro.id_usuario)).map(v => v.telefone ? `+${v.telefone.ddi} (${v.telefone.ddd}) ${String(v.telefone.numero).replace(/(\d{4})$/,'-$1')}` : '').filter(Boolean).join(', '),
                 ativo: registro.usuario?.ativo === true,
                 ultimoAcesso: usuario?.last_sign_in_at || null,
                 dataCadastro: registro.usuario?.data_registro || null
@@ -41,7 +41,7 @@ class RecrutadorService {
         }
         const telefone = dados.telefone ? separarTelefone(dados.telefone) : null;
         const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-            redirectTo: `${(process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')}/redefinir-senha`,
+            redirectTo: `${(process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')}/recrutador-acesso`,
             data: { nome, display_name: nome, perfil: 'recrutador' }
         });
         if (error || !data?.user?.id) throw erroHttp(400, 'Não foi possível convidar o recrutador.');
@@ -97,7 +97,7 @@ class RecrutadorService {
         if (!registro.usuario?.ativo) throw erroHttp(400, 'Reative o recrutador antes de enviar o link.');
         const { data, error } = await supabaseAdmin.auth.admin.getUserById(registro.id_usuario);
         if (error || !data?.user?.email) throw erroHttp(400, 'Conta não localizada.');
-        const redirectTo = `${(process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')}/redefinir-senha`;
+        const redirectTo = `${(process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')}/recrutador-acesso`;
         const resposta = await supabase.auth.resetPasswordForEmail(data.user.email, { redirectTo });
         if (resposta.error) throw erroHttp(400, 'Não foi possível enviar o link. Tente novamente mais tarde.');
     }

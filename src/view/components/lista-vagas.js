@@ -88,7 +88,7 @@ export function criarListaVagas(vagas = []) {
             evento.preventDefault();
             evento.stopPropagation();
 
-            btnFavoritar.classList.toggle("salvo");
+
 
             btnFavoritar.dispatchEvent(
                 new CustomEvent("favoritarVagaSolicitado", {

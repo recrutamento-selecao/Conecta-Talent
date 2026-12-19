@@ -28,7 +28,7 @@ export default class ProcessoService {
     }
     static async alterar(ator,id,dados) {
         const status = dados.status_candidatura;
-        if (!['Recebida','Em triagem','Em processo','Aprovada','Reprovada','Contratada'].includes(status)) throw Object.assign(new Error('Status inválido.'),{status:400});
+        if (!['Em processo','Aprovada','Reprovada','Contratada'].includes(status)) throw Object.assign(new Error('Status inválido.'),{status:400});
         return ProcessoModel.alterar(ator,this.validarId(id),{status_candidatura:status,id_etapa:dados.id_etapa == null?null:this.validarId(dados.id_etapa)});
     }
     static async avaliar(ator,id,dados) {

@@ -1,3 +1,4 @@
+import { iniciarMFA } from '../utils/fluxo-mfa.js';
 import { mostrarMensagem } from '../utils/modais.js';
 import { validarCNPJ, normalizarCNPJ, mascararCNPJ } from "../utils/cnpj.js";
 import { criarStepper } from '../components/stepper.js';
@@ -955,71 +956,9 @@ export function renderCadastroEmpresa() {
                         return;
                     }
 
-                    contaCriadaNestaSessao = true;
-                    const tokenRecebido = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
-                    if (tokenRecebido) {
-                        tokenSessao = tokenRecebido;
-                        localStorage.setItem('token', tokenRecebido);
-                    }
-
-                    if (!tokenSessao) {
-                        mostrarMensagem('Conta criada! Confirme o e-mail (se necessário) e faça login para completar o perfil da empresa.');
-                        window.location.hash = '#login';
-                        return;
-                    }
-                }
-
-                const payloadEmpresa = {
-                    razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
-                    nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
-                    cnpj: estadoEmpresa.dadosIniciais.cnpj,
-                    tipo_empresa: estadoEmpresa.complementares.tipo,
-                    porte: estadoEmpresa.complementares.porte,
-                    telefone: estadoEmpresa.dadosIniciais.telefone,
-                    tipo_telefone: 'Comercial',
-                    endereco: {
-                        logradouro: estadoEmpresa.complementares.endereco,
-                        numero: estadoEmpresa.complementares.numero,
-                        complemento: estadoEmpresa.complementares.complemento || null,
-                        bairro: estadoEmpresa.complementares.bairro,
-                        cidade: estadoEmpresa.complementares.cidade,
-                        estado: estadoEmpresa.complementares.estado,
-                        cep: estadoEmpresa.complementares.cep
-                    },
-                    unidade: {
-                        nome_fantasia: estadoEmpresa.complementares.nomeFantasia,
-                        cnpj: estadoEmpresa.dadosIniciais.cnpj,
-                        tipo_unidade: 'Matriz',
-                        endereco: {
-                            logradouro: estadoEmpresa.complementares.endereco,
-                            numero: estadoEmpresa.complementares.numero,
-                            complemento: estadoEmpresa.complementares.complemento || null,
-                            bairro: estadoEmpresa.complementares.bairro,
-                            cidade: estadoEmpresa.complementares.cidade,
-                            estado: estadoEmpresa.complementares.estado,
-                            cep: estadoEmpresa.complementares.cep
-                        }
-                    }
-                };
-
-                const resPerfil = await fetch('/autenticacao/empresa/completar-perfil', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(tokenSessao ? { 'Authorization': `Bearer ${tokenSessao}` } : {})
-                    },
-                    body: JSON.stringify(payloadEmpresa)
-                });
-
-                const dadosPerfil = await lerRespostaJsonSegura(resPerfil);
-
-                if (!resPerfil.ok) {
-                    mostrarMensagem(montarMensagemErroApi(dadosPerfil, 'Erro ao salvar dados da empresa!'));
+                    await iniciarMFA(container,dadosAuth,'Empresa');
                     return;
                 }
-
-                mostrarMensagem(dadosPerfil.mensagem || 'Cadastro da empresa realizado com sucesso!');
-                window.location.hash = '#login';
             } catch (erro) {
                 mostrarMensagem(`Erro ao conectar com o servidor: ${erro?.message || 'falha de rede'}`);
             } finally {

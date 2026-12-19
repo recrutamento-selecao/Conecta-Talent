@@ -108,7 +108,7 @@ export function renderMFAConfig(options = {}) {
             btnVerificar.addEventListener('click', async () => {
                 const codigo = container.querySelector('#codigo-otp-mfa').value.trim();
 
-                if (!codigo || codigo.length !== 6) {
+                if (!/^\d{6}$/.test(codigo)) {
                     mostrarMensagem('Por favor, insira um código válido de 6 dígitos.');
                     return;
                 }
@@ -140,16 +140,11 @@ export function renderMFAConfig(options = {}) {
                         localStorage.setItem('token', verifyData.access_token);
                     }
 
-                    mostrarMensagem(
-                        mode === 'verify'
-                            ? 'Autenticação concluída com sucesso!'
-                            : 'Autenticação de dois fatores (2FA) ativada com sucesso!'
-                    );
-                    if (aoConcluir) await aoConcluir();
+                    if (aoConcluir) await aoConcluir(verifyData);
                     else window.location.hash = destinoSucesso;
                 } catch (err) {
                     console.error('Erro na verificação do código:', err);
-                    mostrarMensagem('Código incorreto ou expirado. Tente novamente.');
+                    mostrarMensagem(err.message || 'Código incorreto ou expirado. Tente novamente.');
                     btnVerificar.disabled = false;
                     btnVerificar.textContent = mode === 'verify' ? 'Confirmar Código' : 'Verificar e Ativar 2FA';
                 }

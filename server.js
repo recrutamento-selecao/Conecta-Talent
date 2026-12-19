@@ -47,7 +47,7 @@ app.get('/oauth-retorno', (req,res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
-app.get('/redefinir-senha', (req, res) => {
+app.get(['/redefinir-senha','/recrutador-acesso','/cadastro-confirmado'], (req, res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
@@ -69,7 +69,7 @@ app.post('/autenticacao/esqueci-senha', async (req, res) => {
 
     try {
         const { error } = await criarClientePublico().auth.resetPasswordForEmail(email.trim(), {
-            redirectTo: `${(process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/+$/, '')}/redefinir-senha`
+            redirectTo: `${(process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/+$/, '')}/${req.body.recrutador===true?'recrutador-acesso':'redefinir-senha'}`
         });
 
         if (error) {

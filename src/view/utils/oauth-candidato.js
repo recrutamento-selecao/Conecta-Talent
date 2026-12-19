@@ -68,7 +68,7 @@ export async function processarRetornoOAuth(iniciarRouter) {
         const {data:fatores,error:erroFatores}=await supabase.auth.mfa.listFactors();
         if(erroFatores) throw new Error('Não foi possível verificar a autenticação em dois fatores.');
         const fator=fatores?.totp?.find(f=>f.status==='verified');
-        const naoVerificados=fatores?.totp?.filter(f=>f.status==='unverified')||[];
+        const naoVerificados=(fatores?.all||[]).filter(f=>f.factor_type==='totp'&&f.status==='unverified');
         if(!fator) for(const f of naoVerificados) await supabase.auth.mfa.unenroll({factorId:f.id});
         app.replaceChildren(renderMFAConfig({
             mode:fator?'verify':'enroll',factorId:fator?.id,

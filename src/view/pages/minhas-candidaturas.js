@@ -1,3 +1,5 @@
+import {api} from '../utils/api.js';
+import {confirmarAcao,mostrarMensagem} from '../utils/modais.js';
 import {escapar,dataBR,local,opcoes,nomeUsuario} from '../utils/painelDados.js';
 import { criarSidebar } from '../components/sidebar.js';
 import { criarTabela } from '../components/table.js';
@@ -154,7 +156,7 @@ function abrirModalDetalhesCandidatura(item, onDesistir) {
             background: #ffffff;
             border-radius: 16px;
             width: 100%;
-            max-width: 560px;
+            max-width: 560px; max-height: 90vh; overflow: auto;
             padding: 24px;
             box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
             display: flex;
@@ -189,17 +191,18 @@ function abrirModalDetalhesCandidatura(item, onDesistir) {
                 <div><strong>Currículo enviado:</strong><br><span style="color:#0f172a;">${escapar(item.curriculoTitulo)}</span></div>
             </div>
 
+            <div><strong>Etapas do processo</strong><ol>${item.etapas.map(e=>`<li>${escapar(e.nome_etapa)}${e.id_etapa===item.etapaAtual?" — etapa atual":""}</li>`).join("")||"<li>Nenhuma etapa definida</li>"}</ol></div>
             ${
                 item.mensagem
                     ? `<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#334155;">
-                        <strong>Mensagem enviada ao recrutador:</strong>
+                        <strong>Entrevistas agendadas:</strong>
                         <p style="margin:6px 0 0;color:#475569;line-height:1.45;">${escapar(item.mensagem)}</p>
                        </div>`
                     : ''
             }
 
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
-                <button type="button" id="btn-cancelar-candidatura-modal" style="
+                <button type="button" id="btn-cancelar-candidatura-modal" ${['Em processo','Aprovada'].includes(item.status)?'':'hidden'} style="
                     background:#fff1f2;color:#be123c;border:1px solid #fecdd3;
                     padding:9px 14px;border-radius:8px;font-weight:600;font-size:13.5px;cursor:pointer;
                 ">Cancelar candidatura</button>
@@ -235,7 +238,7 @@ export function renderMinhasCandidaturas(registros=[]) {
     const conteudoPrincipal = document.createElement('main');
     conteudoPrincipal.className = 'conteudo-principal';
 
-    let todasCandidaturas = registros.map(c=>({id:c.id_candidatura,vagaTitulo:c.vaga?.titulo_vaga||'Vaga',empresa:c.vaga?.unidade?.nome_fantasia||'',area:c.vaga?.area||'',localizacao:local(c.vaga?.unidade?.endereco),modelo:c.vaga?.modalidade||'',curriculoTitulo:c.curriculo?.nome_curriculo||'',dataEnvio:dataBR(c.data_candidatura),status:c.status_candidatura,mensagem:(c.entrevista||[]).filter(e=>e.status==='Agendada').map(e=>`Entrevista: ${new Date(e.inicio).toLocaleString('pt-BR')} — ${e.local}`).join(' | ')}));
+    let todasCandidaturas = registros.map(c=>({id:c.id_candidatura,vagaTitulo:c.vaga?.titulo_vaga||'Vaga',empresa:c.vaga?.unidade?.nome_fantasia||'',area:c.vaga?.area||'',localizacao:local(c.vaga?.unidade?.endereco),modelo:c.vaga?.modalidade||'',curriculoTitulo:c.curriculo?.nome_curriculo||'',dataEnvio:dataBR(c.data_candidatura),status:c.status_candidatura,etapas:(c.vaga?.etapa_processo||[]).sort((a,b)=>a.ordem_etapa-b.ordem_etapa),etapaAtual:c.id_etapa,mensagem:(c.entrevista||[]).filter(e=>e.status==='Agendada').map(e=>`Entrevista: ${new Date(e.inicio).toLocaleString('pt-BR')} — ${e.local}`).join(' | ')}));
 
     const filtros = {
         busca: '',
@@ -401,6 +404,7 @@ export function renderMinhasCandidaturas(registros=[]) {
                 return badge;
             }
         }
+        ,{chave:'id',titulo:'Ações',render:(_,item)=>{const b=document.createElement('button');b.type='button';b.className='btn-secundario';b.textContent='Ver detalhes';b.onclick=()=>abrirModalDetalhesCandidatura(item,removerCandidatura);return b;}}
     ];
 
     function filtrarDados() {
@@ -420,10 +424,10 @@ export function renderMinhasCandidaturas(registros=[]) {
         });
     }
 
-    function removerCandidatura(item) {
-        todasCandidaturas = todasCandidaturas.filter(c => c.id !== item.id);
-        salvarCandidaturas(todasCandidaturas);
-        tabelaInstancia.atualizar(filtrarDados());
+    async function removerCandidatura(item) {
+        if(!['Em processo','Aprovada'].includes(item.status))return mostrarMensagem('Esta candidatura já foi encerrada.');
+        if(!await confirmarAcao('Deseja desistir desta candidatura?'))return;
+        try{await api('/api/candidatos/candidaturas/'+item.id+'/desistir',{method:'POST'});item.status='Desistência';item.mensagem='';tabelaInstancia.atualizar(filtrarDados());opcoes(selStatus,todasCandidaturas.map(c=>c.status));}catch(e){mostrarMensagem(e.message);}
     }
 
     const tabelaInstancia = criarTabela(colunas, filtrarDados(), {

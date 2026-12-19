@@ -43,11 +43,10 @@ const MENUS_POR_PERFIL = {
     empresa: [
         { id: "dashboard", icone: "assets/icons/home.svg", texto: "Dashboard", href: "#dashboard-empresa" },
         {
-            id: "recrutadores", icone: "assets/icons/users-branco.svg", texto: "Recrutadores",
+            id: "recrutadores", icone: "assets/icons/users-branco.svg", texto: "Gerenciar empresa",
             submenu: [
-                { texto: "Gerenciar recrutadores", href: "#gerenciar-recrutadores" },
-                { texto: "Gerenciar filiais", href: "#gerenciar-filiais" },
-                { texto: "Adicionar filial", href: "#adicionar-filial" }
+                { texto: "Recrutadores", href: "#gerenciar-recrutadores" },
+                { texto: "Filiais", href: "#gerenciar-filiais" }
             ]
         },
         {

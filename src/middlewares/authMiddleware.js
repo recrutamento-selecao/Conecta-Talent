@@ -41,6 +41,8 @@ class AuthMiddleware {
                 });
             }
 
+            const claims=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString());
+            if(claims.aal!=="aal2") return res.status(403).json({erro:"Conclua a autenticação em dois fatores."});
             const perfil = await UsuarioModel.buscarPorId(data.user.id);
             if (!perfil || perfil.ativo !== true) {
                 return res.status(403).json({ erro: "Perfil inexistente ou inativo." });

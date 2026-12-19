@@ -77,13 +77,7 @@ class AuthService {
             throw new Error(error.message);
         }
 
-        let usuarioAuth = data.user;
-        if (usuarioAuth?.id) {
-            const { data: adminUserData } = await supabaseAdmin.auth.admin.getUserById(usuarioAuth.id);
-            if (adminUserData?.user) {
-                usuarioAuth = adminUserData.user;
-            }
-        }
+        const usuarioAuth = data.user;
 
         const dadosUsuarioBanco = usuarioAuth?.id
             ? await UsuarioModel.buscarPorId(usuarioAuth.id)
@@ -145,10 +139,11 @@ class AuthService {
             throw new Error("DDD e número de telefone são obrigatórios.");
         }*/
 
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await criarClientePublico().auth.signUp({
             email: String(email || "").trim(),
             password: senha,
             options: {
+                emailRedirectTo: (process.env.APP_URL || `http://localhost:${process.env.PORT||3000}`).replace(/\/$/,'')+'/cadastro-confirmado',
                 data: {
                     name: nomeExibicao,
                     full_name: nomeExibicao,
@@ -300,10 +295,11 @@ class AuthService {
         if (!validarCNPJ(cnpj)) throw new Error('Informe um CNPJ válido.');
         validarTelefoneCadastro(dados.telefone, 'Comercial');
 
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await criarClientePublico().auth.signUp({
             email: String(email || "").trim(),
             password: senha,
             options: {
+                emailRedirectTo: (process.env.APP_URL || `http://localhost:${process.env.PORT||3000}`).replace(/\/$/,'')+'/cadastro-confirmado',
                 data: {
                     name: nomeExibicao,
                     full_name: nomeExibicao,

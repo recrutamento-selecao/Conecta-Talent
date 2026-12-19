@@ -1,3 +1,4 @@
+import {mostrarMensagem} from '../utils/modais.js';
 import { criarSidebar } from "../components/sidebar.js";
 import { criarStepper } from "../components/stepper.js";
 import { criarCampo } from "../components/campos.js";
@@ -83,7 +84,7 @@ function obterUsuarioLogado() {
 }
 
 function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
 }
 
 function dataDaquiADiasISO(dias = 30) {
@@ -603,10 +604,10 @@ export function renderCriarVaga(vagaEdicao = null) {
     const cRemuneracao = criarCampo({
       rotulo: "Remuneração (R$)",
       nome: "remuneracao",
-      tipo: "number",
+      tipo: "text",
       obrigatorio: true,
-      valor: estado.basicos.remuneracao,
-      placeholder: "0.00"
+      valor: Number(estado.basicos.remuneracao||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}),
+      placeholder: "0,00"
     });
 
     const cCargaHoraria = criarCampo({
@@ -703,7 +704,7 @@ export function renderCriarVaga(vagaEdicao = null) {
     });
 
     cRemuneracao.campo.addEventListener("input", (e) => {
-      estado.basicos.remuneracao = e.target.value;
+      const cents=Number(e.target.value.replace(/\D/g,"").slice(0,12))/100;estado.basicos.remuneracao=String(cents);e.target.value=cents.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
       atualizarPreview();
     });
 
@@ -716,12 +717,15 @@ export function renderCriarVaga(vagaEdicao = null) {
       atualizarPreview();
     });
 
+    cRemuneracao.campo.inputMode="numeric";
+    cDataAbertura.campo.min=vagaEdicao?.data_abertura<hojeISO()?vagaEdicao.data_abertura:hojeISO();
+    const atualizarMin=()=>{const d=new Date(estado.basicos.data_abertura+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);if(!isNaN(d))cDataEncerramento.campo.min=d.toISOString().slice(0,10);};atualizarMin();
     cDataAbertura.campo.addEventListener("change", (e) => {
-      estado.basicos.data_abertura = e.target.value;
+      estado.basicos.data_abertura = e.target.value;atualizarMin();if(e.target.value<hojeISO()&&e.target.value!==vagaEdicao?.data_abertura)mostrarMensagem("A abertura deve ser a partir de hoje.");else if(estado.basicos.data_encerramento<=e.target.value)mostrarMensagem("O encerramento deve ser posterior à abertura.");
     });
 
     cDataEncerramento.campo.addEventListener("change", (e) => {
-      estado.basicos.data_encerramento = e.target.value;
+      estado.basicos.data_encerramento = e.target.value;if(e.target.value<=estado.basicos.data_abertura)mostrarMensagem("O encerramento deve ser posterior à abertura.");
     });
 
     cDescricao.campo.addEventListener("input", (e) => {
@@ -922,7 +926,7 @@ export function renderCriarVaga(vagaEdicao = null) {
           });
 
           controles.append(labelObrigatoria, btnRemoverPergunta);
-          topo.append(tituloPergunta, controles);
+          topo.append(tituloPergunta, controles); configurarOrdem(card,topo,etapa.perguntas,pIdx,etapa);
 
           const grupoEnunciado = document.createElement("div");
           grupoEnunciado.className = "grupo-campo";
@@ -1050,7 +1054,7 @@ export function renderCriarVaga(vagaEdicao = null) {
           atualizarPreview();
         });
 
-        topoEtapa.append(spanNome, btnRemover);
+        topoEtapa.append(spanNome, btnRemover); configurarOrdem(item,topoEtapa,estado.processo.etapas,index,estado.processo);
         item.appendChild(topoEtapa);
 
         if (ehEtapaDeTeste(etapa.nome)) {
@@ -1061,6 +1065,17 @@ export function renderCriarVaga(vagaEdicao = null) {
       });
     }
 
+    function configurarOrdem(item, topo, lista, index, grupo){
+      const mover=(destino)=>{if(destino<0||destino>=lista.length||destino===index)return;lista.splice(destino,0,lista.splice(index,1)[0]);renderListaEtapas();atualizarPreview();};
+      const handle=document.createElement('button');handle.type='button';handle.textContent='⠿';handle.title='Arrastar para reordenar';handle.draggable=true;handle.className='ct-drag';handle.addEventListener('dragstart',e=>{e.stopPropagation();grupoDrag=grupo;indiceDrag=index;e.dataTransfer.setData('text/plain',String(index));});
+      item.addEventListener('dragover',e=>{if(grupoDrag===grupo){e.preventDefault();e.stopPropagation();}});
+      item.addEventListener('drop',e=>{if(grupoDrag===grupo){e.preventDefault();e.stopPropagation();if(indiceDrag!==index){lista.splice(index,0,lista.splice(indiceDrag,1)[0]);renderListaEtapas();atualizarPreview();}grupoDrag=null;}});
+      // O destino é o índice deste cartão; o item de origem vem do grupo de arraste.
+
+      for(const [label,delta] of [['↑',-1],['↓',1]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='ct-drag';b.title=delta<0?'Mover para cima':'Mover para baixo';b.disabled=index+delta<0||index+delta>=lista.length;b.onclick=()=>mover(index+delta);topo.prepend(b);}
+      topo.prepend(handle);
+    }
+    let grupoDrag=null,indiceDrag=-1;
     function adicionarEtapa() {
       const nomeLimpo = campoNovaEtapa.campo.value.trim();
       if (!nomeLimpo) return;
@@ -1214,6 +1229,7 @@ export function renderCriarVaga(vagaEdicao = null) {
 
   async function publicarVagaNoBackend() {
     limparFeedback();
+    if((estado.basicos.data_abertura<hojeISO()&&estado.basicos.data_abertura!==vagaEdicao?.data_abertura)||estado.basicos.data_encerramento<=estado.basicos.data_abertura){mostrarMensagem("Informe abertura a partir de hoje e encerramento posterior à abertura.");return false;}
 
     const token = obterTokenSessao();
     if (!token) {

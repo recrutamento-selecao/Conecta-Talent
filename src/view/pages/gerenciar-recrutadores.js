@@ -1,3 +1,4 @@
+import {nomeUsuario,opcoes} from '../utils/painelDados.js';
 import { mostrarMensagem, confirmarAcao } from '../utils/modais.js';
 import { editarEmModal } from '../utils/modais.js';
 const escaparHtml = valor => String(valor ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -9,7 +10,7 @@ export function renderGerenciarRecrutadores() {
     const containerPagina = document.createElement('div');
     containerPagina.className = 'pagina-layout-dashboard';
 
-    const sidebar = criarSidebar('empresa', 'Thaeny Soares');
+    const sidebar = criarSidebar('empresa', nomeUsuario());
     containerPagina.appendChild(sidebar);
 
     const conteudoPrincipal = document.createElement('main');
@@ -25,7 +26,7 @@ export function renderGerenciarRecrutadores() {
     
     const pSub = document.createElement('p');
     pSub.className = 'subtitulo-pagina';
-    pSub.textContent = 'Visualize, cadastre e gerencie os recrutadores das empresas.';
+    pSub.textContent = 'Visualize, cadastre e gerencie os recrutadores.';
     
     blocoTitulos.appendChild(h1);
     blocoTitulos.appendChild(pSub);
@@ -40,7 +41,7 @@ export function renderGerenciarRecrutadores() {
     });
 
     cabecalhoSecao.appendChild(blocoTitulos);
-    cabecalhoSecao.appendChild(btnNovo);
+    btnNovo.style.marginLeft="auto"; cabecalhoSecao.appendChild(btnNovo);
     conteudoPrincipal.appendChild(cabecalhoSecao);
 
     // Dados base completos com permissões mockadas para cada recrutador
@@ -56,13 +57,9 @@ export function renderGerenciarRecrutadores() {
     barraFiltros.className = 'barra-filtros-tabela';
     barraFiltros.innerHTML = `
         <div class="filtro-busca">
-            <input type="text" placeholder="Buscar por nome, e-mail ou empresa..." id="input-busca-recrutador" />
+            <input type="text" placeholder="Buscar por nome, e-mail ou cargo..." id="input-busca-recrutador" />
         </div>
         <div class="filtro-selects">
-            <select id="filtro-empresa">
-                <option value="">Empresa: Todas</option>
-                ${empresasUnicas.map(emp => `<option value="${emp}">${emp}</option>`).join('')}
-            </select>
             <select id="filtro-status">
                 <option value="">Status: Todos</option>
                 ${statusUnicos.map(st => `<option value="${st}">${st}</option>`).join('')}
@@ -151,7 +148,7 @@ export function renderGerenciarRecrutadores() {
                         <div class="item-info"><span class="rotulo-info">E-mail</span><span class="valor-info">${escaparHtml(item.email)}</span></div>
                         <div class="item-info"><span class="rotulo-info">Telefone</span><span class="valor-info">${escaparHtml(item.telefone)}</span></div>
                         <div class="item-info"><span class="rotulo-info">Cargo</span><span class="valor-info">${escaparHtml(item.cargo)}</span></div>
-                        <div class="item-info"><span class="rotulo-info">Empresa</span><span class="valor-info">${escaparHtml(item.empresa)}</span></div>
+                        
                         <div class="item-info"><span class="rotulo-info">Data de cadastro</span><span class="valor-info">${escaparHtml(item.dataCadastro)}</span></div>
                         <div class="item-info"><span class="rotulo-info">Último acesso</span><span class="valor-info">${escaparHtml(item.ultimoAcesso)}</span></div>
                     </div>
@@ -212,7 +209,7 @@ export function renderGerenciarRecrutadores() {
             <div class="corpo-detalhes">
                 <div class="avatar-grande">${escaparHtml(item.iniciais)}</div>
                 <h4 class="nome-destaque">${escaparHtml(item.nome)}</h4>
-                <p class="sub-destaque">${escaparHtml(item.cargo)} na ${escaparHtml(item.empresa)}</p>
+                <p class="sub-destaque">${escaparHtml(item.cargo)}</p>
                 <div class="status-centralizado"><span class="badge-status badge-ativo">${item.status}</span></div>
 
                 <div class="abas-detalhes">
@@ -294,7 +291,7 @@ export function renderGerenciarRecrutadores() {
             const matchBusca = !termoBusca || 
                                item.nome.toLowerCase().includes(termoBusca) ||
                                item.email.toLowerCase().includes(termoBusca) ||
-                               item.empresa.toLowerCase().includes(termoBusca);
+                               item.cargo.toLowerCase().includes(termoBusca);
             
             const matchEmpresa = !empresaSelecionada || item.empresa === empresaSelecionada;
             const matchStatus = !statusSelecionado || item.status === statusSelecionado;
@@ -338,6 +335,7 @@ export function renderGerenciarRecrutadores() {
                 cargo: r.cargo || '', empresa: '', status: r.ativo ? 'Ativo' : 'Inativo',
                 ultimoAcesso: r.ultimoAcesso ? new Date(r.ultimoAcesso).toLocaleString('pt-BR') : '—', telefone: r.telefone || '—', dataCadastro: r.dataCadastro ? new Date(r.dataCadastro).toLocaleDateString('pt-BR') : '—', permissoes: r.permissoes || {}
             })));
+            opcoes(barraFiltros.querySelector('#filtro-cargo'),dadosRecrutadores.map(r=>r.cargo));
             aplicarFiltros();
         } catch (erro) {
             const aviso = document.createElement('p');

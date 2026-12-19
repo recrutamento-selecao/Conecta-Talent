@@ -18,7 +18,7 @@ class VagaModel {
 
     static async listarPublicas(dataAtual) {
         return this.listarPaginado(() => supabaseAdmin.from('vaga')
-            .select('id_vaga,titulo_vaga,descricao,tipo_contrato,modalidade,carga_horaria,requisito,data_abertura,data_encerramento,quantidade_vagas,remuneracao,status_vaga,unidade(nome_fantasia,endereco(cidade,estado))')
+            .select('id_vaga,titulo_vaga,area,descricao,tipo_contrato,modalidade,carga_horaria,requisito,data_abertura,data_encerramento,quantidade_vagas,remuneracao,status_vaga,unidade(nome_fantasia,endereco(cidade,estado))')
             .in('status_vaga', ['Ativa', 'Aberta'])
             .lte('data_abertura', dataAtual)
             .gte('data_encerramento', dataAtual));

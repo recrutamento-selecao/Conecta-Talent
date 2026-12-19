@@ -1,3 +1,4 @@
+import {api} from '../utils/api.js';
 import { mostrarMensagem } from '../utils/modais.js';
 import {nomeUsuario} from '../utils/painelDados.js';
 import { criarSidebar } from '../components/sidebar.js';
@@ -16,11 +17,12 @@ export function isVagaFavoritada(vagaId) {
     return idsVagasFavoritasEmMemoria.has(Number(vagaId));
 }
 
-export function alternarFavoritoVaga(vagaId) {
+export async function alternarFavoritoVaga(vagaId) {
     const idNum = Number(vagaId);
     if (!idNum) return false;
 
     const jaFavoritada = idsVagasFavoritasEmMemoria.has(idNum);
+    await api("/api/candidatos/favoritos/"+idNum,{method:jaFavoritada?"DELETE":"PUT"});
     if (jaFavoritada) {
         idsVagasFavoritasEmMemoria.delete(idNum);
     } else {
@@ -134,8 +136,10 @@ function resolverIdVagaDoClique(evento, btnFav, vagasAtuais) {
     return 0;
 }
 
+export function definirFavoritos(registros){idsVagasFavoritasEmMemoria.clear();for(const f of registros)idsVagasFavoritasEmMemoria.add(Number(f.id_vaga));}
+export function mapearVagas(registros){return registros.map(v=>({id:v.id_vaga,titulo:v.titulo_vaga,empresa:v.unidade?.nome_fantasia||'',area:v.area||'',localizacao:[v.unidade?.endereco?.cidade,v.unidade?.endereco?.estado].filter(Boolean).join(', '),modelo:v.modalidade==='Hibrido'?'Híbrido':v.modalidade,contrato:v.tipo_contrato,nivel:'',salario:Number(v.remuneracao).toLocaleString('pt-BR'),dias:Math.max(0,Math.floor((Date.now()-new Date(v.data_abertura))/86400000)),descricao:v.descricao,requisito:v.requisito}));}
 export function renderCandidatoVagas(registros=[]) {
-    const vagasBanco=registros.map(v=>({id:v.id_vaga,titulo:v.titulo_vaga,empresa:v.unidade?.nome_fantasia||'',area:v.area||'',localizacao:[v.unidade?.endereco?.cidade,v.unidade?.endereco?.estado].filter(Boolean).join(', '),modelo:v.modalidade==='Hibrido'?'Híbrido':v.modalidade,contrato:v.tipo_contrato,nivel:'',salario:Number(v.remuneracao).toLocaleString('pt-BR'),dias:Math.max(0,Math.floor((Date.now()-new Date(v.data_abertura))/86400000)),descricao:v.descricao,requisito:v.requisito}));
+    const vagasBanco=mapearVagas(registros);
     let filtroTextoBusca = { cargo: "", local: "" };
     let filtrosCheckbox = {};
     let vagasFiltradasAtuais = [...vagasBanco];
@@ -258,13 +262,13 @@ export function renderCandidatoVagas(registros=[]) {
 
     containerListaVagasWrapper.addEventListener('click',e=>{const b=e.target.closest('.btn-detalhes');if(b){const v=vagasBanco.find(x=>x.id===Number(b.dataset.vagaId));if(v)mostrarMensagem(`${v.titulo}\n\n${v.descricao}\n\nRequisitos: ${v.requisito}`);}});
     // Favoritos do candidato ainda são demonstrativos; desabilitar ação local para não sugerir persistência.
-    containerListaVagasWrapper.addEventListener('favoritarVagaSolicitado', e=>{e.stopPropagation();mostrarMensagem('Favoritos de vagas ainda não integrados.');});
+    containerListaVagasWrapper.addEventListener('favoritarVagaSolicitado', async e=>{e.stopPropagation();const btn=e.target;btn.disabled=true;try{await alternarFavoritoVaga(e.detail.vagaId);}catch(err){mostrarMensagem(err.message);}finally{sincronizarVisualFavoritos();btn.disabled=false;}});
 
 
     const onFavoritosAlterados = () => {
         sincronizarVisualFavoritos();
     };
-    window.addEventListener('vagasFavoritasAlteradas', onFavoritosAlterados);
+
 
     const barraBuscaComponente = criarBarraBusca((cargo, local) => {
         filtroTextoBusca = { cargo, local };

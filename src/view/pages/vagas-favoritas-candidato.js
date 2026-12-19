@@ -1,6 +1,8 @@
+import {nomeUsuario,escapar} from '../utils/painelDados.js';
+import {mostrarMensagem} from '../utils/modais.js';
 import { criarSidebar } from '../components/sidebar.js';
 import {
-    TODAS_AS_VAGAS,
+    mapearVagas,
     alternarFavoritoVaga,
     obterIdsVagasFavoritadas
 } from './candidato-vagas.js';
@@ -14,7 +16,7 @@ function obterIniciais(texto = '') {
     return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
-export function renderVagasFavoritasCandidato() {
+export function renderVagasFavoritasCandidato(registros=[]) {
     let busca = '';
     let modeloFiltro = 'Todos';
     let areaFiltro = 'Todas';
@@ -25,7 +27,7 @@ export function renderVagasFavoritasCandidato() {
     const wrapper = document.createElement('div');
     wrapper.className = 'pagina-layout-dashboard page-vagas-favoritas-candidato';
 
-    const sidebar = criarSidebar(USUARIO_LOGADO.perfil, USUARIO_LOGADO.nome);
+    const sidebar = criarSidebar("candidato", nomeUsuario());
     wrapper.appendChild(sidebar);
 
     const main = document.createElement('main');
@@ -127,6 +129,7 @@ export function renderVagasFavoritasCandidato() {
     const selectArea = filtrosCard.querySelector('[data-filtro="area"]');
     const selectContrato = filtrosCard.querySelector('[data-filtro="contrato"]');
     const btnLimpar = filtrosCard.querySelector('.fav-btn-limpar');
+    for(const [sel,chave] of [[selectModelo,'modelo'],[selectArea,'area'],[selectContrato,'contrato']]){while(sel.options.length>1)sel.remove(1);for(const v of [...new Set(mapearVagas(registros.map(f=>f.vaga).filter(Boolean)).map(x=>x[chave]))].filter(Boolean).sort())sel.add(new Option(v,v));}
 
     const tbody = tabelaCard.querySelector('.fav-tbody');
     const checkTodos = tabelaCard.querySelector('.fav-check-todos');
@@ -138,7 +141,7 @@ export function renderVagasFavoritasCandidato() {
 
     const renderTabela = () => {
         const idsFavoritos = obterIdsVagasFavoritadas();
-        const vagasSalvas = TODAS_AS_VAGAS.filter((vaga) => idsFavoritos.includes(Number(vaga.id)));
+        const vagasSalvas = mapearVagas(registros.map(f=>f.vaga).filter(Boolean)).filter((vaga) => idsFavoritos.includes(Number(vaga.id)));
 
         const filtradas = vagasSalvas.filter((vaga) => {
             const termo = busca.trim().toLowerCase();
@@ -172,7 +175,7 @@ export function renderVagasFavoritasCandidato() {
                 <td colspan="8" class="fav-estado-vazio">
                     ${
                         vagasSalvas.length === 0
-                            ? 'Você ainda não favoritou nenhuma vaga nesta sessão. Vá em Buscar Vagas e clique em favoritar.'
+                            ? 'Você ainda não favoritou nenhuma vaga. Vá em Buscar Vagas e clique em favoritar.'
                             : 'Nenhuma vaga favorita encontrada com os filtros selecionados.'
                     }
                 </td>
@@ -186,25 +189,25 @@ export function renderVagasFavoritasCandidato() {
 
                 tr.innerHTML = `
                     <td class="col-check">
-                        <input type="checkbox" class="fav-check-item" aria-label="Selecionar ${vaga.titulo}" />
+                        <input type="checkbox" class="fav-check-item" aria-label="Selecionar ${escapar(vaga.titulo)}" />
                     </td>
                     <td>
                         <div class="fav-vaga-cell">
                             <span class="fav-avatar">${obterIniciais(vaga.titulo)}</span>
                             <div class="fav-vaga-info">
-                                <span class="fav-vaga-titulo">${vaga.titulo}</span>
-                                <span class="fav-vaga-empresa">${empresaExibida}</span>
+                                <span class="fav-vaga-titulo">${escapar(vaga.titulo)}</span>
+                                <span class="fav-vaga-empresa">${escapar(empresaExibida)}</span>
                             </div>
                         </div>
                     </td>
-                    <td>${areaExibida}</td>
+                    <td>${escapar(areaExibida)}</td>
                     <td>
                         <div class="fav-local-col">
-                            <span class="fav-local-cidade">${vaga.localizacao}</span>
-                            <span class="fav-local-mod">${vaga.modelo}</span>
+                            <span class="fav-local-cidade">${escapar(vaga.localizacao)}</span>
+                            <span class="fav-local-mod">${escapar(vaga.modelo)}</span>
                         </div>
                     </td>
-                    <td>${vaga.contrato}</td>
+                    <td>${escapar(vaga.contrato)}</td>
                     <td>R$ ${vaga.salario}</td>
                     <td><span class="badge-favoritada">Favoritada</span></td>
                     <td class="text-right">
@@ -297,18 +300,17 @@ export function renderVagasFavoritasCandidato() {
         });
     });
 
-    tbody.addEventListener('click', (e) => {
+    tbody.addEventListener('click', async (e) => {
         const btnRemover = e.target.closest('[data-remover-id]');
         if (!btnRemover) return;
 
         const id = Number(btnRemover.dataset.removerId);
         if (id) {
-            alternarFavoritoVaga(id);
-            renderTabela();
+            btnRemover.disabled=true;try{await alternarFavoritoVaga(id);renderTabela();}catch(err){mostrarMensagem(err.message);btnRemover.disabled=false;}
         }
     });
 
-    window.addEventListener('vagasFavoritasAlteradas', renderTabela);
+
 
     renderTabela();
     return wrapper;
