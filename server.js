@@ -1,11 +1,11 @@
+import 'dotenv/config';
 import painelRoutes from './src/routes/painelRoutes.js';
-import processoRoutes from "./src/routes/processoRoutes.js";
+import processoRoutes from './src/routes/processoRoutes.js';
 import empresaRoutes from './src/routes/empresaRoutes.js';
 import candidatoRoutes from './src/routes/candidatoRoutes.js';
 import filialRoutes from './src/routes/filialRoutes.js';
 import recrutadorRoutes from './src/routes/recrutadorRoutes.js';
 import vagaRoutes from './src/routes/vagaRoutes.js';
-import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -28,7 +28,18 @@ if (!process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY) {
     process.exit(1);
 }
 
-app.use('/api/candidatos/curriculos', express.json({limit:'8mb'}));
+const serviceRoleKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.SUPABASE_SECRET_KEY;
+
+const supabaseAdmin = serviceRoleKey
+    ? createClient(process.env.SUPABASE_URL, serviceRoleKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+      })
+    : null;
+
+app.use('/api/candidatos/curriculos', express.json({ limit: '8mb' }));
 app.use(express.json());
 
 // --- CONFIGURAÇÃO DE FICHEIROS ESTÁTICOS ---
@@ -42,12 +53,12 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
-// --- ROTA DE REDEFINIÇÃO DE SENHA ---
-app.get('/oauth-retorno', (req,res) => {
+// --- ROTA DE RETORNO OAUTH / MFA ---
+app.get('/oauth-retorno', (req, res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
-app.get(['/redefinir-senha','/recrutador-acesso','/cadastro-confirmado'], (req, res) => {
+app.get(['/redefinir-senha', '/recrutador-acesso', '/cadastro-confirmado'], (req, res) => {
     res.sendFile(path.join(__dirname, 'src', 'view', 'index.html'));
 });
 
@@ -69,7 +80,7 @@ app.post('/autenticacao/esqueci-senha', async (req, res) => {
 
     try {
         const { error } = await criarClientePublico().auth.resetPasswordForEmail(email.trim(), {
-            redirectTo: `${(process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/+$/, '')}/${req.body.recrutador===true?'recrutador-acesso':'redefinir-senha'}`
+            redirectTo: `${(process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/+$/, '')}/${req.body.recrutador === true ? 'recrutador-acesso' : 'redefinir-senha'}`
         });
 
         if (error) {
@@ -77,7 +88,7 @@ app.post('/autenticacao/esqueci-senha', async (req, res) => {
         }
 
         return res.status(200).json({
-            mensagem: 'Se o e-mail estiver cadastrado, você receberá o link de redefinição. Verifique a caixa de entrada e spam.'
+            mensagem: 'Se o e-mail estiver cadastrado, receberá o link de redefinição. Verifique a caixa de entrada e o spam.'
         });
     } catch (err) {
         console.error('Erro interno ao enviar recuperação de senha:', err);
@@ -106,10 +117,10 @@ app.post('/autenticacao/redefinir-senha', async (req, res) => {
             }
         );
 
-        if (!refresh_token) return res.status(400).json({ erro: "Link incompleto. Solicite outro." });
+        if (!refresh_token) return res.status(400).json({ erro: 'Link incompleto. Solicite outro.' });
         if (refresh_token) {
             const { error: sessaoErro } = await supabaseUser.auth.setSession({ access_token, refresh_token });
-            if (sessaoErro) return res.status(401).json({ erro: "Link inválido ou expirado. Solicite outro." });
+            if (sessaoErro) return res.status(401).json({ erro: 'Link inválido ou expirado. Solicite outro.' });
         }
 
         const { error } = await supabaseUser.auth.updateUser({
@@ -220,6 +231,50 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     }
 });
 
+// --- ROTA PARA RESETAR FATORES MFA DO UTILIZADOR AUTENTICADO ---
+app.post('/api/auth/mfa/resetar', async (req, res) => {
+    if (!supabaseAdmin) {
+        return res.status(503).json({ erro: 'SUPABASE_SERVICE_ROLE_KEY não configurado no servidor.' });
+    }
+
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) {
+        return res.status(401).json({ erro: 'Token de autenticação ausente.' });
+    }
+
+    try {
+        const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
+        if (userError || !userData?.user) {
+            return res.status(401).json({ erro: 'Sessão inválida ou expirada.' });
+        }
+
+        const userId = userData.user.id;
+        const { data: factorsData, error: listError } = await supabaseAdmin.auth.admin.mfa.listFactors({
+            userId
+        });
+        if (listError) {
+            return res.status(500).json({ erro: listError.message });
+        }
+
+        const fatoresTotp = (factorsData?.factors || []).filter((f) => f.factor_type === 'totp');
+        for (const fator of fatoresTotp) {
+            const { error: deleteError } = await supabaseAdmin.auth.admin.mfa.deleteFactor({
+                id: fator.id,
+                userId
+            });
+            if (deleteError) {
+                return res.status(500).json({ erro: deleteError.message });
+            }
+        }
+
+        return res.status(200).json({ ok: true, removidos: fatoresTotp.length });
+    } catch (err) {
+        console.error('Erro ao resetar MFA:', err);
+        return res.status(500).json({ erro: 'Erro interno ao resetar MFA.' });
+    }
+});
+
 app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta http://localhost:${PORT}`);
+    console.log(`Servidor em execução em http://localhost:${PORT}`);
 });

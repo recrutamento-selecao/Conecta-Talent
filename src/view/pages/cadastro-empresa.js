@@ -1,6 +1,7 @@
 import { iniciarMFA } from '../utils/fluxo-mfa.js';
 import { mostrarMensagem } from '../utils/modais.js';
 import { validarCNPJ, normalizarCNPJ, mascararCNPJ } from "../utils/cnpj.js";
+import { cadastroEmpresaOAuthPendente, finalizarCadastroEmpresaOAuth } from '../utils/oauth-candidato.js';
 import { criarStepper } from '../components/stepper.js';
 
 const ETAPAS_EMPRESA = [
@@ -186,6 +187,11 @@ const CSS_CADASTRO_EMPRESA = `
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.cadastro-container .campo-caixa.bloqueado {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+
 .cadastro-container .etapa2-compacta .campo-caixa {
     height: 32px;
 }
@@ -202,7 +208,7 @@ const CSS_CADASTRO_EMPRESA = `
     padding-left: 12px;
     padding-right: 4px;
     height: 100%;
-    background-color: #ffffff;
+    background-color: transparent;
     flex-shrink: 0;
     opacity: 0.72;
 }
@@ -223,6 +229,11 @@ const CSS_CADASTRO_EMPRESA = `
     background-color: transparent !important;
     font-size: 0.85rem;
     color: var(--text-primary, #0f172a);
+}
+
+.cadastro-container .campo-caixa .campo-input[readonly] {
+    color: #475569;
+    cursor: not-allowed;
 }
 
 .cadastro-container .campo-caixa .campo-input:-webkit-autofill,
@@ -399,15 +410,9 @@ const formatarCNPJ = mascararCNPJ;
 
 function formatarTelefone(valor) {
     const digitos = valor.replace(/\D/g, '').slice(0, 11);
-    if (digitos.length <= 2) {
-        return digitos.length ? `(${digitos}` : '';
-    }
-    if (digitos.length <= 6) {
-        return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-    }
-    if (digitos.length <= 10) {
-        return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-    }
+    if (digitos.length <= 2) return digitos.length ? `(${digitos}` : '';
+    if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+    if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
     return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
 }
 
@@ -421,25 +426,20 @@ function normalizarEmail(valor) {
 }
 
 function escaparAtributo(valor) {
-    return String(valor ?? '').replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
+    return String(valor ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('"', '&quot;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll("'", '&#39;');
 }
 
 function validarSenhaForte(senha) {
-    if (senha.length < 8) {
-        return 'A senha deve ter no mínimo 8 caracteres.';
-    }
-    if (!/[a-z]/.test(senha)) {
-        return 'A senha deve conter pelo menos uma letra minúscula.';
-    }
-    if (!/[A-Z]/.test(senha)) {
-        return 'A senha deve conter pelo menos uma letra maiúscula.';
-    }
-    if (!/[0-9]/.test(senha)) {
-        return 'A senha deve conter pelo menos um número.';
-    }
-    if (!/[^A-Za-z0-9]/.test(senha)) {
-        return 'A senha deve conter pelo menos um símbolo (ex.: @, #, !, $).';
-    }
+    if (senha.length < 8) return 'A senha deve ter no mínimo 8 caracteres.';
+    if (!/[a-z]/.test(senha)) return 'A senha deve conter pelo menos uma letra minúscula.';
+    if (!/[A-Z]/.test(senha)) return 'A senha deve conter pelo menos uma letra maiúscula.';
+    if (!/[0-9]/.test(senha)) return 'A senha deve conter pelo menos um número.';
+    if (!/[^A-Za-z0-9]/.test(senha)) return 'A senha deve conter pelo menos um símbolo (ex.: @, #, !, $).';
     return '';
 }
 
@@ -454,12 +454,8 @@ async function lerRespostaJsonSegura(resposta) {
 }
 
 function montarMensagemErroApi(dados, fallback) {
-    const partes = [
-        dados?.mensagem,
-        dados?.erro,
-        dados?.detalhe
-    ].filter((item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx);
-
+    const partes = [dados?.mensagem, dados?.erro, dados?.detalhe]
+        .filter((item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx);
     return partes.length ? partes.join(' — ') : fallback;
 }
 
@@ -486,14 +482,17 @@ async function buscarEnderecoPorCEP(cepFormatado) {
 export function renderCadastroEmpresa() {
     ativarEstiloCadastroEmpresa();
 
+    const pendenciaOAuth = cadastroEmpresaOAuthPendente();
+    const modoOAuth = Boolean(pendenciaOAuth?.email);
+    const emailOAuth = modoOAuth ? normalizarEmail(pendenciaOAuth.email).trim() : '';
+
     let etapaAtual = 1;
-    let contaCriadaNestaSessao = false;
-    let tokenSessao = '';
+    const contaCriadaNestaSessao = false;
 
     const estadoEmpresa = {
         dadosIniciais: {
-            nomeEmpresa: '',
-            email: '',
+            nomeEmpresa: pendenciaOAuth?.user_metadata?.nomeEmpresa || pendenciaOAuth?.user_metadata?.full_name || pendenciaOAuth?.user_metadata?.name || '',
+            email: emailOAuth,
             cnpj: '',
             telefone: '',
             senha: '',
@@ -555,7 +554,7 @@ export function renderCadastroEmpresa() {
         const inputCnpj = form.querySelector('input[name="cnpj"]');
         const inputTelefone = form.querySelector('input[name="telefone"]');
 
-        if (inputEmail) {
+        if (inputEmail && !modoOAuth) {
             inputEmail.addEventListener('input', () => {
                 inputEmail.value = normalizarEmail(inputEmail.value);
             });
@@ -607,18 +606,10 @@ export function renderCadastroEmpresa() {
             const enderecoEncontrado = await buscarEnderecoPorCEP(cepFormatado);
             if (!enderecoEncontrado) return;
 
-            if (inputEndereco && enderecoEncontrado.endereco) {
-                inputEndereco.value = enderecoEncontrado.endereco;
-            }
-            if (inputBairro && enderecoEncontrado.bairro) {
-                inputBairro.value = enderecoEncontrado.bairro;
-            }
-            if (inputEstado && enderecoEncontrado.estado) {
-                inputEstado.value = enderecoEncontrado.estado;
-            }
-            if (inputCidade && enderecoEncontrado.cidade) {
-                inputCidade.value = enderecoEncontrado.cidade;
-            }
+            if (inputEndereco && enderecoEncontrado.endereco) inputEndereco.value = enderecoEncontrado.endereco;
+            if (inputBairro && enderecoEncontrado.bairro) inputBairro.value = enderecoEncontrado.bairro;
+            if (inputEstado && enderecoEncontrado.estado) inputEstado.value = enderecoEncontrado.estado;
+            if (inputCidade && enderecoEncontrado.cidade) inputCidade.value = enderecoEncontrado.cidade;
 
             estadoEmpresa.complementares = {
                 ...estadoEmpresa.complementares,
@@ -629,16 +620,12 @@ export function renderCadastroEmpresa() {
                 cidade: inputCidade ? inputCidade.value : estadoEmpresa.complementares.cidade
             };
 
-            if (inputNumero && !inputNumero.value) {
-                inputNumero.focus();
-            }
+            if (inputNumero && !inputNumero.value) inputNumero.focus();
         };
 
         inputCep.addEventListener('input', () => {
             inputCep.value = formatarCEP(inputCep.value);
-            if (inputCep.value.replace(/\D/g, '').length === 8) {
-                consultarEPreencher();
-            }
+            if (inputCep.value.replace(/\D/g, '').length === 8) consultarEPreencher();
         });
 
         inputCep.addEventListener('blur', consultarEPreencher);
@@ -649,6 +636,8 @@ export function renderCadastroEmpresa() {
         if (!formAtivo) return;
 
         const dados = Object.fromEntries(new FormData(formAtivo).entries());
+        if (modoOAuth) dados.email = emailOAuth;
+
         if (etapaAtual === 1) {
             estadoEmpresa.dadosIniciais = { ...estadoEmpresa.dadosIniciais, ...dados };
         } else {
@@ -659,11 +648,13 @@ export function renderCadastroEmpresa() {
     function montarCabecalhoCard() {
         const titulo = document.createElement('h1');
         titulo.className = 'titulo-cadastro';
-        titulo.textContent = 'Cadastro de empresa';
+        titulo.textContent = modoOAuth ? 'Concluir cadastro de empresa' : 'Cadastro de empresa';
 
         const descricao = document.createElement('p');
         descricao.className = 'descricao-cadastro';
-        descricao.textContent = 'Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.';
+        descricao.textContent = modoOAuth
+            ? `Conta social conectada (${emailOAuth}). Complete os dados da empresa para finalizar.`
+            : 'Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.';
 
         const stepperWrapper = document.createElement('div');
         stepperWrapper.className = 'stepper-container';
@@ -707,9 +698,16 @@ export function renderCadastroEmpresa() {
 
             <div class="grupo-campo">
                 <label>E-mail corporativo <span class="asterisco">*</span></label>
-                <div class="campo-caixa">
+                <div class="campo-caixa ${modoOAuth ? 'bloqueado' : ''}">
                     <span class="campo-icone"><img src="/assets/icons/envelope-cinza.svg" alt="" width="15" height="15"></span>
-                    <input type="email" name="email" class="campo-input" placeholder="empresa@dominio.com.br" value="${escaparAtributo(estadoEmpresa.dadosIniciais.email)}" required>
+                    <input
+                        type="email"
+                        name="email"
+                        class="campo-input"
+                        placeholder="empresa@dominio.com.br"
+                        value="${escaparAtributo(estadoEmpresa.dadosIniciais.email)}"
+                        ${modoOAuth ? 'readonly aria-readonly="true"' : 'required'}
+                    >
                 </div>
             </div>
 
@@ -729,6 +727,7 @@ export function renderCadastroEmpresa() {
                 </div>
             </div>
 
+            ${modoOAuth ? '' : `
             <div class="grupo-campo">
                 <label>Senha <span class="asterisco">*</span></label>
                 <div class="campo-caixa campo-senha">
@@ -750,6 +749,7 @@ export function renderCadastroEmpresa() {
                     </button>
                 </div>
             </div>
+            `}
 
             <div class="acoes-cadastro linha-inteira">
                 <button type="submit" class="botao-enviar">Continuar</button>
@@ -774,22 +774,28 @@ export function renderCadastroEmpresa() {
         form1.addEventListener('submit', (event) => {
             event.preventDefault();
             const dados = Object.fromEntries(new FormData(form1).entries());
-            dados.email = normalizarEmail(dados.email).trim();
-            if (!validarCNPJ(dados.cnpj)) { mostrarMensagem("Informe um CNPJ válido."); return; }
+            dados.email = modoOAuth ? emailOAuth : normalizarEmail(dados.email).trim();
+
+            if (!validarCNPJ(dados.cnpj)) {
+                mostrarMensagem('Informe um CNPJ válido.');
+                return;
+            }
             dados.cnpj = formatarCNPJ(dados.cnpj);
             dados.telefone = formatarTelefone(dados.telefone);
 
-            const erroSenha = validarSenhaForte(dados.senha);
-            if (erroSenha) {
-                mostrarMensagem(erroSenha);
-                form1.querySelector('input[name="senha"]')?.focus();
-                return;
-            }
+            if (!modoOAuth) {
+                const erroSenha = validarSenhaForte(dados.senha);
+                if (erroSenha) {
+                    mostrarMensagem(erroSenha);
+                    form1.querySelector('input[name="senha"]')?.focus();
+                    return;
+                }
 
-            if (dados.senha !== dados.confirmarSenha) {
-                mostrarMensagem('As senhas não coincidem!');
-                form1.querySelector('input[name="confirmarSenha"]')?.focus();
-                return;
+                if (dados.senha !== dados.confirmarSenha) {
+                    mostrarMensagem('As senhas não coincidem!');
+                    form1.querySelector('input[name="confirmarSenha"]')?.focus();
+                    return;
+                }
             }
 
             estadoEmpresa.dadosIniciais = { ...estadoEmpresa.dadosIniciais, ...dados };
@@ -939,6 +945,29 @@ export function renderCadastroEmpresa() {
             btnFinalizar.textContent = 'Salvando...';
 
             try {
+                if (modoOAuth) {
+                    const comp = estadoEmpresa.complementares;
+                    await finalizarCadastroEmpresaOAuth({
+                        razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
+                        nome_fantasia: comp.nomeFantasia,
+                        cnpj: estadoEmpresa.dadosIniciais.cnpj,
+                        telefone: estadoEmpresa.dadosIniciais.telefone,
+                        tipo_empresa: comp.tipo,
+                        porte: comp.porte,
+                        endereco: {
+                            logradouro: comp.endereco,
+                            numero: comp.numero,
+                            complemento: comp.complemento || null,
+                            bairro: comp.bairro,
+                            cidade: comp.cidade,
+                            estado: comp.estado,
+                            cep: comp.cep
+                        }
+                    });
+                    window.location.hash = '#dashboard-empresa';
+                    return;
+                }
+
                 if (!contaCriadaNestaSessao) {
                     const resAuth = await fetch('/autenticacao/cadastro/empresa', {
                         method: 'POST',
@@ -956,7 +985,7 @@ export function renderCadastroEmpresa() {
                         return;
                     }
 
-                    await iniciarMFA(container,dadosAuth,'Empresa');
+                    await iniciarMFA(container, dadosAuth, 'Empresa');
                     return;
                 }
             } catch (erro) {

@@ -3,45 +3,6 @@ import { iniciarOAuthCandidato } from '../utils/oauth-candidato.js';
 import { mostrarMensagem } from '../utils/modais.js';
 import { criarFormularioDinamico } from '../components/form.js';
 import { supabase } from '../utils/supabaseClient.js';
-import { renderMFAConfig } from './mfaConfig.js';
-
-async function obterFator2FAPorToken(accessToken) {
-    if (!accessToken) return null;
-
-    const supabaseUrl =
-        supabase?.supabaseUrl ||
-        supabase?.auth?.url?.replace(/\/auth\/v1$/, '') ||
-        '';
-    const supabaseKey =
-        supabase?.supabaseKey ||
-        supabase?.headers?.apikey ||
-        '';
-
-    if (!supabaseUrl || !supabaseKey) {
-        return null;
-    }
-
-    try {
-        const res = await fetch(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/user`, {
-            headers: {
-                Authorization: `Bearer ${accessToken}`,
-                apikey: supabaseKey
-            }
-        });
-
-        if (!res.ok) return null;
-        const userData = await res.json();
-        const fatores = Array.isArray(userData?.factors) ? userData.factors : [];
-        const fatorTotpVerificado = fatores.find(
-            (f) => f.factor_type === 'totp' && f.status === 'verified'
-        );
-
-        return fatorTotpVerificado?.id || null;
-    } catch (erro) {
-        console.warn('Não foi possível consultar fatores MFA via REST:', erro);
-        return null;
-    }
-}
 
 export function renderLoginPage(recrutador = false) {
     const container = document.createElement('div');
@@ -56,7 +17,6 @@ export function renderLoginPage(recrutador = false) {
     const imagemPainel = document.createElement('img');
     imagemPainel.src = '/assets/images/banner-login.png';
     imagemPainel.alt = 'ConectaTalent - Talentos e oportunidades';
-
     painelEsquerdo.appendChild(imagemPainel);
 
     const painelDireito = document.createElement('div');
@@ -82,20 +42,8 @@ export function renderLoginPage(recrutador = false) {
         secoes: [
             {
                 campos: [
-                    {
-                        id: 'email',
-                        label: 'E-mail',
-                        tipo: 'email',
-                        placeholder: '',
-                        obrigatorio: true
-                    },
-                    {
-                        id: 'senha',
-                        label: 'Senha',
-                        tipo: 'password',
-                        placeholder: '',
-                        obrigatorio: true
-                    }
+                    { id: 'email', label: 'E-mail', tipo: 'email', placeholder: '', obrigatorio: true },
+                    { id: 'senha', label: 'Senha', tipo: 'password', placeholder: '', obrigatorio: true }
                 ]
             }
         ],
@@ -104,9 +52,7 @@ export function renderLoginPage(recrutador = false) {
 
     const acoesRodape = formDinamico.querySelector('.acoes-formulario');
     if (acoesRodape) {
-        const btnCancelar = acoesRodape.querySelector('#btn-cancelar');
-        if (btnCancelar) btnCancelar.remove();
-
+        acoesRodape.querySelector('#btn-cancelar')?.remove();
         const btnContinuar = acoesRodape.querySelector('#btn-continuar');
         if (btnContinuar) {
             btnContinuar.type = 'submit';
@@ -130,17 +76,12 @@ export function renderLoginPage(recrutador = false) {
     btnEmpresa.className = 'perfil';
     btnEmpresa.textContent = 'Empresa';
 
-    let perfilSelecionado = localStorage.getItem('perfilSelecionado') || 'candidato';
+    let perfilSelecionado = localStorage.getItem('perfilSelecionado') === 'empresa' ? 'empresa' : 'candidato';
 
     const aplicarPerfilVisual = () => {
-        if (perfilSelecionado === 'empresa') {
-            btnEmpresa.classList.add('ativo');
-            btnCandidato.classList.remove('ativo');
-        } else {
-            perfilSelecionado = 'candidato';
-            btnCandidato.classList.add('ativo');
-            btnEmpresa.classList.remove('ativo');
-        }
+        const isEmpresa = perfilSelecionado === 'empresa';
+        btnEmpresa.classList.toggle('ativo', isEmpresa);
+        btnCandidato.classList.toggle('ativo', !isEmpresa);
     };
 
     aplicarPerfilVisual();
@@ -189,8 +130,7 @@ export function renderLoginPage(recrutador = false) {
             btnVisibilidade.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
         };
 
-        btnVisibilidade.innerHTML = '';
-        btnVisibilidade.appendChild(iconeOlho);
+        btnVisibilidade.replaceChildren(iconeOlho);
         atualizarIconeSenha();
 
         btnVisibilidade.addEventListener('click', () => {
@@ -205,35 +145,30 @@ export function renderLoginPage(recrutador = false) {
     linkSenha.textContent = 'Esqueci minha senha';
     linkSenha.addEventListener('click', async (event) => {
         event.preventDefault();
-
         const email = inputEmail ? inputEmail.value.trim() : '';
-
         if (!email) {
             window.location.hash = recrutador ? '#recuperar-senha-recrutador' : '#recuperar-senha';
             return;
         }
-
         try {
             const response = await fetch('/autenticacao/esqueci-senha', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, recrutador })
             });
-
             const dados = await response.json().catch(() => ({}));
-
-            if (response.ok) {
-                mostrarMensagem(dados.mensagem || 'Link de redefinição enviado! Verifique seu e-mail.');
-            } else {
-                mostrarMensagem(dados.erro || 'Não foi possível enviar o link de redefinição.');
-            }
+            mostrarMensagem(
+                response.ok
+                    ? (dados.mensagem || 'Link de redefinição enviado! Verifique seu e-mail.')
+                    : (dados.erro || 'Não foi possível enviar o link de redefinição.')
+            );
         } catch (erro) {
             console.error('Erro ao solicitar recuperação de senha:', erro);
             mostrarMensagem('Erro ao conectar com o servidor!');
         }
     });
 
-    if (acoesRodape && acoesRodape.parentNode) {
+    if (acoesRodape?.parentNode) {
         acoesRodape.parentNode.insertBefore(linkSenha, acoesRodape);
     } else {
         form.appendChild(linkSenha);
@@ -273,14 +208,15 @@ export function renderLoginPage(recrutador = false) {
     `;
 
     async function iniciarLoginSocial(provider) {
-        if (perfilSelecionado !== 'candidato') {
-            await mostrarMensagem('O cadastro e login com Google ou Microsoft estão disponíveis para candidatos. Para empresas e recrutadores, utilize seu e-mail e senha.');
-            return;
-        }
+        const perfilAlvo = perfilSelecionado === 'empresa' ? 'empresa' : 'candidato';
         btnGoogle.disabled = btnMicrosoft.disabled = true;
-        try { await iniciarOAuthCandidato(provider); }
-        catch (erro) { await mostrarMensagem(erro.message || 'Não foi possível iniciar o login social.'); }
-        finally { btnGoogle.disabled = btnMicrosoft.disabled = false; }
+        try {
+            await iniciarOAuthCandidato(provider, perfilAlvo);
+        } catch (erro) {
+            await mostrarMensagem(erro.message || 'Não foi possível iniciar o login social.');
+        } finally {
+            btnGoogle.disabled = btnMicrosoft.disabled = false;
+        }
     }
 
     btnGoogle.addEventListener('click', () => iniciarLoginSocial('google'));
@@ -302,7 +238,6 @@ export function renderLoginPage(recrutador = false) {
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-
         const email = inputEmail ? inputEmail.value.trim() : '';
         const senha = inputSenha ? inputSenha.value : '';
 
@@ -319,9 +254,7 @@ export function renderLoginPage(recrutador = false) {
         try {
             const response = await fetch('/autenticacao/login', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     email,
                     senha,
@@ -332,14 +265,17 @@ export function renderLoginPage(recrutador = false) {
             const dados = await response.json().catch(() => ({}));
 
             if (response.ok) {
-                const perfilReal=String(dados.user?.perfil_usuario||'').toLowerCase();
-                if (recrutador && perfilReal!=='recrutador') throw new Error('Esta tela é exclusiva de recrutadores.');
-                if (!['empresa','candidato','recrutador','administrador'].includes(perfilReal)) throw new Error('Perfil inválido.');
-                await iniciarMFA(container,dados,perfilReal);
+                const perfilReal = String(dados.user?.perfil_usuario || '').toLowerCase();
+                if (recrutador && perfilReal !== 'recrutador') {
+                    throw new Error('Esta tela é exclusiva de recrutadores.');
+                }
+                if (!['empresa', 'candidato', 'recrutador', 'administrador'].includes(perfilReal)) {
+                    throw new Error('Perfil inválido.');
+                }
+                await iniciarMFA(container, dados, perfilReal);
                 return;
-            } else {
-                mostrarMensagem(dados.erro || dados.error || 'Não foi possível realizar o login.');
             }
+            mostrarMensagem(dados.erro || dados.error || 'Não foi possível realizar o login.');
         } catch (erro) {
             console.error('Erro inesperado ao autenticar:', erro);
             mostrarMensagem(erro.message || 'Erro ao conectar com o servidor!');
@@ -360,7 +296,6 @@ export function renderLoginPage(recrutador = false) {
 
     layout.append(painelEsquerdo, painelDireito);
     container.appendChild(layout);
-
     return container;
 }
 

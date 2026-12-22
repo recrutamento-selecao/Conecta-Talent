@@ -1,7 +1,37 @@
-import { mostrarMensagem } from '../utils/modais.js';
+import { mostrarMensagem, confirmarAcao } from '../utils/modais.js';
 import { supabase } from '../utils/supabaseClient.js';
 
-export function renderVerificacao() {
+const ENDPOINT_RESET_MFA_PADRAO = '/api/auth/mfa/resetar';
+
+function resolverDestinoPorPerfil() {
+    try {
+        const usuarioRaw = localStorage.getItem('usuarioLogado');
+        const usuario = usuarioRaw ? JSON.parse(usuarioRaw) : null;
+        const perfil = String(
+            usuario?.perfil_usuario ||
+            usuario?.perfil ||
+            usuario?.user_metadata?.perfil ||
+            localStorage.getItem('perfilUsuario') ||
+            ''
+        ).trim().toLowerCase();
+
+        const mapa = {
+            administrador: '#dashboard-administrador',
+            empresa: '#dashboard-empresa',
+            recrutador: '#dashboard-recrutador',
+            candidato: '#dashboard-candidato'
+        };
+
+        return mapa[perfil] || '#dashboard-administrador';
+    } catch {
+        return '#dashboard-administrador';
+    }
+}
+
+export function renderVerificacao(options = {}) {
+    const endpointResetMFA = options.endpointResetMFA || ENDPOINT_RESET_MFA_PADRAO;
+    const destinoSucesso = options.destinoSucesso || resolverDestinoPorPerfil();
+
     const container = document.createElement('div');
     container.className = 'page-auth page-verificacao';
 
@@ -103,12 +133,35 @@ export function renderVerificacao() {
         </main>
     `;
 
-    initOTPBehavior(container);
+    initOTPBehavior(container, { endpointResetMFA, destinoSucesso });
 
     return container;
 }
 
-function initOTPBehavior(container) {
+async function resetarMFAViaBackend(endpointResetMFA) {
+    if (!endpointResetMFA) return { ok: false, erro: 'Endpoint de reset não configurado.' };
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const headers = { 'Content-Type': 'application/json' };
+    if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+    }
+
+    const resp = await fetch(endpointResetMFA, {
+        method: 'POST',
+        headers,
+        credentials: 'include'
+    });
+
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+        return { ok: false, erro: dados.erro || dados.error || 'Falha ao resetar o autenticador.' };
+    }
+
+    return { ok: true };
+}
+
+function initOTPBehavior(container, { endpointResetMFA, destinoSucesso }) {
     const inputs = container.querySelectorAll('.otp-input');
     const form = container.querySelector('#form-verificacao');
     const btnVoltarConfig = container.querySelector('#btn-voltar-config');
@@ -121,9 +174,8 @@ function initOTPBehavior(container) {
     // Comportamento de avanço, retrocesso (Backspace) e colar (Ctrl+V) nos 6 dígitos
     inputs.forEach((input, index) => {
         input.addEventListener('input', (e) => {
-            // Garante apenas números
             e.target.value = e.target.value.replace(/[^0-9]/g, '');
-            
+
             if (e.target.value.length === 1 && index < inputs.length - 1) {
                 inputs[index + 1].focus();
             }
@@ -155,7 +207,7 @@ function initOTPBehavior(container) {
     // Submissão dos 6 dígitos do aplicativo autenticador via Supabase MFA
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const code = Array.from(inputs).map(i => i.value).join('');
         if (code.length !== 6) {
             mostrarMensagem('Por favor, preencha todos os 6 dígitos do aplicativo.');
@@ -211,13 +263,11 @@ function initOTPBehavior(container) {
             sessionStorage.removeItem('auth_email');
             mostrarMensagem('Verificação concluída com sucesso!');
 
-            // Redireciona para o dashboard principal
-            window.location.hash = '#dashboard-administrador'; 
-
+            window.location.hash = destinoSucesso;
         } catch (error) {
             console.error('Erro na verificação do 2FA:', error.message);
             mostrarMensagem('Código incorreto ou expirado. Verifique o seu aplicativo autenticador e tente novamente.');
-            
+
             inputs.forEach(input => input.value = '');
             if (inputs[0]) inputs[0].focus();
         } finally {
@@ -226,10 +276,34 @@ function initOTPBehavior(container) {
         }
     });
 
-    // Redireciona caso o utilizador precise configurar o QR Code pela primeira vez
+    // Tenta resetar o 2FA via backend (evitando AAL2 no cliente) e redireciona para #mfa-config
     if (btnVoltarConfig) {
-        btnVoltarConfig.addEventListener('click', () => {
-            window.location.hash = '#mfa-config';
+        btnVoltarConfig.addEventListener('click', async () => {
+            const confirmado = await confirmarAcao(
+                'Deseja remover o autenticador atual e gerar um novo QR Code?'
+            );
+            if (!confirmado) return;
+
+            const textoOriginal = btnVoltarConfig.textContent;
+            btnVoltarConfig.disabled = true;
+            btnVoltarConfig.textContent = 'Resetando autenticador...';
+
+            try {
+                const resultado = await resetarMFAViaBackend(endpointResetMFA);
+                if (resultado.ok) {
+                    mostrarMensagem('Autenticador anterior removido. Escaneie o novo QR Code para ativar o 2FA.');
+                } else {
+                    mostrarMensagem(resultado.erro || 'Não foi possível resetar automaticamente. Abrindo configuração do 2FA.');
+                }
+                window.location.hash = '#mfa-config';
+            } catch (err) {
+                console.error('Erro ao resetar MFA:', err);
+                mostrarMensagem('Erro de conexão ao resetar o 2FA. Abrindo configuração do 2FA.');
+                window.location.hash = '#mfa-config';
+            } finally {
+                btnVoltarConfig.disabled = false;
+                btnVoltarConfig.textContent = textoOriginal;
+            }
         });
     }
 }
