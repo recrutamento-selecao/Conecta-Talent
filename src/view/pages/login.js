@@ -1,6 +1,12 @@
 import { criarFormularioDinamico } from '../components/form.js';
+<<<<<<< Updated upstream
 
 export function renderLoginPage() {
+=======
+import { supabase } from '../utils/supabaseClient.js';
+
+export function renderLoginPage(recrutador = false) {
+>>>>>>> Stashed changes
     const container = document.createElement('div');
     container.id = 'login-container';
 
@@ -13,7 +19,6 @@ export function renderLoginPage() {
     const imagemPainel = document.createElement('img');
     imagemPainel.src = '/assets/images/banner-login.png';
     imagemPainel.alt = 'ConectaTalent - Talentos e oportunidades';
-
     painelEsquerdo.appendChild(imagemPainel);
 
     const painelDireito = document.createElement('div');
@@ -39,20 +44,8 @@ export function renderLoginPage() {
         secoes: [
             {
                 campos: [
-                    {
-                        id: 'email',
-                        label: 'E-mail',
-                        tipo: 'email',
-                        placeholder: '',
-                        obrigatorio: true
-                    },
-                    {
-                        id: 'senha',
-                        label: 'Senha',
-                        tipo: 'password',
-                        placeholder: '',
-                        obrigatorio: true
-                    }
+                    { id: 'email', label: 'E-mail', tipo: 'email', placeholder: '', obrigatorio: true },
+                    { id: 'senha', label: 'Senha', tipo: 'password', placeholder: '', obrigatorio: true }
                 ]
             }
         ],
@@ -61,9 +54,7 @@ export function renderLoginPage() {
 
     const acoesRodape = formDinamico.querySelector('.acoes-formulario');
     if (acoesRodape) {
-        const btnCancelar = acoesRodape.querySelector('#btn-cancelar');
-        if (btnCancelar) btnCancelar.remove();
-
+        acoesRodape.querySelector('#btn-cancelar')?.remove();
         const btnContinuar = acoesRodape.querySelector('#btn-continuar');
         if (btnContinuar) {
             btnContinuar.type = 'submit';
@@ -87,12 +78,22 @@ export function renderLoginPage() {
     btnEmpresa.className = 'perfil';
     btnEmpresa.textContent = 'Empresa';
 
-    let perfilSelecionado = localStorage.getItem('perfilSelecionado') || 'candidato';
+    let perfilSelecionado = localStorage.getItem('perfilSelecionado') === 'empresa' ? 'empresa' : 'candidato';
 
+<<<<<<< Updated upstream
     if (perfilSelecionado === 'empresa') {
         btnEmpresa.classList.add('ativo');
         btnCandidato.classList.remove('ativo');
     }
+=======
+    const aplicarPerfilVisual = () => {
+        const isEmpresa = perfilSelecionado === 'empresa';
+        btnEmpresa.classList.toggle('ativo', isEmpresa);
+        btnCandidato.classList.toggle('ativo', !isEmpresa);
+    };
+
+    aplicarPerfilVisual();
+>>>>>>> Stashed changes
 
     btnCandidato.addEventListener('click', () => {
         perfilSelecionado = 'candidato';
@@ -140,8 +141,7 @@ export function renderLoginPage() {
             btnVisibilidade.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
         };
 
-        btnVisibilidade.innerHTML = '';
-        btnVisibilidade.appendChild(iconeOlho);
+        btnVisibilidade.replaceChildren(iconeOlho);
         atualizarIconeSenha();
 
         btnVisibilidade.addEventListener('click', () => {
@@ -154,8 +154,35 @@ export function renderLoginPage() {
     linkSenha.href = '#';
     linkSenha.className = 'esqueceu-senha';
     linkSenha.textContent = 'Esqueci minha senha';
+<<<<<<< Updated upstream
+=======
+    linkSenha.addEventListener('click', async (event) => {
+        event.preventDefault();
+        const email = inputEmail ? inputEmail.value.trim() : '';
+        if (!email) {
+            window.location.hash = recrutador ? '#recuperar-senha-recrutador' : '#recuperar-senha';
+            return;
+        }
+        try {
+            const response = await fetch('/autenticacao/esqueci-senha', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, recrutador })
+            });
+            const dados = await response.json().catch(() => ({}));
+            mostrarMensagem(
+                response.ok
+                    ? (dados.mensagem || 'Link de redefinição enviado! Verifique seu e-mail.')
+                    : (dados.erro || 'Não foi possível enviar o link de redefinição.')
+            );
+        } catch (erro) {
+            console.error('Erro ao solicitar recuperação de senha:', erro);
+            mostrarMensagem('Erro ao conectar com o servidor!');
+        }
+    });
+>>>>>>> Stashed changes
 
-    if (acoesRodape && acoesRodape.parentNode) {
+    if (acoesRodape?.parentNode) {
         acoesRodape.parentNode.insertBefore(linkSenha, acoesRodape);
     } else {
         form.appendChild(linkSenha);
@@ -195,6 +222,7 @@ export function renderLoginPage() {
     `;
 
     async function iniciarLoginSocial(provider) {
+<<<<<<< Updated upstream
         localStorage.setItem('perfilSelecionado', perfilSelecionado);
         const destinoPosLogin = perfilSelecionado === 'empresa'
             ? `${window.location.origin}/#dashboard-empresa`
@@ -219,6 +247,16 @@ export function renderLoginPage() {
             }
         } catch (erro) {
             alert('Erro ao conectar com o servidor!');
+=======
+        const perfilAlvo = perfilSelecionado === 'empresa' ? 'empresa' : 'candidato';
+        btnGoogle.disabled = btnMicrosoft.disabled = true;
+        try {
+            await iniciarOAuthCandidato(provider, perfilAlvo);
+        } catch (erro) {
+            await mostrarMensagem(erro.message || 'Não foi possível iniciar o login social.');
+        } finally {
+            btnGoogle.disabled = btnMicrosoft.disabled = false;
+>>>>>>> Stashed changes
         }
     }
 
@@ -239,16 +277,13 @@ export function renderLoginPage() {
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-
         const email = inputEmail ? inputEmail.value.trim() : '';
         const senha = inputSenha ? inputSenha.value.trim() : '';
 
         try {
             const response = await fetch('/autenticacao/login', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     email,
                     senha,
@@ -259,6 +294,7 @@ export function renderLoginPage() {
             const dados = await response.json();
 
             if (response.ok) {
+<<<<<<< Updated upstream
                 const token =
                     dados.token ||
                     dados.access_token ||
@@ -278,7 +314,19 @@ export function renderLoginPage() {
                 window.location.hash = perfilSelecionado === 'empresa' ? '#dashboard-empresa' : '#dashboard-candidato';
             } else {
                 alert(dados.erro || dados.error || 'Não foi possível realizar o login.');
+=======
+                const perfilReal = String(dados.user?.perfil_usuario || '').toLowerCase();
+                if (recrutador && perfilReal !== 'recrutador') {
+                    throw new Error('Esta tela é exclusiva de recrutadores.');
+                }
+                if (!['empresa', 'candidato', 'recrutador', 'administrador'].includes(perfilReal)) {
+                    throw new Error('Perfil inválido.');
+                }
+                await iniciarMFA(container, dados, perfilReal);
+                return;
+>>>>>>> Stashed changes
             }
+            mostrarMensagem(dados.erro || dados.error || 'Não foi possível realizar o login.');
         } catch (erro) {
             console.log('Erro inesperado!', erro);
             alert('Erro ao conectar com o servidor!');
@@ -296,7 +344,6 @@ export function renderLoginPage() {
 
     layout.append(painelEsquerdo, painelDireito);
     container.appendChild(layout);
-
     return container;
 }
 

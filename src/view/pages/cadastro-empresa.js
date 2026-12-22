@@ -1,3 +1,10 @@
+<<<<<<< Updated upstream
+=======
+import { iniciarMFA } from '../utils/fluxo-mfa.js';
+import { mostrarMensagem } from '../utils/modais.js';
+import { validarCNPJ, normalizarCNPJ, mascararCNPJ } from "../utils/cnpj.js";
+import { cadastroEmpresaOAuthPendente, finalizarCadastroEmpresaOAuth } from '../utils/oauth-candidato.js';
+>>>>>>> Stashed changes
 import { criarStepper } from '../components/stepper.js';
 
 const ETAPAS_EMPRESA = [
@@ -14,17 +21,402 @@ function formatarCNPJ(valor) {
         .replace(/(\d{4})(\d)/, '$1-$2');
 }
 
+<<<<<<< Updated upstream
+=======
+.cadastro-container .cadastro-layout {
+    display: grid;
+    grid-template-columns: minmax(540px, 56vw) 1fr;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.cadastro-container .painel-esquerdo {
+    display: flex;
+    justify-content: stretch;
+    align-items: stretch;
+    width: 100%;
+    height: 110vh;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--primary-color, #0b57d0);
+}
+
+.cadastro-container .painel-esquerdo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    object-fit: fill;
+    object-position: center;
+}
+
+.cadastro-container .painel-direito {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 100vh;
+    padding: 14px 22px;
+    background-color: var(--bg-light, #f1f5f9);
+}
+
+.cadastro-container .topo-cadastro {
+    width: 100%;
+}
+
+.cadastro-container .cadastro-card {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    background-color: var(--bg-white, #ffffff);
+    border-radius: 18px;
+    padding: 22px 26px 18px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+}
+
+.cadastro-container .titulo-cadastro {
+    width: 100%;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary, #0f172a);
+    line-height: 1.25;
+    margin-bottom: 4px;
+}
+
+.cadastro-container .descricao-cadastro {
+    width: 100%;
+    font-size: 0.85rem;
+    color: var(--text-secondary, #64748b);
+    margin-bottom: 10px;
+}
+
+.cadastro-container .cadastro-card .stepper-container {
+    width: 100%;
+    max-width: 620px;
+    margin: 2px auto 12px;
+    padding: 0;
+}
+
+.cadastro-container .secao-subtitulo {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.cadastro-container .secao-icone {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cadastro-container .secao-subtitulo h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary, #0f172a);
+    line-height: 1.2;
+}
+
+.cadastro-container .secao-subtitulo p {
+    font-size: 0.78rem;
+    color: var(--text-secondary, #64748b);
+}
+
+.cadastro-container .cadastro-form,
+.cadastro-container .cadastro-form.grade-dois-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.cadastro-container .cadastro-form.etapa2-compacta {
+    gap: 7px 18px;
+}
+
+.cadastro-container .grupo-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+}
+
+.cadastro-container .grupo-campo.linha-inteira {
+    grid-column: 1 / -1;
+}
+
+.cadastro-container .grupo-campo label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary, #1e293b);
+}
+
+.cadastro-container .asterisco {
+    color: #dc2626;
+}
+
+.cadastro-container .campo-caixa {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    width: 100%;
+    min-width: 0;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cadastro-container .campo-caixa.bloqueado {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+.cadastro-container .etapa2-compacta .campo-caixa {
+    height: 32px;
+}
+
+.cadastro-container .campo-caixa:focus-within {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.cadastro-container .campo-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 12px;
+    padding-right: 4px;
+    height: 100%;
+    background-color: transparent;
+    flex-shrink: 0;
+    opacity: 0.72;
+}
+
+.cadastro-container .campo-caixa .campo-input,
+.cadastro-container .campo-caixa input.campo-input,
+.cadastro-container .campo-caixa select.campo-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0 10px 0 8px;
+    border: none !important;
+    border-radius: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    font-size: 0.85rem;
+    color: var(--text-primary, #0f172a);
+}
+
+.cadastro-container .campo-caixa .campo-input[readonly] {
+    color: #475569;
+    cursor: not-allowed;
+}
+
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill,
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill:hover,
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill:focus,
+.cadastro-container .campo-caixa .campo-input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: var(--text-primary, #0f172a) !important;
+    border-radius: 0 !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+.cadastro-container .btn-visibilidade {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    height: 100%;
+    background-color: #ffffff;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.68;
+    transition: opacity 0.15s ease;
+}
+
+.cadastro-container .btn-visibilidade:hover {
+    opacity: 1;
+}
+
+.cadastro-container .termos-cadastro {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--text-secondary, #475569);
+    cursor: pointer;
+}
+
+.cadastro-container .termos-cadastro input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    accent-color: #1d4ed8;
+}
+
+.cadastro-container .link-termo {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cadastro-container .link-termo:hover {
+    text-decoration: underline;
+}
+
+.cadastro-container .acoes-cadastro {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    width: 100%;
+    justify-self: end;
+}
+
+.cadastro-container .acoes-cadastro.entre-extremos {
+    justify-content: space-between;
+}
+
+.cadastro-container .botao-enviar,
+.cadastro-container .botao-secundario {
+    width: auto;
+    min-width: 136px;
+    height: 36px;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cadastro-container .botao-enviar:disabled,
+.cadastro-container .botao-secundario:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.cadastro-container .botao-enviar {
+    background-color: #1d4ed8;
+    color: #ffffff;
+    border: none;
+}
+
+.cadastro-container .botao-enviar:hover:not(:disabled) {
+    background-color: #1e40af;
+}
+
+.cadastro-container .botao-secundario {
+    background-color: #ffffff;
+    color: var(--text-primary, #1e293b);
+    border: 1px solid #cbd5e1;
+}
+
+.cadastro-container .botao-secundario:hover:not(:disabled) {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+}
+
+@media (max-width: 900px) {
+    .cadastro-container {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .cadastro-container .cadastro-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .cadastro-container .painel-esquerdo {
+        display: none;
+    }
+
+    .cadastro-container .painel-direito {
+        width: 100%;
+        height: auto;
+        padding: 12px;
+    }
+
+    .cadastro-container .cadastro-card {
+        padding: 20px;
+    }
+
+    .cadastro-container .cadastro-form,
+    .cadastro-container .cadastro-form.grade-dois-campos,
+    .cadastro-container .cadastro-form.etapa2-compacta {
+        grid-template-columns: 1fr;
+    }
+
+    .cadastro-container .acoes-cadastro,
+    .cadastro-container .acoes-cadastro.entre-extremos {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .cadastro-container .botao-enviar,
+    .cadastro-container .botao-secundario {
+        width: 100%;
+    }
+}
+`;
+
+function ativarEstiloCadastroEmpresa() {
+    if (document.getElementById(STYLE_ID_CADASTRO_EMPRESA)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID_CADASTRO_EMPRESA;
+    style.textContent = CSS_CADASTRO_EMPRESA;
+    document.head.appendChild(style);
+}
+
+function removerEstiloCadastroEmpresa() {
+    const style = document.getElementById(STYLE_ID_CADASTRO_EMPRESA);
+    if (style) {
+        style.remove();
+    }
+}
+
+const formatarCNPJ = mascararCNPJ;
+
+>>>>>>> Stashed changes
 function formatarTelefone(valor) {
     const digitos = valor.replace(/\D/g, '').slice(0, 11);
-    if (digitos.length <= 2) {
-        return digitos.length ? `(${digitos}` : '';
-    }
-    if (digitos.length <= 6) {
-        return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-    }
-    if (digitos.length <= 10) {
-        return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-    }
+    if (digitos.length <= 2) return digitos.length ? `(${digitos}` : '';
+    if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+    if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
     return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
 }
 
@@ -37,6 +429,7 @@ function normalizarEmail(valor) {
     return valor.replace(/\s+/g, '').toLowerCase();
 }
 
+<<<<<<< Updated upstream
 function validarSenhaForte(senha) {
     if (senha.length < 8) {
         return 'A palavra-passe deve ter no mínimo 8 caracteres.';
@@ -58,11 +451,76 @@ function validarSenhaForte(senha) {
 
 export function renderCadastroEmpresa() {
     let etapaAtual = 1;
+=======
+function escaparAtributo(valor) {
+    return String(valor ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('"', '&quot;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll("'", '&#39;');
+}
+
+function validarSenhaForte(senha) {
+    if (senha.length < 8) return 'A senha deve ter no mínimo 8 caracteres.';
+    if (!/[a-z]/.test(senha)) return 'A senha deve conter pelo menos uma letra minúscula.';
+    if (!/[A-Z]/.test(senha)) return 'A senha deve conter pelo menos uma letra maiúscula.';
+    if (!/[0-9]/.test(senha)) return 'A senha deve conter pelo menos um número.';
+    if (!/[^A-Za-z0-9]/.test(senha)) return 'A senha deve conter pelo menos um símbolo (ex.: @, #, !, $).';
+    return '';
+}
+
+async function lerRespostaJsonSegura(resposta) {
+    const texto = await resposta.text();
+    if (!texto) return {};
+    try {
+        return JSON.parse(texto);
+    } catch {
+        return { mensagem: texto };
+    }
+}
+
+function montarMensagemErroApi(dados, fallback) {
+    const partes = [dados?.mensagem, dados?.erro, dados?.detalhe]
+        .filter((item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx);
+    return partes.length ? partes.join(' — ') : fallback;
+}
+
+async function buscarEnderecoPorCEP(cepFormatado) {
+    const cepLimpo = cepFormatado.replace(/\D/g, '');
+    if (cepLimpo.length !== 8) return null;
+
+    try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+        if (!resposta.ok) return null;
+        const dados = await resposta.json();
+        if (dados.erro) return null;
+        return {
+            endereco: dados.logradouro || '',
+            bairro: dados.bairro || '',
+            cidade: dados.localidade || '',
+            estado: dados.uf || ''
+        };
+    } catch {
+        return null;
+    }
+}
+
+export function renderCadastroEmpresa() {
+    ativarEstiloCadastroEmpresa();
+
+    const pendenciaOAuth = cadastroEmpresaOAuthPendente();
+    const modoOAuth = Boolean(pendenciaOAuth?.email);
+    const emailOAuth = modoOAuth ? normalizarEmail(pendenciaOAuth.email).trim() : '';
+
+    let etapaAtual = 1;
+    const contaCriadaNestaSessao = false;
+>>>>>>> Stashed changes
 
     const estadoEmpresa = {
         dadosIniciais: {
-            nomeEmpresa: '',
-            email: '',
+            nomeEmpresa: pendenciaOAuth?.user_metadata?.nomeEmpresa || pendenciaOAuth?.user_metadata?.full_name || pendenciaOAuth?.user_metadata?.name || '',
+            email: emailOAuth,
             cnpj: '',
             telefone: '',
             senha: '',
@@ -170,7 +628,7 @@ export function renderCadastroEmpresa() {
         const inputCnpj = form.querySelector('input[name="cnpj"]');
         const inputTelefone = form.querySelector('input[name="telefone"]');
 
-        if (inputEmail) {
+        if (inputEmail && !modoOAuth) {
             inputEmail.addEventListener('input', () => {
                 inputEmail.value = normalizarEmail(inputEmail.value);
             });
@@ -198,6 +656,7 @@ export function renderCadastroEmpresa() {
 
     function aplicarMascarasEtapa2(form) {
         const inputCep = form.querySelector('input[name="cep"]');
+<<<<<<< Updated upstream
         if (inputCep) {
             inputCep.setAttribute('inputmode', 'numeric');
             inputCep.setAttribute('maxlength', '9');
@@ -205,6 +664,55 @@ export function renderCadastroEmpresa() {
                 inputCep.value = formatarCEP(inputCep.value);
             });
         }
+=======
+        const inputEndereco = form.querySelector('input[name="endereco"]');
+        const inputBairro = form.querySelector('input[name="bairro"]');
+        const inputEstado = form.querySelector('input[name="estado"]');
+        const inputCidade = form.querySelector('input[name="cidade"]');
+        const inputNumero = form.querySelector('input[name="numero"]');
+
+        if (!inputCep) return;
+
+        inputCep.setAttribute('inputmode', 'numeric');
+        inputCep.setAttribute('maxlength', '9');
+
+        let ultimoCepConsultado = '';
+
+        const consultarEPreencher = async () => {
+            const cepFormatado = formatarCEP(inputCep.value);
+            inputCep.value = cepFormatado;
+            const cepLimpo = cepFormatado.replace(/\D/g, '');
+
+            if (cepLimpo.length !== 8 || cepLimpo === ultimoCepConsultado) return;
+            ultimoCepConsultado = cepLimpo;
+
+            const enderecoEncontrado = await buscarEnderecoPorCEP(cepFormatado);
+            if (!enderecoEncontrado) return;
+
+            if (inputEndereco && enderecoEncontrado.endereco) inputEndereco.value = enderecoEncontrado.endereco;
+            if (inputBairro && enderecoEncontrado.bairro) inputBairro.value = enderecoEncontrado.bairro;
+            if (inputEstado && enderecoEncontrado.estado) inputEstado.value = enderecoEncontrado.estado;
+            if (inputCidade && enderecoEncontrado.cidade) inputCidade.value = enderecoEncontrado.cidade;
+
+            estadoEmpresa.complementares = {
+                ...estadoEmpresa.complementares,
+                cep: cepFormatado,
+                endereco: inputEndereco ? inputEndereco.value : estadoEmpresa.complementares.endereco,
+                bairro: inputBairro ? inputBairro.value : estadoEmpresa.complementares.bairro,
+                estado: inputEstado ? inputEstado.value : estadoEmpresa.complementares.estado,
+                cidade: inputCidade ? inputCidade.value : estadoEmpresa.complementares.cidade
+            };
+
+            if (inputNumero && !inputNumero.value) inputNumero.focus();
+        };
+
+        inputCep.addEventListener('input', () => {
+            inputCep.value = formatarCEP(inputCep.value);
+            if (inputCep.value.replace(/\D/g, '').length === 8) consultarEPreencher();
+        });
+
+        inputCep.addEventListener('blur', consultarEPreencher);
+>>>>>>> Stashed changes
     }
 
     function sincronizarFormularioAtivo() {
@@ -212,6 +720,8 @@ export function renderCadastroEmpresa() {
         if (!formAtivo) return;
 
         const dados = Object.fromEntries(new FormData(formAtivo).entries());
+        if (modoOAuth) dados.email = emailOAuth;
+
         if (etapaAtual === 1) {
             estadoEmpresa.dadosIniciais = { ...estadoEmpresa.dadosIniciais, ...dados };
         } else {
@@ -222,6 +732,7 @@ export function renderCadastroEmpresa() {
     function montarCabecalhoCard() {
         const titulo = document.createElement('h1');
         titulo.className = 'titulo-cadastro';
+<<<<<<< Updated upstream
         titulo.style.width = '100%';
         titulo.style.maxWidth = 'none';
         titulo.textContent = 'Cadastro de empresa';
@@ -231,6 +742,15 @@ export function renderCadastroEmpresa() {
         descricao.style.width = '100%';
         descricao.style.maxWidth = 'none';
         descricao.textContent = 'Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.';
+=======
+        titulo.textContent = modoOAuth ? 'Concluir cadastro de empresa' : 'Cadastro de empresa';
+
+        const descricao = document.createElement('p');
+        descricao.className = 'descricao-cadastro';
+        descricao.textContent = modoOAuth
+            ? `Conta social conectada (${emailOAuth}). Complete os dados da empresa para finalizar.`
+            : 'Preencha as informações abaixo para criar sua conta e começar a contratar os melhores talentos.';
+>>>>>>> Stashed changes
 
         const stepperWrapper = document.createElement('div');
         stepperWrapper.className = 'stepper-container';
@@ -282,9 +802,20 @@ export function renderCadastroEmpresa() {
 
             <div class="grupo-campo">
                 <label>E-mail corporativo <span class="asterisco">*</span></label>
-                <div class="campo-caixa">
+                <div class="campo-caixa ${modoOAuth ? 'bloqueado' : ''}">
                     <span class="campo-icone"><img src="/assets/icons/envelope-cinza.svg" alt="" width="15" height="15"></span>
+<<<<<<< Updated upstream
                     <input type="email" name="email" class="campo-input" placeholder="empresa@dominio.com.br" value="${estadoEmpresa.dadosIniciais.email}" required>
+=======
+                    <input
+                        type="email"
+                        name="email"
+                        class="campo-input"
+                        placeholder="empresa@dominio.com.br"
+                        value="${escaparAtributo(estadoEmpresa.dadosIniciais.email)}"
+                        ${modoOAuth ? 'readonly aria-readonly="true"' : 'required'}
+                    >
+>>>>>>> Stashed changes
                 </div>
             </div>
 
@@ -304,6 +835,7 @@ export function renderCadastroEmpresa() {
                 </div>
             </div>
 
+            ${modoOAuth ? '' : `
             <div class="grupo-campo">
                 <label>Senha <span class="asterisco">*</span></label>
                 <div class="campo-caixa campo-senha">
@@ -325,6 +857,7 @@ export function renderCadastroEmpresa() {
                     </button>
                 </div>
             </div>
+            `}
 
             <div class="acoes-cadastro linha-inteira">
                 <button type="submit" class="botao-enviar">Continuar</button>
@@ -357,6 +890,7 @@ export function renderCadastroEmpresa() {
         form1.addEventListener('submit', (event) => {
             event.preventDefault();
             const dados = Object.fromEntries(new FormData(form1).entries());
+<<<<<<< Updated upstream
             dados.email = normalizarEmail(dados.email).trim();
             dados.cnpj = formatarCNPJ(dados.cnpj);
             dados.telefone = formatarTelefone(dados.telefone);
@@ -372,6 +906,30 @@ export function renderCadastroEmpresa() {
                 alert('As palavras-passe não coincidem!');
                 form1.querySelector('input[name="confirmarSenha"]')?.focus();
                 return;
+=======
+            dados.email = modoOAuth ? emailOAuth : normalizarEmail(dados.email).trim();
+
+            if (!validarCNPJ(dados.cnpj)) {
+                mostrarMensagem('Informe um CNPJ válido.');
+                return;
+            }
+            dados.cnpj = formatarCNPJ(dados.cnpj);
+            dados.telefone = formatarTelefone(dados.telefone);
+
+            if (!modoOAuth) {
+                const erroSenha = validarSenhaForte(dados.senha);
+                if (erroSenha) {
+                    mostrarMensagem(erroSenha);
+                    form1.querySelector('input[name="senha"]')?.focus();
+                    return;
+                }
+
+                if (dados.senha !== dados.confirmarSenha) {
+                    mostrarMensagem('As senhas não coincidem!');
+                    form1.querySelector('input[name="confirmarSenha"]')?.focus();
+                    return;
+                }
+>>>>>>> Stashed changes
             }
 
             estadoEmpresa.dadosIniciais = { ...estadoEmpresa.dadosIniciais, ...dados };
@@ -515,9 +1073,36 @@ export function renderCadastroEmpresa() {
             };
 
             try {
+<<<<<<< Updated upstream
                 let token = localStorage.getItem('token');
 
                 if (!token) {
+=======
+                if (modoOAuth) {
+                    const comp = estadoEmpresa.complementares;
+                    await finalizarCadastroEmpresaOAuth({
+                        razao_social: estadoEmpresa.dadosIniciais.nomeEmpresa,
+                        nome_fantasia: comp.nomeFantasia,
+                        cnpj: estadoEmpresa.dadosIniciais.cnpj,
+                        telefone: estadoEmpresa.dadosIniciais.telefone,
+                        tipo_empresa: comp.tipo,
+                        porte: comp.porte,
+                        endereco: {
+                            logradouro: comp.endereco,
+                            numero: comp.numero,
+                            complemento: comp.complemento || null,
+                            bairro: comp.bairro,
+                            cidade: comp.cidade,
+                            estado: comp.estado,
+                            cep: comp.cep
+                        }
+                    });
+                    window.location.hash = '#dashboard-empresa';
+                    return;
+                }
+
+                if (!contaCriadaNestaSessao) {
+>>>>>>> Stashed changes
                     const resAuth = await fetch('/autenticacao/cadastro/empresa', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -534,10 +1119,15 @@ export function renderCadastroEmpresa() {
                         return;
                     }
 
+<<<<<<< Updated upstream
                     token = dadosAuth.token || dadosAuth.access_token || dadosAuth.session?.access_token;
                     if (token) {
                         localStorage.setItem('token', token);
                     }
+=======
+                    await iniciarMFA(container, dadosAuth, 'Empresa');
+                    return;
+>>>>>>> Stashed changes
                 }
 
                 if (token) {

@@ -1,7 +1,128 @@
+<<<<<<< Updated upstream
+=======
+import { nomeUsuario, opcoes } from '../utils/painelDados.js';
+import { mostrarMensagem, confirmarAcao, editarEmModal } from '../utils/modais.js';
+import { api } from '../utils/api.js';
+>>>>>>> Stashed changes
 import { criarTabela } from '../components/table.js';
 import { criarSidebar } from '../components/sidebar.js';
 
+const escaparHtml = valor => String(valor ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+
+const STYLE_ID_BOTOES_RECRUTADORES = 'estilo-padrao-botoes-recrutadores';
+
+const CSS_BOTOES_RECRUTADORES = `
+.pagina-layout-dashboard .conteudo-principal {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.pagina-layout-dashboard .cabecalho-secao-acao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    max-width: none !important;
+    margin-right: 0 !important;
+    box-sizing: border-box;
+}
+
+.pagina-layout-dashboard .cabecalho-secao-acao > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pagina-layout-dashboard .barra-filtros-tabela,
+.pagina-layout-dashboard .layout-tabela-detalhes {
+    width: 100%;
+    max-width: none !important;
+    box-sizing: border-box;
+}
+
+/* Padrão de botões do sistema */
+.btn-padrao-primario,
+.btn-padrao-secundario,
+.btn-padrao-perigo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-padrao-primario {
+    background-color: #1d4ed8;
+    color: #ffffff;
+    border: 1px solid #1d4ed8;
+    margin-left: auto;
+}
+
+.btn-padrao-primario:hover:not(:disabled) {
+    background-color: #1e40af;
+    border-color: #1e40af;
+}
+
+.btn-padrao-secundario {
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+}
+
+.btn-padrao-secundario:hover:not(:disabled) {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.btn-padrao-perigo {
+    background-color: #ffffff;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.btn-padrao-perigo:hover:not(:disabled) {
+    background-color: #fef2f2;
+    border-color: #f87171;
+}
+
+.btn-padrao-primario:disabled,
+.btn-padrao-secundario:disabled,
+.btn-padrao-perigo:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+`;
+
+function ativarEstiloBotoes() {
+    if (document.getElementById(STYLE_ID_BOTOES_RECRUTADORES)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID_BOTOES_RECRUTADORES;
+    style.textContent = CSS_BOTOES_RECRUTADORES;
+    document.head.appendChild(style);
+}
+
 export function renderGerenciarRecrutadores() {
+    ativarEstiloBotoes();
+
     const containerPagina = document.createElement('div');
     containerPagina.className = 'pagina-layout-dashboard';
 
@@ -18,23 +139,29 @@ export function renderGerenciarRecrutadores() {
     const h1 = document.createElement('h1');
     h1.className = 'titulo-pagina';
     h1.textContent = 'Gerenciar Recrutadores';
-    
+
     const pSub = document.createElement('p');
     pSub.className = 'subtitulo-pagina';
+<<<<<<< Updated upstream
     pSub.textContent = 'Visualize, cadastre e gerencie os recrutadores das empresas.';
     
     blocoTitulos.appendChild(h1);
     blocoTitulos.appendChild(pSub);
+=======
+    pSub.textContent = 'Visualize, cadastre e gerencie os recrutadores.';
+
+    blocoTitulos.append(h1, pSub);
+>>>>>>> Stashed changes
 
     const btnNovo = document.createElement('button');
     btnNovo.type = 'button';
-    btnNovo.className = 'btn-primario';
-    btnNovo.innerHTML = `+ Novo recrutador`;
+    btnNovo.className = 'btn-padrao-primario';
+    btnNovo.textContent = '+ Novo recrutador';
     btnNovo.addEventListener('click', () => {
-        // Redireciona para a rota de cadastro de recrutador
         window.location.hash = '#cadastrar-recrutador';
     });
 
+<<<<<<< Updated upstream
     cabecalhoSecao.appendChild(blocoTitulos);
     cabecalhoSecao.appendChild(btnNovo);
     conteudoPrincipal.appendChild(cabecalhoSecao);
@@ -151,8 +278,15 @@ export function renderGerenciarRecrutadores() {
     const empresasUnicas = [...new Set(dadosRecrutadores.map(item => item.empresa))];
     const statusUnicos = [...new Set(dadosRecrutadores.map(item => item.status))];
     const cargosUnicos = [...new Set(dadosRecrutadores.map(item => item.cargo))];
+=======
+    cabecalhoSecao.append(blocoTitulos, btnNovo);
+    conteudoPrincipal.appendChild(cabecalhoSecao);
 
-    // Barra de Filtros Interativa
+    const dadosRecrutadores = [];
+    const statusUnicos = ['Ativo', 'Inativo'];
+    const cargosUnicos = [];
+>>>>>>> Stashed changes
+
     const barraFiltros = document.createElement('div');
     barraFiltros.className = 'barra-filtros-tabela';
     barraFiltros.innerHTML = `
@@ -181,13 +315,12 @@ export function renderGerenciarRecrutadores() {
 
     const containerTabelaWrapper = document.createElement('div');
     containerTabelaWrapper.className = 'container-tabela-principal';
-    
+
     const containerDetalhes = document.createElement('div');
     containerDetalhes.className = 'painel-detalhes-lateral';
     containerDetalhes.style.display = 'none';
 
-    layoutGrid.appendChild(containerTabelaWrapper);
-    layoutGrid.appendChild(containerDetalhes);
+    layoutGrid.append(containerTabelaWrapper, containerDetalhes);
     conteudoPrincipal.appendChild(layoutGrid);
     containerPagina.appendChild(conteudoPrincipal);
 
@@ -217,7 +350,9 @@ export function renderGerenciarRecrutadores() {
             alinhamento: 'centro',
             render: (valor) => {
                 const badge = document.createElement('span');
-                const classeStatus = valor.toLowerCase() === 'ativo' ? 'badge-ativo' : (valor.toLowerCase() === 'pendente' ? 'badge-pendente' : 'badge-inativo');
+                const classeStatus = valor.toLowerCase() === 'ativo'
+                    ? 'badge-ativo'
+                    : (valor.toLowerCase() === 'pendente' ? 'badge-pendente' : 'badge-inativo');
                 badge.className = `badge-status ${classeStatus}`;
                 badge.textContent = valor;
                 return badge;
@@ -225,6 +360,32 @@ export function renderGerenciarRecrutadores() {
         },
         { chave: 'ultimoAcesso', titulo: 'Último acesso' }
     ];
+
+    function atualizarRodapeTabela(totalFiltrado = dadosAtuais.length, totalGeral = dadosRecrutadores.length) {
+        const texto = totalGeral === 0
+            ? 'Mostrando 0 de 0 recrutadores'
+            : totalFiltrado === totalGeral
+                ? `Mostrando ${totalFiltrado} de ${totalGeral} recrutadores`
+                : `Mostrando ${totalFiltrado} de ${totalGeral} recrutadores (filtrados)`;
+
+        const rodapeEsquerdo = containerTabelaWrapper.querySelector(
+            '.rodape-esquerda, .paginacao-info, .tabela-rodape-esquerda, [data-rodape-esquerda]'
+        );
+
+        if (rodapeEsquerdo) {
+            rodapeEsquerdo.textContent = texto;
+            return;
+        }
+
+        const walker = document.createTreeWalker(containerTabelaWrapper, NodeFilter.SHOW_TEXT);
+        let no;
+        while ((no = walker.nextNode())) {
+            if (no.nodeValue && no.nodeValue.includes('Mostrando ')) {
+                no.nodeValue = texto;
+                break;
+            }
+        }
+    }
 
     function mostrarDetalhesRecrutador(item) {
         containerDetalhes.style.display = 'block';
@@ -242,19 +403,27 @@ export function renderGerenciarRecrutadores() {
             const corpoDetalhes = containerDetalhes.querySelector('.corpo-detalhes-dinamico');
             const btnInfo = containerDetalhes.querySelector('#aba-info');
             const btnPerm = containerDetalhes.querySelector('#aba-permissoes');
-            
+
             if (abaAtiva === 'info') {
                 btnInfo.classList.add('ativo');
                 btnPerm.classList.remove('ativo');
-                
+
                 corpoDetalhes.innerHTML = `
                     <div class="lista-infos-detalhes">
+<<<<<<< Updated upstream
                         <div class="item-info"><span class="rotulo-info">E-mail</span><span class="valor-info">${item.email}</span></div>
                         <div class="item-info"><span class="rotulo-info">Telefone</span><span class="valor-info">${item.telefone}</span></div>
                         <div class="item-info"><span class="rotulo-info">Cargo</span><span class="valor-info">${item.cargo}</span></div>
                         <div class="item-info"><span class="rotulo-info">Empresa</span><span class="valor-info">${item.empresa}</span></div>
                         <div class="item-info"><span class="rotulo-info">Data de cadastro</span><span class="valor-info">${item.dataCadastro}</span></div>
                         <div class="item-info"><span class="rotulo-info">Último acesso</span><span class="valor-info">${item.ultimoAcesso}</span></div>
+=======
+                        <div class="item-info"><span class="rotulo-info">E-mail</span><span class="valor-info">${escaparHtml(item.email)}</span></div>
+                        <div class="item-info"><span class="rotulo-info">Telefone</span><span class="valor-info">${escaparHtml(item.telefone)}</span></div>
+                        <div class="item-info"><span class="rotulo-info">Cargo</span><span class="valor-info">${escaparHtml(item.cargo)}</span></div>
+                        <div class="item-info"><span class="rotulo-info">Data de cadastro</span><span class="valor-info">${escaparHtml(item.dataCadastro)}</span></div>
+                        <div class="item-info"><span class="rotulo-info">Último acesso</span><span class="valor-info">${escaparHtml(item.ultimoAcesso)}</span></div>
+>>>>>>> Stashed changes
                     </div>
                 `;
             } else {
@@ -291,8 +460,27 @@ export function renderGerenciarRecrutadores() {
                         <div style="display: flex; flex-direction: column; gap: 2px;">
                             ${htmlPermissoes}
                         </div>
+<<<<<<< Updated upstream
                     </div>
                 `;
+=======
+                        <button type="button" class="btn-padrao-secundario" id="salvar-permissoes">Salvar permissões</button>
+                    </div>
+                `;
+                corpoDetalhes.querySelector('#salvar-permissoes').onclick = async (e) => {
+                    e.target.disabled = true;
+                    try {
+                        const permissoes = Object.fromEntries([...corpoDetalhes.querySelectorAll('[data-permissao]')].map(i => [i.dataset.permissao, i.checked]));
+                        await api('/api/recrutadores/' + item.id, { method: 'PUT', body: JSON.stringify({ permissoes }) });
+                        Object.assign(permissoesRecrutador, permissoes);
+                        mostrarMensagem('Permissões salvas.');
+                    } catch (erro) {
+                        mostrarMensagem(erro.message);
+                    } finally {
+                        e.target.disabled = false;
+                    }
+                };
+>>>>>>> Stashed changes
             }
         }
 
@@ -315,21 +503,26 @@ export function renderGerenciarRecrutadores() {
                 <div class="corpo-detalhes-dinamico" style="width: 100%;"></div>
 
                 <div class="rodape-acoes-detalhes" style="margin-top: 20px;">
+<<<<<<< Updated upstream
                     <button type="button" class="btn-secundario" id="btn-editar-detalhes">Editar</button>
                     <button type="button" class="btn-perigo" id="btn-excluir-detalhes">Excluir</button>
+=======
+                    <button type="button" class="btn-padrao-secundario" id="btn-editar-detalhes">Editar</button>
+                    <button type="button" class="btn-padrao-perigo" id="btn-excluir-detalhes">Desativar</button>
+                    <button type="button" class="btn-padrao-secundario" id="btn-reenviar-acesso">Enviar link de acesso</button>
+>>>>>>> Stashed changes
                 </div>
             </div>
         `;
 
-        // Renderizar Informações por padrão
         renderizarConteudoPainel('info');
 
         containerDetalhes.querySelector('#aba-info').addEventListener('click', () => renderizarConteudoPainel('info'));
         containerDetalhes.querySelector('#aba-permissoes').addEventListener('click', () => renderizarConteudoPainel('permissao'));
-
         containerDetalhes.querySelector('#fechar-painel').addEventListener('click', () => {
             containerDetalhes.style.display = 'none';
         });
+<<<<<<< Updated upstream
 
         containerDetalhes.querySelector('#btn-editar-detalhes').addEventListener('click', () => {
             alert(`Editar recrutador: ${item.nome}`);
@@ -337,17 +530,32 @@ export function renderGerenciarRecrutadores() {
 
         containerDetalhes.querySelector('#btn-excluir-detalhes').addEventListener('click', () => {
             alert(`Excluir recrutador: ${item.nome}`);
+=======
+        containerDetalhes.querySelector('#btn-editar-detalhes').addEventListener('click', () => editarRecrutador(item));
+        containerDetalhes.querySelector('#btn-reenviar-acesso').addEventListener('click', async (e) => {
+            if (!(await confirmarAcao('Enviar um novo link de definição de senha para este recrutador?'))) return;
+            e.target.disabled = true;
+            try {
+                await api(`/api/recrutadores/${item.id}/reenviar-acesso`, { method: 'POST' });
+                mostrarMensagem('Link de acesso enviado.');
+            } catch (erro) {
+                mostrarMensagem(erro.message);
+            } finally {
+                e.target.disabled = false;
+            }
+>>>>>>> Stashed changes
         });
+        containerDetalhes.querySelector('#btn-excluir-detalhes').addEventListener('click', () => desativar(item));
     }
 
     let dadosAtuais = [...dadosRecrutadores];
 
-    let instanciaTabela = criarTabela(colunas, dadosAtuais, {
+    const instanciaTabela = criarTabela(colunas, dadosAtuais, {
         container: containerTabelaWrapper,
         selecionavel: true,
         zebra: false,
         rodape: {
-            esquerda: `Mostrando 1 a ${dadosAtuais.length} de ${dadosRecrutadores.length} recrutadores`,
+            esquerda: 'Mostrando 0 de 0 recrutadores',
             direita: `
                 <div class="paginacao-container">
                     <button class="pag-btn">‹</button>
@@ -358,15 +566,19 @@ export function renderGerenciarRecrutadores() {
                 </div>
             `
         },
+<<<<<<< Updated upstream
         aoEditar: (item) => mostrarDetalhesRecrutador(item),
         aoExcluir: (item) => {
             if(confirm(`Deseja realmente excluir ${item.nome}?`)) {
                 alert('Recrutador excluído com sucesso.');
             }
         }
+=======
+        aoEditar: (item) => editarRecrutador(item),
+        aoExcluir: (item) => desativar(item)
+>>>>>>> Stashed changes
     });
 
-    // Função de Filtragem
     function aplicarFiltros() {
         const inputBusca = document.getElementById('input-busca-recrutador');
         const selectEmpresa = document.getElementById('filtro-empresa');
@@ -379,22 +591,28 @@ export function renderGerenciarRecrutadores() {
         const cargoSelecionado = selectCargo ? selectCargo.value : '';
 
         dadosAtuais = dadosRecrutadores.filter(item => {
+<<<<<<< Updated upstream
             const matchBusca = !termoBusca || 
                                item.nome.toLowerCase().includes(termoBusca) ||
                                item.email.toLowerCase().includes(termoBusca) ||
                                item.empresa.toLowerCase().includes(termoBusca);
             
+=======
+            const matchBusca = !termoBusca
+                || item.nome.toLowerCase().includes(termoBusca)
+                || item.email.toLowerCase().includes(termoBusca)
+                || item.cargo.toLowerCase().includes(termoBusca);
+>>>>>>> Stashed changes
             const matchEmpresa = !empresaSelecionada || item.empresa === empresaSelecionada;
             const matchStatus = !statusSelecionado || item.status === statusSelecionado;
             const matchCargo = !cargoSelecionado || item.cargo === cargoSelecionado;
-
             return matchBusca && matchEmpresa && matchStatus && matchCargo;
         });
 
         instanciaTabela.atualizar(dadosAtuais);
+        atualizarRodapeTabela(dadosAtuais.length, dadosRecrutadores.length);
     }
 
-    // Associar os eventos aos filtros
     setTimeout(() => {
         const inputBusca = document.getElementById('input-busca-recrutador');
         const selectEmpresa = document.getElementById('filtro-empresa');
@@ -417,5 +635,82 @@ export function renderGerenciarRecrutadores() {
         }
     });
 
+<<<<<<< Updated upstream
+=======
+    async function carregarRecrutadores() {
+        try {
+            const registros = await api('/api/recrutadores');
+            dadosRecrutadores.splice(0, dadosRecrutadores.length, ...registros.map(r => ({
+                id: r.id_recrutador,
+                nome: r.nome || '',
+                email: r.email || '',
+                iniciais: (r.nome || '').split(' ').slice(0, 2).map(p => p[0] || '').join('').toUpperCase(),
+                cargo: r.cargo || '',
+                empresa: '',
+                status: r.ativo ? 'Ativo' : 'Inativo',
+                ultimoAcesso: r.ultimoAcesso ? new Date(r.ultimoAcesso).toLocaleString('pt-BR') : '—',
+                telefone: r.telefone || '—',
+                dataCadastro: r.dataCadastro ? new Date(r.dataCadastro).toLocaleDateString('pt-BR') : '—',
+                permissoes: r.permissoes || {}
+            })));
+
+            const selectCargo = barraFiltros.querySelector('#filtro-cargo');
+            const cargoAtual = selectCargo ? selectCargo.value : '';
+            const cargosUnicosAtualizados = [...new Set(dadosRecrutadores.map(r => r.cargo).filter(Boolean))];
+            if (selectCargo) {
+                selectCargo.innerHTML = `<option value="">Cargo: Todos</option>${cargosUnicosAtualizados.map(cg => `<option value="${escaparHtml(cg)}">${escaparHtml(cg)}</option>`).join('')}`;
+                selectCargo.value = cargoAtual;
+            }
+            if (typeof opcoes === 'function' && selectCargo && selectCargo.options.length <= 1 && cargosUnicosAtualizados.length) {
+                opcoes(selectCargo, cargosUnicosAtualizados);
+            }
+
+            aplicarFiltros();
+        } catch (erro) {
+            const aviso = document.createElement('p');
+            aviso.textContent = erro.message;
+            conteudoPrincipal.prepend(aviso);
+            atualizarRodapeTabela(0, 0);
+        }
+    }
+
+    async function editarRecrutador(item) {
+        const resultado = await editarEmModal({
+            titulo: 'Editar recrutador',
+            mensagem: 'Atualize os dados e o status do recrutador.',
+            campos: [
+                { nome: 'nome', rotulo: 'Nome completo', valor: item.nome, obrigatorio: true },
+                { nome: 'email', rotulo: 'E-mail', tipo: 'email', valor: item.email, obrigatorio: true },
+                { nome: 'cargo', rotulo: 'Cargo', valor: item.cargo, obrigatorio: true },
+                { nome: 'telefone', rotulo: 'Telefone', tipo: 'tel', valor: item.telefone === '—' ? '' : item.telefone.split(',')[0] },
+                { nome: 'ativo', rotulo: 'Status', valor: String(item.status === 'Ativo'), opcoes: [['true', 'Ativo'], ['false', 'Inativo']] }
+            ],
+            salvar: dados => {
+                const anterior = item.telefone === '—' ? '' : item.telefone.split(',')[0];
+                if (dados.telefone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '') === anterior.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')) delete dados.telefone;
+                return api('/api/recrutadores/' + item.id, { method: 'PUT', body: JSON.stringify({ ...dados, ativo: dados.ativo === 'true' }) });
+            }
+        });
+        if (resultado) {
+            containerDetalhes.style.display = 'none';
+            await carregarRecrutadores();
+            mostrarMensagem('Recrutador atualizado com sucesso.');
+        }
+    }
+
+    async function desativar(item) {
+        if (!await confirmarAcao(`Desativar ${item.nome}?`)) return;
+        try {
+            await api('/api/recrutadores/' + item.id, { method: 'DELETE' });
+            containerDetalhes.style.display = 'none';
+            await carregarRecrutadores();
+        } catch (erro) {
+            mostrarMensagem(erro.message);
+        }
+    }
+
+    atualizarRodapeTabela(0, 0);
+    carregarRecrutadores();
+>>>>>>> Stashed changes
     return containerPagina;
 }
