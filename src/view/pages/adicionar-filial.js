@@ -1,7 +1,6 @@
 import { validarCNPJ, normalizarCNPJ, mascararCNPJ } from "../utils/cnpj.js";
 import { criarSidebar } from '../components/sidebar.js';
 
-const CSS_MEUS_DADOS_HREF = './css/meus-dados-empresa.css';
 const STYLE_ID_MODAL_FILIAL = 'estilo-modal-adicionar-filial';
 const VERMELHO = '#dc2626';
 const BORDA = '#cbd5e1';
@@ -14,19 +13,22 @@ const UFS = [
     'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
 ];
 
-function garantirEstiloBase() {
-    if (document.querySelector(`link[href="${CSS_MEUS_DADOS_HREF}"]`)) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = CSS_MEUS_DADOS_HREF;
-    document.head.appendChild(link);
-}
-
 function garantirEstiloModal() {
     if (document.getElementById(STYLE_ID_MODAL_FILIAL)) return;
     const style = document.createElement('style');
     style.id = STYLE_ID_MODAL_FILIAL;
     style.textContent = `
+        .af-layout {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+            background: #f1f5f9;
+        }
+        .af-main {
+            flex: 1;
+            min-width: 0;
+            padding: 20px;
+        }
         .af-modal-backdrop {
             position: fixed;
             inset: 0;
@@ -34,42 +36,259 @@ function garantirEstiloModal() {
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px 24px;
             background: rgba(15, 23, 42, 0.55);
             backdrop-filter: blur(2px);
+            overflow: hidden;
         }
         .af-modal-dialog {
             width: 100%;
-            max-width: 740px;
-            max-height: 90vh;
-            overflow-y: auto;
+            max-width: 900px;
             background: #ffffff;
-            border-radius: 14px;
+            border-radius: 18px;
             border: 1px solid #e2e8f0;
-            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
-            padding: 24px;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+            padding: 26px 32px 22px;
             box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            color: #0f172a;
         }
         .af-modal-header {
             display: flex;
+            flex-direction: column;
             align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
+            gap: 4px;
             margin-bottom: 16px;
         }
-        .af-modal-fechar {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            border: 1px solid #cbd5e1;
+        .af-title {
+            margin: 0;
+            font-size: 1.55rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+        .af-subtitle {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #64748b;
+            line-height: 1.35;
+        }
+        .af-erro-geral {
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 0.82rem;
+            margin-bottom: 12px;
+        }
+        .af-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .af-card {
             background: #ffffff;
-            color: #334155;
-            font-size: 16px;
-            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+        .af-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #eef2f6;
+        }
+        .af-card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #ede9fe;
+            color: #4f46e5;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
             flex-shrink: 0;
         }
-        .af-modal-fechar:hover {
-            background: #f1f5f9;
+        .af-card-title {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+        .af-card-desc {
+            margin: 2px 0 0;
+            font-size: 0.82rem;
+            color: #64748b;
+            line-height: 1.3;
+        }
+        .af-grid-12 {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 12px 18px;
+        }
+        .af-col-2 { grid-column: span 2; }
+        .af-col-3 { grid-column: span 3; }
+        .af-col-4 { grid-column: span 4; }
+        .af-col-5 { grid-column: span 5; }
+        .af-col-6 { grid-column: span 6; }
+        .af-col-7 { grid-column: span 7; }
+        .af-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+        .af-label {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+        .af-required {
+            color: #ef4444;
+            margin-left: 2px;
+        }
+        .af-opcional {
+            color: #64748b;
+            font-weight: 400;
+            font-size: 0.78rem;
+            margin-left: 2px;
+        }
+        .af-input,
+        .af-select {
+            width: 100%;
+            height: 42px;
+            padding: 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.92rem;
+            box-sizing: border-box;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .af-input::placeholder {
+            color: #94a3b8;
+        }
+        .af-input:focus,
+        .af-select:focus {
+            outline: none;
+            border-color: #1d4ed8;
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.22);
+        }
+        .af-erro-campo {
+            display: none;
+            font-size: 0.74rem;
+            color: #dc2626;
+            line-height: 1.15;
+        }
+        .af-aviso-info {
+            margin-top: 14px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            font-size: 0.84rem;
+            line-height: 1.4;
+        }
+        .af-footer-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .af-btn-secondary,
+        .af-btn-primary {
+            height: 42px;
+            padding: 0 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .af-btn-secondary {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+        }
+        .af-btn-secondary:hover:not(:disabled) {
+            background: #f8fafc;
+        }
+        .af-btn-primary {
+            background: #1d4ed8;
+            color: #ffffff;
+            border: 1px solid #1d4ed8;
+        }
+        .af-btn-primary:hover:not(:disabled) {
+            background: #1e40af;
+        }
+        .af-btn-secondary:disabled,
+        .af-btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        @media (max-height: 820px) {
+            .af-modal-dialog {
+                padding: 18px 24px 16px;
+                border-radius: 16px;
+            }
+            .af-modal-header {
+                margin-bottom: 10px;
+            }
+            .af-title {
+                font-size: 1.35rem;
+            }
+            .af-form {
+                gap: 10px;
+            }
+            .af-card {
+                padding: 13px 16px;
+            }
+            .af-card-header {
+                padding-bottom: 8px;
+                margin-bottom: 10px;
+            }
+            .af-grid-12 {
+                gap: 9px 14px;
+            }
+            .af-input,
+            .af-select {
+                height: 36px;
+                font-size: 0.86rem;
+            }
+            .af-aviso-info {
+                margin-top: 10px;
+                padding: 9px 12px;
+                font-size: 0.8rem;
+            }
+            .af-footer-actions {
+                padding-top: 12px;
+            }
+            .af-btn-secondary,
+            .af-btn-primary {
+                height: 38px;
+            }
+        }
+        @media (max-width: 760px) {
+            .af-modal-backdrop {
+                align-items: flex-start;
+                overflow-y: auto;
+            }
+            .af-col-2, .af-col-3, .af-col-4, .af-col-5, .af-col-6, .af-col-7 {
+                grid-column: span 12;
+            }
         }
     `;
     document.head.appendChild(style);
@@ -132,10 +351,6 @@ function normalizarFilialInicial(filial) {
     };
 }
 
-/**
- * Envia o cadastro (POST) ou atualização (PUT) da filial para o back-end.
- * O id_empresa é resolvido no back-end pelo token autenticado.
- */
 export async function salvarFilialNoBackend(dados, filialAtual = null) {
     const token = obterToken();
 
@@ -192,41 +407,36 @@ export async function salvarFilialNoBackend(dados, filialAtual = null) {
     return json;
 }
 
-/**
- * Abre o modal de cadastro/edição de filial com todos os campos de identificação e endereço.
- * Retorna uma Promise que resolve com o resultado salvo ou null ao cancelar.
- */
 export function abrirModalAdicionarFilial({
     filial = null,
     aoSalvar,
     aoCancelar
 } = {}) {
-    garantirEstiloBase();
     garantirEstiloModal();
 
     const dadosIniciais = normalizarFilialInicial(filial);
     const editando = !!dadosIniciais;
     const valor = (campo) => escapar(dadosIniciais?.[campo] ?? '');
 
-    const renderCampo = (id, rotulo, { obrigatorio = true, classeExtra = '', placeholder = '', inputmode = '' } = {}) => `
-        <div class="de-field ${classeExtra}">
-            <label for="af-${id}" class="de-label">
+    const renderCampo = (id, rotulo, { obrigatorio = true, col = 'af-col-6', placeholder = '', inputmode = '' } = {}) => `
+        <div class="af-field ${col}">
+            <label for="af-${id}" class="af-label">
                 ${rotulo}
                 ${obrigatorio
-                    ? `<span class="de-required">*</span>`
-                    : `<span style="color:#64748b;font-weight:400;font-size:12px;">(opcional)</span>`}
+                    ? `<span class="af-required">*</span>`
+                    : `<span class="af-opcional">(opcional)</span>`}
             </label>
             <input
                 type="text"
                 id="af-${id}"
                 name="${id}"
-                class="de-input"
+                class="af-input"
                 value="${valor(id)}"
                 placeholder="${escapar(placeholder)}"
                 ${inputmode ? `inputmode="${inputmode}"` : ''}
                 autocomplete="off"
             />
-            <span data-erro="${id}" style="display:none;font-size:12px;color:${VERMELHO};"></span>
+            <span data-erro="${id}" class="af-erro-campo"></span>
         </div>
     `;
 
@@ -243,65 +453,55 @@ export function abrirModalAdicionarFilial({
         backdrop.innerHTML = `
             <div class="af-modal-dialog">
                 <header class="af-modal-header">
-                    <div>
-                        <h2 class="de-title" style="font-size:1.25rem;margin:0;">${editando ? 'Editar filial' : 'Adicionar filial'}</h2>
-                        <p class="de-subtitle" style="margin:4px 0 0;">${
-                            editando
-                                ? 'Atualize as informações cadastrais e o endereço da filial selecionada.'
-                                : 'Preencha a identificação e o endereço completo da nova filial.'
-                        }</p>
-                    </div>
-                    <button type="button" class="af-modal-fechar" id="af-fechar" aria-label="Fechar modal">✕</button>
+                    <h2 class="af-title">${editando ? 'Editar filial' : 'Adicionar filial'}</h2>
+                    <p class="af-subtitle">${
+                        editando
+                            ? 'Atualize os dados da filial e seu endereço para acesso na plataforma.'
+                            : 'Cadastre uma nova filial para expandir a operação da empresa na plataforma.'
+                    }</p>
                 </header>
 
-                <div id="af-erro-geral" class="de-feedback de-feedback--erro" role="alert" style="display:none;"></div>
+                <div id="af-erro-geral" class="af-erro-geral" role="alert" style="display:none;"></div>
 
-                <form id="form-adicionar-filial" class="de-form" novalidate>
-                    <section class="de-card" aria-labelledby="sec-identificacao-filial">
-                        <div class="de-card-header">
-                            <h3 id="sec-identificacao-filial" class="de-card-title">
-                                <span class="de-card-icon" aria-hidden="true">🏢</span>
-                                Identificação da filial
-                            </h3>
-                            <p class="de-card-desc">Dados principais de identificação da unidade.</p>
-                        </div>
-
-                        <div class="de-grid-2">
-                            ${renderCampo('nomeFantasia', 'Nome fantasia', { placeholder: 'Ex.: BlueCore Sorocaba' })}
-                            ${renderCampo('cnpj', 'CNPJ', { placeholder: '00.000.000/0000-00', inputmode: 'text' })}
-                        </div>
-                    </section>
-
-                    <section class="de-card" aria-labelledby="sec-endereco-filial">
-                        <div class="de-card-header">
-                            <h3 id="sec-endereco-filial" class="de-card-title">
-                                <span class="de-card-icon" aria-hidden="true">📍</span>
-                                Endereço da filial
-                            </h3>
-                            <p class="de-card-desc">Localização física vinculada à unidade da empresa.</p>
-                        </div>
-
-                        <div class="de-grid-endereco">
-                            ${renderCampo('cep', 'CEP', { classeExtra: 'de-span-2', placeholder: '00000-000', inputmode: 'numeric' })}
-                            ${renderCampo('logradouro', 'Logradouro', { classeExtra: 'de-span-6', placeholder: 'Rua, avenida, travessa...' })}
-                            ${renderCampo('numero', 'Número', { classeExtra: 'de-span-2', placeholder: 'Ex.: 1200 ou S/N' })}
-                            ${renderCampo('complemento', 'Complemento', { classeExtra: 'de-span-2', obrigatorio: false, placeholder: 'Sala, bloco, andar...' })}
-                            ${renderCampo('bairro', 'Bairro', { classeExtra: 'de-span-5', placeholder: 'Digite o bairro' })}
-                            ${renderCampo('cidade', 'Cidade', { classeExtra: 'de-span-5', placeholder: 'Digite a cidade' })}
-                            <div class="de-field de-span-2">
-                                <label for="af-uf" class="de-label">Estado (UF) <span class="de-required">*</span></label>
-                                <select id="af-uf" name="uf" class="de-select">
-                                    <option value="">Selecione</option>
-                                    ${opcoesUf}
-                                </select>
-                                <span data-erro="uf" style="display:none;font-size:12px;color:${VERMELHO};"></span>
+                <form id="form-adicionar-filial" class="af-form" novalidate>
+                    <section class="af-card" aria-labelledby="sec-dados-filial">
+                        <div class="af-card-header">
+                            <span class="af-card-icon" aria-hidden="true">🏢</span>
+                            <div>
+                                <h3 id="sec-dados-filial" class="af-card-title">Dados da filial</h3>
+                                <p class="af-card-desc">Informe a identificação e o endereço da unidade que será vinculada à empresa.</p>
                             </div>
                         </div>
+
+                        <div class="af-grid-12">
+                            ${renderCampo('nomeFantasia', 'Nome fantasia', { col: 'af-col-6', placeholder: 'Ex.: BlueCore Sorocaba' })}
+                            ${renderCampo('cnpj', 'CNPJ', { col: 'af-col-6', placeholder: '00.000.000/0000-00', inputmode: 'text' })}
+
+                            ${renderCampo('cep', 'CEP', { col: 'af-col-3', placeholder: '00000-000', inputmode: 'numeric' })}
+                            ${renderCampo('logradouro', 'Logradouro', { col: 'af-col-6', placeholder: 'Rua, avenida, travessa...' })}
+                            ${renderCampo('numero', 'Número', { col: 'af-col-3', placeholder: '1200 ou S/N' })}
+
+                            ${renderCampo('complemento', 'Complemento', { col: 'af-col-3', obrigatorio: false, placeholder: 'Sala, bloco...' })}
+                            ${renderCampo('bairro', 'Bairro', { col: 'af-col-4', placeholder: 'Digite o bairro' })}
+                            ${renderCampo('cidade', 'Cidade', { col: 'af-col-3', placeholder: 'Digite a cidade' })}
+                            <div class="af-field af-col-2">
+                                <label for="af-uf" class="af-label">UF <span class="af-required">*</span></label>
+                                <select id="af-uf" name="uf" class="af-select">
+                                    <option value="">UF</option>
+                                    ${opcoesUf}
+                                </select>
+                                <span data-erro="uf" class="af-erro-campo"></span>
+                            </div>
+                        </div>
+
+                        <div class="af-aviso-info">
+                            <strong>Importante:</strong> a unidade será vinculada automaticamente à empresa autenticada e o endereço é preenchido ao informar um CEP válido.
+                        </div>
                     </section>
 
-                    <div class="de-footer-actions">
-                        <button type="button" id="af-cancelar" class="de-btn-secondary">Cancelar</button>
-                        <button type="submit" id="af-salvar" class="de-btn-primary">${editando ? 'Salvar alterações' : 'Adicionar filial'}</button>
+                    <div class="af-footer-actions">
+                        <button type="button" id="af-cancelar" class="af-btn-secondary">Cancelar</button>
+                        <button type="submit" id="af-salvar" class="af-btn-primary">${editando ? 'Salvar alterações' : 'Adicionar filial'}</button>
                     </div>
                 </form>
             </div>
@@ -312,7 +512,6 @@ export function abrirModalAdicionarFilial({
         const form = $('#form-adicionar-filial');
         const btnSalvar = $('#af-salvar');
         const btnCancelar = $('#af-cancelar');
-        const btnFechar = $('#af-fechar');
         const erroGeral = $('#af-erro-geral');
 
         let fechado = false;
@@ -430,7 +629,6 @@ export function abrirModalAdicionarFilial({
         }
 
         btnCancelar.addEventListener('click', () => fechar(null));
-        btnFechar.addEventListener('click', () => fechar(null));
         backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop && !btnSalvar.disabled) fechar(null);
         });
@@ -445,7 +643,6 @@ export function abrirModalAdicionarFilial({
             const textoOriginal = btnSalvar.textContent;
             btnSalvar.disabled = true;
             btnCancelar.disabled = true;
-            btnFechar.disabled = true;
             btnSalvar.textContent = 'Salvando...';
 
             try {
@@ -458,7 +655,6 @@ export function abrirModalAdicionarFilial({
                 mostrarErroGeral(erro?.message || 'Não foi possível salvar a filial. Tente novamente.');
                 btnSalvar.disabled = false;
                 btnCancelar.disabled = false;
-                btnFechar.disabled = false;
                 btnSalvar.textContent = textoOriginal;
             }
         });
@@ -468,9 +664,6 @@ export function abrirModalAdicionarFilial({
     });
 }
 
-/**
- * Wrapper de compatibilidade caso alguma rota ainda chame renderAdicionarFilial.
- */
 export function renderAdicionarFilial({
     filial = null,
     nomeUsuario = null,
@@ -478,14 +671,14 @@ export function renderAdicionarFilial({
     aoCancelar,
     rotaVoltar = '#gerenciar-filiais'
 } = {}) {
-    garantirEstiloBase();
+    garantirEstiloModal();
 
     const container = document.createElement('div');
-    container.className = 'pagina-layout-dashboard de-layout';
+    container.className = 'af-layout';
     container.appendChild(criarSidebar('empresa', nomeUsuario));
 
     const main = document.createElement('main');
-    main.className = 'conteudo-principal de-main';
+    main.className = 'af-main';
     container.appendChild(main);
 
     queueMicrotask(async () => {

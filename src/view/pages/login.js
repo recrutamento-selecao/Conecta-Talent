@@ -269,6 +269,9 @@ export function renderLoginPage(recrutador = false) {
                 if (recrutador && perfilReal !== 'recrutador') {
                     throw new Error('Esta tela é exclusiva de recrutadores.');
                 }
+                if (!recrutador && perfilReal === 'recrutador') {
+                    throw new Error('Recrutadores devem acessar pela tela "Sou recrutador".');
+                }
                 if (!['empresa', 'candidato', 'recrutador', 'administrador'].includes(perfilReal)) {
                     throw new Error('Perfil inválido.');
                 }

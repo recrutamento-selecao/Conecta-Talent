@@ -1,6 +1,7 @@
 import { encerrarSessao } from "../utils/sessao.js";
 import { mostrarMensagem } from "../utils/modais.js";
 import { criarSidebar } from "../components/sidebar.js";
+import { api } from "../utils/api.js";
 
 function escaparHtml(texto = "") {
   return String(texto)
@@ -20,6 +21,122 @@ function avaliarSenha(senha = "") {
   };
 }
 
+function decodificarJwtPayload(token) {
+  if (!token || typeof token !== "string") return null;
+  const partes = token.split(".");
+  if (partes.length !== 3) return null;
+  try {
+    const base64 = partes[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+        .join("")
+    );
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function detectarProvedorEmObjeto(obj) {
+  if (!obj || typeof obj !== "object") return null;
+
+  const candidatos = [
+    obj,
+    obj.user,
+    obj.usuario,
+    obj.empresa,
+    obj.profile,
+    obj.user_metadata,
+    obj.app_metadata,
+    obj.session?.user,
+    obj.session?.user?.user_metadata,
+    obj.data?.user,
+    obj.data
+  ].filter(Boolean);
+
+  const valores = [];
+  for (const alvo of candidatos) {
+    valores.push(
+      alvo.provider,
+      alvo.provedor,
+      alvo.authProvider,
+      alvo.auth_provider,
+      alvo.loginMethod,
+      alvo.login_method,
+      alvo.provedor_auth,
+      alvo.iss,
+      alvo.app_metadata?.provider,
+      alvo.user_metadata?.provider,
+      alvo.user_metadata?.iss
+    );
+
+    if (alvo.custom_claims && typeof alvo.custom_claims === "object") {
+      if (alvo.custom_claims.oid || alvo.custom_claims.tid) {
+        valores.push("microsoft");
+      }
+    }
+
+    if (Array.isArray(alvo.app_metadata?.providers)) {
+      valores.push(...alvo.app_metadata.providers);
+    }
+    if (Array.isArray(alvo.identities)) {
+      for (const id of alvo.identities) {
+        valores.push(id?.provider, id?.identity_data?.provider);
+      }
+    }
+  }
+
+  const normalizados = valores
+    .filter(Boolean)
+    .map(v => String(v).toLowerCase().trim());
+
+  if (
+    normalizados.some(
+      v =>
+        v.includes("microsoft") ||
+        v.includes("microsoftonline") ||
+        v.includes("sts.windows.net") ||
+        v.includes("azure") ||
+        v.includes("msal") ||
+        v.includes("entra")
+    )
+  ) {
+    return "Microsoft";
+  }
+
+  if (normalizados.some(v => v.includes("google") || v.includes("accounts.google.com"))) {
+    return "Google";
+  }
+
+  if (normalizados.some(v => v.includes("oauth") || v.includes("oidc") || v.includes("saml") || v.includes("sso"))) {
+    return "provedor externo";
+  }
+
+  return null;
+}
+
+function obterProvedorOAuthLocal() {
+  const chaves = ["usuarioLogado", "usuario", "user", "sessao", "session", "empresaLogada"];
+
+  for (const chave of chaves) {
+    const bruto = localStorage.getItem(chave);
+    if (!bruto) continue;
+    try {
+      const obj = JSON.parse(bruto);
+      const provedor = detectarProvedorEmObjeto(obj);
+      if (provedor) return provedor;
+    } catch {
+      // ignora JSON inválido
+    }
+  }
+
+  const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+  const payload = decodificarJwtPayload(token);
+  return detectarProvedorEmObjeto(payload);
+}
+
 export function renderAlterarSenhaEmpresa(usuarioLogado = "Empresa") {
   const container = document.createElement("div");
   container.className = "pagina-layout-dashboard as-layout";
@@ -30,6 +147,9 @@ export function renderAlterarSenhaEmpresa(usuarioLogado = "Empresa") {
   const main = document.createElement("main");
   main.className = "conteudo-principal as-main";
   container.appendChild(main);
+
+  let provedorOAuth = obterProvedorOAuthLocal();
+  let verificandoProvedor = !provedorOAuth;
 
   let senhaAtual = "";
   let novaSenha = "";
@@ -66,6 +186,57 @@ export function renderAlterarSenhaEmpresa(usuarioLogado = "Empresa") {
   function renderizar() {
     const req = avaliarSenha(novaSenha);
     const disabledAttr = salvando ? "disabled" : "";
+
+    if (verificandoProvedor) {
+      main.innerHTML = `
+        <header class="as-page-header">
+          <div>
+            <h1 class="as-page-title">Alterar senha</h1>
+            <p class="as-page-subtitle">Gerencie a senha de acesso da conta da empresa.</p>
+          </div>
+        </header>
+        <section class="as-card">
+          <p>Verificando método de autenticação da conta...</p>
+        </section>
+      `;
+      return;
+    }
+
+    if (provedorOAuth) {
+      main.innerHTML = `
+        <header class="as-page-header">
+          <div>
+            <h1 class="as-page-title">Alterar senha</h1>
+            <p class="as-page-subtitle">Gerencie a senha de acesso da conta da empresa.</p>
+          </div>
+        </header>
+
+        <section class="as-card" aria-labelledby="titulo-card-senha-oauth">
+          <div class="as-card-header">
+            <h2 id="titulo-card-senha-oauth" class="as-card-title">
+              <span class="as-card-icon" aria-hidden="true">🔐</span>
+              Autenticação via ${escaparHtml(provedorOAuth)}
+            </h2>
+            <p class="as-card-desc">Esta conta não utiliza senha local cadastrada no Conecta Talent.</p>
+          </div>
+
+          <div class="as-requisitos-box" role="status">
+            <p class="as-requisitos-titulo">CONTA VINCULADA A PROVEDOR EXTERNO</p>
+            <p style="margin: 6px 0 0;">
+              Como o acesso foi autenticado pela <strong>${escaparHtml(provedorOAuth)}</strong>,
+              a alteração de senha ou credenciais deve ser feita diretamente na sua conta ${escaparHtml(provedorOAuth)}.
+            </p>
+          </div>
+
+          <div class="as-divider"></div>
+
+          <div class="as-actions">
+            <a href="#meus-dados-empresa" class="as-btn-secondary">Voltar para meus dados</a>
+          </div>
+        </section>
+      `;
+      return;
+    }
 
     main.innerHTML = `
       <header class="as-page-header">
@@ -284,6 +455,19 @@ export function renderAlterarSenhaEmpresa(usuarioLogado = "Empresa") {
       }
     });
   }
+
+  (async () => {
+    if (!provedorOAuth) {
+      try {
+        const dados = await api("/api/empresas/meus-dados");
+        provedorOAuth = detectarProvedorEmObjeto(dados);
+      } catch {
+        // se falhar a consulta, mantém fluxo local sem travar a tela
+      }
+    }
+    verificandoProvedor = false;
+    renderizar();
+  })();
 
   renderizar();
   return container;

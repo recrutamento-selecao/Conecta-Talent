@@ -1,4 +1,4 @@
-import {mostrarMensagem} from '../utils/modais.js';
+import { mostrarMensagem } from '../utils/modais.js';
 import { criarSidebar } from "../components/sidebar.js";
 import { criarStepper } from "../components/stepper.js";
 import { criarCampo } from "../components/campos.js";
@@ -84,7 +84,17 @@ function obterUsuarioLogado() {
 }
 
 function hojeISO() {
-  return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
+function estaAgendada(dataAbertura) {
+  return Boolean(dataAbertura && dataAbertura > hojeISO());
+}
+
+function formatarDataBR(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "—";
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${ano}`;
 }
 
 function dataDaquiADiasISO(dias = 30) {
@@ -170,7 +180,12 @@ export function renderCriarVaga(vagaEdicao = null) {
   const containerPagina = document.createElement("div");
   containerPagina.className = "pagina-layout-dashboard";
 
-  const sidebar = criarSidebar(String(usuarioSessao?.perfil_usuario || usuarioSessao?.perfil || localStorage.getItem("perfilUsuario") || "recrutador").toLowerCase() === "empresa" ? "empresa" : "recrutador", recrutadorLogado);
+  const sidebar = criarSidebar(
+    String(usuarioSessao?.perfil_usuario || usuarioSessao?.perfil || localStorage.getItem("perfilUsuario") || "recrutador").toLowerCase() === "empresa"
+      ? "empresa"
+      : "recrutador",
+    recrutadorLogado
+  );
   containerPagina.appendChild(sidebar);
 
   const conteudoPrincipal = document.createElement("main");
@@ -181,7 +196,7 @@ export function renderCriarVaga(vagaEdicao = null) {
   cabecalhoSecao.className = "cabecalho-secao-acao";
   cabecalhoSecao.innerHTML = `
     <div>
-      <h1 class="titulo-pagina">Criar vaga</h1>
+      <h1 class="titulo-pagina">${vagaEdicao ? "Editar vaga" : "Criar vaga"}</h1>
       <p class="subtitulo-pagina">Preencha as informações da vaga para publicá-la e atrair os melhores talentos.</p>
     </div>
   `;
@@ -220,10 +235,30 @@ export function renderCriarVaga(vagaEdicao = null) {
   const estado = criarEstadoInicial(metaUsuario);
   if (vagaEdicao) {
     const v = vagaEdicao;
-    Object.assign(estado.basicos, { titulo:v.titulo_vaga, id_unidade:String(v.id_unidade), area:v.area || '', contratacao:v.tipo_contrato, modalidade:v.modalidade, local:v.localizacao || '', quantidade_vagas:String(v.quantidade_vagas), remuneracao:String(v.remuneracao), carga_horaria:String(v.carga_horaria || ''), data_abertura:v.data_abertura, data_encerramento:v.data_encerramento, status_vaga:v.status_vaga, descricao:v.descricao });
+    Object.assign(estado.basicos, {
+      titulo: v.titulo_vaga,
+      id_unidade: String(v.id_unidade),
+      area: v.area || '',
+      contratacao: v.tipo_contrato,
+      modalidade: v.modalidade,
+      local: v.localizacao || '',
+      quantidade_vagas: String(v.quantidade_vagas),
+      remuneracao: String(v.remuneracao),
+      carga_horaria: String(v.carga_horaria || ''),
+      data_abertura: v.data_abertura,
+      data_encerramento: v.data_encerramento,
+      status_vaga: v.status_vaga,
+      descricao: v.descricao
+    });
     const linhas = x => String(x || '').split(/\r?\n/).filter(Boolean);
-    estado.requisitos = { responsabilidades:linhas(v.responsabilidades), obrigatorios:linhas(v.requisito), diferenciais:linhas(v.diferenciais) };
-    estado.processo.etapas = (v.etapa_processo || []).sort((a,b)=>a.ordem_etapa-b.ordem_etapa).map(e=>({nome:e.nome_etapa,perguntas:e.perguntas || []}));
+    estado.requisitos = {
+      responsabilidades: linhas(v.responsabilidades),
+      obrigatorios: linhas(v.requisito),
+      diferenciais: linhas(v.diferenciais)
+    };
+    estado.processo.etapas = (v.etapa_processo || [])
+      .sort((a, b) => a.ordem_etapa - b.ordem_etapa)
+      .map(e => ({ nome: e.nome_etapa, perguntas: e.perguntas || [] }));
   }
 
   let etapaAtual = 1;
@@ -265,7 +300,15 @@ export function renderCriarVaga(vagaEdicao = null) {
   preview.className = "cartao preview-vaga";
 
   layout.append(cartaoFormulario, preview);
-  conteudoPrincipal.append(layout);
+  conteudoPrincipal.appendChild(layout);
+
+  function obterStatusEfetivo() {
+    const statusAtual = estado.basicos.status_vaga || "Ativa";
+    if (!vagaEdicao && estaAgendada(estado.basicos.data_abertura) && statusAtual === "Ativa") {
+      return "Agendada";
+    }
+    return statusAtual;
+  }
 
   function sincronizarUnidadePadrao() {
     if (unidadesEmpresa.length === 0) return;
@@ -456,6 +499,13 @@ export function renderCriarVaga(vagaEdicao = null) {
       ? remNum.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
       : "A combinar";
 
+    const statusEfetivo = obterStatusEfetivo();
+    const avisoAgendamento = estaAgendada(estado.basicos.data_abertura)
+      ? `<div class="preview-aviso-agendamento" style="margin-top:0.75rem;padding:0.6rem 0.75rem;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:0.85rem;border:1px solid #bfdbfe;">
+           Agendada: será exibida para os candidatos a partir de <strong>${escaparHtml(formatarDataBR(estado.basicos.data_abertura))}</strong>.
+         </div>`
+      : "";
+
     preview.innerHTML = `
       <div class="preview-cabecalho-bloco">
         <strong class="preview-titulo-principal">Pré-visualização da vaga</strong>
@@ -475,6 +525,7 @@ export function renderCriarVaga(vagaEdicao = null) {
           <span class="chip-preview">🏠 ${escaparHtml(estado.basicos.modalidade || "Modalidade")}</span>
           <span class="chip-preview">📁 ${escaparHtml(estado.basicos.area || "Área")}</span>
         </div>
+        ${avisoAgendamento}
         <div class="preview-secao">
           <strong class="preview-rotulo-secao">Descrição da vaga</strong>
           <p class="preview-texto-descricao">${escaparHtml(estado.basicos.descricao || "Sem descrição informada.")}</p>
@@ -514,7 +565,7 @@ export function renderCriarVaga(vagaEdicao = null) {
           </div>
           <div class="preview-item-detalhe">
             <span class="preview-detalhe-rotulo">Status</span>
-            <strong class="preview-detalhe-valor">${escaparHtml(estado.basicos.status_vaga || "Ativa")}</strong>
+            <strong class="preview-detalhe-valor">${escaparHtml(statusEfetivo)}</strong>
           </div>
         </div>
       </div>
@@ -606,7 +657,7 @@ export function renderCriarVaga(vagaEdicao = null) {
       nome: "remuneracao",
       tipo: "text",
       obrigatorio: true,
-      valor: Number(estado.basicos.remuneracao||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}),
+      valor: Number(estado.basicos.remuneracao || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       placeholder: "0,00"
     });
 
@@ -625,7 +676,7 @@ export function renderCriarVaga(vagaEdicao = null) {
       tipo: "select",
       obrigatorio: true,
       valor: estado.basicos.status_vaga,
-      opcoes: ["Ativa", "Pausada", "Concluída"]
+      opcoes: ["Ativa", "Agendada", "Pausada", "Concluída"]
     });
 
     const cDataAbertura = criarCampo({
@@ -704,7 +755,9 @@ export function renderCriarVaga(vagaEdicao = null) {
     });
 
     cRemuneracao.campo.addEventListener("input", (e) => {
-      const cents=Number(e.target.value.replace(/\D/g,"").slice(0,12))/100;estado.basicos.remuneracao=String(cents);e.target.value=cents.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+      const cents = Number(e.target.value.replace(/\D/g, "").slice(0, 12)) / 100;
+      estado.basicos.remuneracao = String(cents);
+      e.target.value = cents.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       atualizarPreview();
     });
 
@@ -717,15 +770,44 @@ export function renderCriarVaga(vagaEdicao = null) {
       atualizarPreview();
     });
 
-    cRemuneracao.campo.inputMode="numeric";
-    cDataAbertura.campo.min=vagaEdicao?.data_abertura<hojeISO()?vagaEdicao.data_abertura:hojeISO();
-    const atualizarMin=()=>{const d=new Date(estado.basicos.data_abertura+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);if(!isNaN(d))cDataEncerramento.campo.min=d.toISOString().slice(0,10);};atualizarMin();
+    cRemuneracao.campo.inputMode = "numeric";
+    cDataAbertura.campo.min = vagaEdicao?.data_abertura < hojeISO() ? vagaEdicao.data_abertura : hojeISO();
+
+    const atualizarMin = () => {
+      const d = new Date(estado.basicos.data_abertura + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + 1);
+      if (!isNaN(d)) cDataEncerramento.campo.min = d.toISOString().slice(0, 10);
+    };
+    atualizarMin();
+
     cDataAbertura.campo.addEventListener("change", (e) => {
-      estado.basicos.data_abertura = e.target.value;atualizarMin();if(e.target.value<hojeISO()&&e.target.value!==vagaEdicao?.data_abertura)mostrarMensagem("A abertura deve ser a partir de hoje.");else if(estado.basicos.data_encerramento<=e.target.value)mostrarMensagem("O encerramento deve ser posterior à abertura.");
+      estado.basicos.data_abertura = e.target.value;
+      atualizarMin();
+
+      if (e.target.value < hojeISO() && e.target.value !== vagaEdicao?.data_abertura) {
+        mostrarMensagem("A abertura deve ser a partir de hoje.");
+      } else if (estado.basicos.data_encerramento <= e.target.value) {
+        mostrarMensagem("O encerramento deve ser posterior à abertura.");
+      }
+
+      if (!vagaEdicao) {
+        if (estaAgendada(e.target.value) && estado.basicos.status_vaga === "Ativa") {
+          estado.basicos.status_vaga = "Agendada";
+          cStatusVaga.campo.value = "Agendada";
+        } else if (!estaAgendada(e.target.value) && estado.basicos.status_vaga === "Agendada") {
+          estado.basicos.status_vaga = "Ativa";
+          cStatusVaga.campo.value = "Ativa";
+        }
+      }
+
+      atualizarPreview();
     });
 
     cDataEncerramento.campo.addEventListener("change", (e) => {
-      estado.basicos.data_encerramento = e.target.value;if(e.target.value<=estado.basicos.data_abertura)mostrarMensagem("O encerramento deve ser posterior à abertura.");
+      estado.basicos.data_encerramento = e.target.value;
+      if (e.target.value <= estado.basicos.data_abertura) {
+        mostrarMensagem("O encerramento deve ser posterior à abertura.");
+      }
     });
 
     cDescricao.campo.addEventListener("input", (e) => {
@@ -926,7 +1008,8 @@ export function renderCriarVaga(vagaEdicao = null) {
           });
 
           controles.append(labelObrigatoria, btnRemoverPergunta);
-          topo.append(tituloPergunta, controles); configurarOrdem(card,topo,etapa.perguntas,pIdx,etapa);
+          topo.append(tituloPergunta, controles);
+          configurarOrdem(card, topo, etapa.perguntas, pIdx, etapa);
 
           const grupoEnunciado = document.createElement("div");
           grupoEnunciado.className = "grupo-campo";
@@ -1054,7 +1137,8 @@ export function renderCriarVaga(vagaEdicao = null) {
           atualizarPreview();
         });
 
-        topoEtapa.append(spanNome, btnRemover); configurarOrdem(item,topoEtapa,estado.processo.etapas,index,estado.processo);
+        topoEtapa.append(spanNome, btnRemover);
+        configurarOrdem(item, topoEtapa, estado.processo.etapas, index, estado.processo);
         item.appendChild(topoEtapa);
 
         if (ehEtapaDeTeste(etapa.nome)) {
@@ -1065,17 +1149,69 @@ export function renderCriarVaga(vagaEdicao = null) {
       });
     }
 
-    function configurarOrdem(item, topo, lista, index, grupo){
-      const mover=(destino)=>{if(destino<0||destino>=lista.length||destino===index)return;lista.splice(destino,0,lista.splice(index,1)[0]);renderListaEtapas();atualizarPreview();};
-      const handle=document.createElement('button');handle.type='button';handle.textContent='⠿';handle.title='Arrastar para reordenar';handle.draggable=true;handle.className='ct-drag';handle.addEventListener('dragstart',e=>{e.stopPropagation();grupoDrag=grupo;indiceDrag=index;e.dataTransfer.setData('text/plain',String(index));});
-      item.addEventListener('dragover',e=>{if(grupoDrag===grupo){e.preventDefault();e.stopPropagation();}});
-      item.addEventListener('drop',e=>{if(grupoDrag===grupo){e.preventDefault();e.stopPropagation();if(indiceDrag!==index){lista.splice(index,0,lista.splice(indiceDrag,1)[0]);renderListaEtapas();atualizarPreview();}grupoDrag=null;}});
-      // O destino é o índice deste cartão; o item de origem vem do grupo de arraste.
+    function configurarOrdem(item, topo, lista, index, grupo) {
+      const mover = (destino) => {
+        if (destino < 0 || destino >= lista.length || destino === index) return;
+        lista.splice(destino, 0, lista.splice(index, 1)[0]);
+        renderListaEtapas();
+        atualizarPreview();
+      };
 
-      for(const [label,delta] of [['↑',-1],['↓',1]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='ct-drag';b.title=delta<0?'Mover para cima':'Mover para baixo';b.disabled=index+delta<0||index+delta>=lista.length;b.onclick=()=>mover(index+delta);topo.prepend(b);}
-      topo.prepend(handle);
+      const controlesOrdem = document.createElement("div");
+      controlesOrdem.className = "ct-ordem-controles";
+
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.textContent = "⠿";
+      handle.title = "Arrastar para reordenar";
+      handle.draggable = true;
+      handle.className = "ct-drag";
+      handle.addEventListener("dragstart", (e) => {
+        e.stopPropagation();
+        grupoDrag = grupo;
+        indiceDrag = index;
+        e.dataTransfer.setData("text/plain", String(index));
+      });
+
+      item.addEventListener("dragover", (e) => {
+        if (grupoDrag === grupo) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
+
+      item.addEventListener("drop", (e) => {
+        if (grupoDrag === grupo) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (indiceDrag !== index) {
+            lista.splice(index, 0, lista.splice(indiceDrag, 1)[0]);
+            renderListaEtapas();
+            atualizarPreview();
+          }
+          grupoDrag = null;
+        }
+      });
+
+      controlesOrdem.appendChild(handle);
+
+      for (const [label, delta] of [["↑", -1], ["↓", 1]]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.className = "ct-drag";
+        b.title = delta < 0 ? "Mover para cima" : "Mover para baixo";
+        b.disabled = index + delta < 0 || index + delta >= lista.length;
+        b.onclick = () => mover(index + delta);
+        controlesOrdem.appendChild(b);
+      }
+
+      topo.prepend(controlesOrdem);
     }
-    let grupoDrag=null,indiceDrag=-1;
+
+    let grupoDrag = null;
+    let indiceDrag = -1;
+
     function adicionarEtapa() {
       const nomeLimpo = campoNovaEtapa.campo.value.trim();
       if (!nomeLimpo) return;
@@ -1130,6 +1266,13 @@ export function renderCriarVaga(vagaEdicao = null) {
         }).join("")}</ol>`
       : `<p class="revisao-vazio">Nenhuma etapa configurada.</p>`;
 
+    const statusRevisao = obterStatusEfetivo();
+    const avisoAgendamentoRevisao = estaAgendada(estado.basicos.data_abertura)
+      ? `<div style="margin-top:0.75rem;padding:0.75rem 0.9rem;border-radius:8px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:0.9rem;">
+           Esta vaga será salva como <strong>${escaparHtml(statusRevisao)}</strong> e ficará visível para os candidatos a partir de <strong>${escaparHtml(formatarDataBR(estado.basicos.data_abertura))}</strong>.
+         </div>`
+      : "";
+
     div.innerHTML = `
       <h2 class="passo-titulo">Revisão e publicação</h2>
       <p class="passo-subtitulo">Confira como ficou a vaga antes de publicar.</p>
@@ -1173,10 +1316,15 @@ export function renderCriarVaga(vagaEdicao = null) {
             <strong class="revisao-valor">${escaparHtml(estado.basicos.remuneracao || "0.00")}</strong>
           </div>
           <div class="revisao-dado">
+            <span class="revisao-rotulo">Status</span>
+            <strong class="revisao-valor">${escaparHtml(statusRevisao)}</strong>
+          </div>
+          <div class="revisao-dado">
             <span class="revisao-rotulo">Abertura / Encerramento</span>
-            <strong class="revisao-valor">${escaparHtml(estado.basicos.data_abertura)} a ${escaparHtml(estado.basicos.data_encerramento)}</strong>
+            <strong class="revisao-valor">${escaparHtml(formatarDataBR(estado.basicos.data_abertura))} a ${escaparHtml(formatarDataBR(estado.basicos.data_encerramento))}</strong>
           </div>
         </div>
+        ${avisoAgendamentoRevisao}
       </div>
 
       <div class="revisao-bloco">
@@ -1229,13 +1377,22 @@ export function renderCriarVaga(vagaEdicao = null) {
 
   async function publicarVagaNoBackend() {
     limparFeedback();
-    if((estado.basicos.data_abertura<hojeISO()&&estado.basicos.data_abertura!==vagaEdicao?.data_abertura)||estado.basicos.data_encerramento<=estado.basicos.data_abertura){mostrarMensagem("Informe abertura a partir de hoje e encerramento posterior à abertura.");return false;}
+    if (
+      (estado.basicos.data_abertura < hojeISO() && estado.basicos.data_abertura !== vagaEdicao?.data_abertura) ||
+      estado.basicos.data_encerramento <= estado.basicos.data_abertura
+    ) {
+      mostrarMensagem("Informe abertura a partir de hoje e encerramento posterior à abertura.");
+      return false;
+    }
 
     const token = obterTokenSessao();
     if (!token) {
       mostrarFeedback("erro", "Sessão expirada. Faça login como recrutador novamente.");
       return false;
     }
+
+    const vagaAgendada = estaAgendada(estado.basicos.data_abertura);
+    const statusFinal = obterStatusEfetivo();
 
     const textoRequisitos = estado.requisitos.obrigatorios.join("\n");
     const payload = {
@@ -1252,7 +1409,7 @@ export function renderCriarVaga(vagaEdicao = null) {
       data_encerramento: estado.basicos.data_encerramento,
       quantidade_vagas: Number(estado.basicos.quantidade_vagas || 1),
       remuneracao: Number(estado.basicos.remuneracao || 0),
-      status_vaga: estado.basicos.status_vaga || "Ativa",
+      status_vaga: statusFinal,
       area: estado.basicos.area.trim(),
       localizacao: estado.basicos.local.trim(),
       requisitos: estado.requisitos,
@@ -1260,9 +1417,19 @@ export function renderCriarVaga(vagaEdicao = null) {
     };
 
     if (vagaEdicao) {
-      const normalizar = lista => lista.map(e => ({nome:e.nome || e.nome_etapa, perguntas:(e.perguntas || []).map(p=>({enunciado:p.enunciado,tipo:p.tipo,obrigatoria:Boolean(p.obrigatoria),alternativas:(p.alternativas || []).filter(Boolean)}))}));
-      const anteriores = (vagaEdicao.etapa_processo || []).sort((a,b)=>a.ordem_etapa-b.ordem_etapa);
-      if (JSON.stringify(normalizar(anteriores)) === JSON.stringify(normalizar(payload.etapas))) delete payload.etapas;
+      const normalizar = lista => lista.map(e => ({
+        nome: e.nome || e.nome_etapa,
+        perguntas: (e.perguntas || []).map(p => ({
+          enunciado: p.enunciado,
+          tipo: p.tipo,
+          obrigatoria: Boolean(p.obrigatoria),
+          alternativas: (p.alternativas || []).filter(Boolean)
+        }))
+      }));
+      const anteriores = (vagaEdicao.etapa_processo || []).sort((a, b) => a.ordem_etapa - b.ordem_etapa);
+      if (JSON.stringify(normalizar(anteriores)) === JSON.stringify(normalizar(payload.etapas))) {
+        delete payload.etapas;
+      }
     }
 
     avancar.disabled = true;
@@ -1299,7 +1466,7 @@ export function renderCriarVaga(vagaEdicao = null) {
         contrato: resultado?.tipo_contrato || payload.tipo_contrato,
         modalidade: resultado?.modalidade || payload.modalidade,
         localizacao: estado.basicos.local.trim() || "—",
-        status: resultado?.status_vaga || "Ativa",
+        status: resultado?.status_vaga || statusFinal,
         descricao: resultado?.descricao || payload.descricao,
         responsabilidades: estado.requisitos.responsabilidades.length
           ? [...estado.requisitos.responsabilidades]
@@ -1316,9 +1483,15 @@ export function renderCriarVaga(vagaEdicao = null) {
         }))
       });
 
-      mostrarConfirmacaoPosPublicacao(
-        resultado.mensagem || (vagaEdicao ? "Vaga atualizada com sucesso!" : "Vaga cadastrada com sucesso!")
+      const msgSucesso = resultado.mensagem || (
+        vagaEdicao
+          ? "Vaga atualizada com sucesso!"
+          : vagaAgendada
+            ? `Vaga agendada com sucesso! Ela aparecerá para os candidatos em ${formatarDataBR(estado.basicos.data_abertura)}.`
+            : "Vaga cadastrada com sucesso!"
       );
+
+      mostrarConfirmacaoPosPublicacao(msgSucesso);
       return true;
     } catch (err) {
       mostrarFeedback("erro", err.message || "Erro ao publicar vaga.");

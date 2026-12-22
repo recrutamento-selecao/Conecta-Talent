@@ -60,7 +60,7 @@ class VagaService {
         vaga.remuneracao = Number(vaga.remuneracao);
         const statusLegados = { Aberta: 'Ativa', Encerrada: 'Concluída' };
         vaga.status_vaga = statusLegados[vaga.status_vaga] || vaga.status_vaga;
-        if (!['Ativa', 'Pausada', 'Concluída', 'Rascunho'].includes(vaga.status_vaga)) {
+        if (!['Ativa', 'Agendada', 'Pausada', 'Concluída', 'Rascunho'].includes(vaga.status_vaga)) {
             throw erroHttp(400, 'Status da vaga inválido.');
         }
         const unidade = await UnidadeModel.buscarPorId(vaga.id_unidade);
@@ -119,23 +119,23 @@ class VagaService {
     }
     static async criar(ator, dados) {
         if (!ator.id_recrutador) throw erroHttp(403, 'A criação é exclusiva do recrutador.');
-        if(dados.data_abertura < new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())) throw erroHttp(400,'A abertura deve ser a partir de hoje.');
+        if (dados.data_abertura < new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())) throw erroHttp(400, 'A abertura deve ser a partir de hoje.');
         return VagaModel.salvarTransacao(null, ator, await this.validar(dados, ator), this.validarEtapas(dados.etapas || []));
     }
     static async duplicar(ator, idVaga) {
-        const anterior = await this.buscar(ator,idVaga);
+        const anterior = await this.buscar(ator, idVaga);
         const dono = { id_empresa: ator.id_empresa, id_recrutador: anterior.id_recrutador };
-        const etapas = (anterior.etapa_processo || []).sort((a,b)=>a.ordem_etapa-b.ordem_etapa).map(e=>({nome:e.nome_etapa,perguntas:e.perguntas || []}));
-        const dados = { ...anterior, titulo_vaga: anterior.titulo_vaga.slice(0,140) + ' (Cópia)', status_vaga:'Rascunho' };
-        return VagaModel.salvarTransacao(null,dono,await this.validar(dados,dono),this.validarEtapas(etapas));
+        const etapas = (anterior.etapa_processo || []).sort((a, b) => a.ordem_etapa - b.ordem_etapa).map(e => ({ nome: e.nome_etapa, perguntas: e.perguntas || [] }));
+        const dados = { ...anterior, titulo_vaga: anterior.titulo_vaga.slice(0, 140) + ' (Cópia)', status_vaga: 'Rascunho' };
+        return VagaModel.salvarTransacao(null, dono, await this.validar(dados, dono), this.validarEtapas(etapas));
     }
     static async atualizar(ator, idVaga, dados) {
         const anterior = await this.buscar(ator, idVaga);
         const vaga = await this.validar({ ...anterior, ...dados }, ator);
-        if(vaga.data_abertura!==anterior.data_abertura&&vaga.data_abertura<new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date()))throw erroHttp(400,"A abertura deve ser a partir de hoje.");
+        if (vaga.data_abertura !== anterior.data_abertura && vaga.data_abertura < new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())) throw erroHttp(400, 'A abertura deve ser a partir de hoje.');
         let etapas = dados.etapas === undefined ? null : this.validarEtapas(dados.etapas);
         if (etapas !== null) {
-            const existentes = this.validarEtapas([...(anterior.etapa_processo || [])].sort((a,b)=>a.ordem_etapa-b.ordem_etapa).map(e=>({nome:e.nome_etapa,perguntas:e.perguntas||[]})));
+            const existentes = this.validarEtapas([...(anterior.etapa_processo || [])].sort((a, b) => a.ordem_etapa - b.ordem_etapa).map(e => ({ nome: e.nome_etapa, perguntas: e.perguntas || [] })));
             if (JSON.stringify(etapas) === JSON.stringify(existentes)) etapas = null;
         }
         return VagaModel.salvarTransacao(Number(idVaga), ator, vaga, etapas);

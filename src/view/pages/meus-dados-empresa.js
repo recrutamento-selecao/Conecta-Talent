@@ -124,7 +124,9 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
     if (!validarCNPJ(dados.cnpj)) {
       return "Informe um CNPJ válido.";
     }
-    if (!dados.tipoEmpresa.trim() || !dados.porteEmpresa.trim()) return "Informe o tipo e o porte da empresa.";
+    if (!dados.tipoEmpresa.trim() || !dados.porteEmpresa.trim()) {
+      return "Informe o tipo e o porte da empresa.";
+    }
 
     const telefones = dados.telefones || [];
     if (telefones.length === 0) {
@@ -243,14 +245,9 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
               ? ""
               : !dadosCarregados
                 ? `<button type="button" id="btn-recarregar-empresa" class="de-btn-secondary">Tentar novamente</button>`
-              : !modoEdicao
-                ? `<button type="button" id="btn-editar-empresa" class="de-btn-primary">Editar dados</button>`
-                : `
-                  <button type="button" id="btn-cancelar-empresa" class="de-btn-secondary" ${salvando ? "disabled" : ""}>Cancelar</button>
-                  <button type="submit" form="form-dados-empresa" id="btn-salvar-empresa" class="de-btn-primary" ${salvando ? "disabled" : ""}>
-                    ${salvando ? "A guardar..." : "Salvar alterações"}
-                  </button>
-                `
+                : !modoEdicao
+                  ? `<button type="button" id="btn-editar-empresa" class="de-btn-primary">Editar dados</button>`
+                  : ""
           }
         </div>
       </header>
@@ -263,7 +260,7 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
 
       ${
         carregando
-          ? `<div class="de-card"><p>A carregar dados da empresa...</p></div>`
+          ? `<div class="de-card"><p>Carregando dados da empresa...</p></div>`
           : !dadosCarregados ? "" : `
       <form id="form-dados-empresa" class="de-form" novalidate>
         <section class="de-card" aria-labelledby="sec-institucional">
@@ -306,7 +303,8 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
                 id="de-cnpj"
                 name="cnpj"
                 type="text"
-                inputmode="text" maxlength="18"
+                inputmode="text"
+                maxlength="18"
                 class="de-input"
                 value="${escaparHtml(rascunho.cnpj)}"
                 ${disabledAttr}
@@ -321,7 +319,8 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
                 type="text"
                 class="de-input"
                 value="${escaparHtml(rascunho.unidade)}"
-                readonly aria-readonly="true"
+                readonly
+                aria-readonly="true"
               />
               <small>A matriz é a unidade principal. <a href="#gerenciar-filiais">Gerenciar filiais</a></small>
             </div>
@@ -475,8 +474,8 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
             ? `
               <div class="de-footer-actions">
                 <button type="button" id="btn-cancelar-empresa-rodape" class="de-btn-secondary" ${salvando ? "disabled" : ""}>Cancelar</button>
-                <button type="submit" class="de-btn-primary" ${salvando ? "disabled" : ""}>
-                  ${salvando ? "A guardar..." : "Salvar alterações"}
+                <button type="submit" id="btn-salvar-empresa-rodape" class="de-btn-primary" ${salvando ? "disabled" : ""}>
+                  ${salvando ? "Salvando..." : "Salvar alterações"}
                 </button>
               </div>
             `
@@ -504,7 +503,6 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
       renderizar();
     };
 
-    main.querySelector("#btn-cancelar-empresa")?.addEventListener("click", cancelarEdicao);
     main.querySelector("#btn-cancelar-empresa-rodape")?.addEventListener("click", cancelarEdicao);
 
     main.querySelector("#btn-adicionar-telefone")?.addEventListener("click", () => {
@@ -591,7 +589,9 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
         const chaveTel = campo.dataset?.telCampo;
         if (chaveTel && rascunho.telefones[Number(campo.dataset.telIndex)]) {
           rascunho.telefones[Number(campo.dataset.telIndex)][chaveTel] = campo.value;
-        } else if (campo.name) rascunho[campo.name] = campo.value;
+        } else if (campo.name) {
+          rascunho[campo.name] = campo.value;
+        }
       }
       const erro = validarFormulario(rascunho);
       if (erro) {
@@ -611,11 +611,19 @@ export function renderMeusDadosEmpresa(usuarioLogado = "Empresa") {
         const atualizados = normalizarDadosRecebidos(resultado.dados);
         try {
           const usuario = JSON.parse(localStorage.getItem("usuarioLogado") || "{}");
-          usuario.user_metadata = { ...usuario.user_metadata, name: atualizados.nomeFantasia, full_name: atualizados.nomeFantasia, display_name: atualizados.nomeFantasia, nomeEmpresa: atualizados.razaoSocial };
+          usuario.user_metadata = {
+            ...usuario.user_metadata,
+            name: atualizados.nomeFantasia,
+            full_name: atualizados.nomeFantasia,
+            display_name: atualizados.nomeFantasia,
+            nomeEmpresa: atualizados.razaoSocial
+          };
           localStorage.setItem("usuarioLogado", JSON.stringify(usuario));
           const nomeSidebar = sidebar.querySelector(".nome-usuario");
           if (nomeSidebar) nomeSidebar.textContent = atualizados.nomeFantasia;
-        } catch { /* Não impede a confirmação do banco. */ }
+        } catch {
+          /* Não impede a confirmação do banco. */
+        }
         dadosSalvos = clonarDados(atualizados);
         rascunho = clonarDados(atualizados);
         contadorTelefone = rascunho.telefones.length + 1;
