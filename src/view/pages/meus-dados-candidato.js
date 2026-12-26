@@ -1,45 +1,28 @@
+import { api } from '../utils/api.js';
 import { mascararTelefone } from '../utils/mascaras.js';
 import { criarSidebar } from '../components/sidebar.js';
 import { criarFormularioDinamico } from '../components/form.js';
-import { criarStepper, ETAPAS_CADASTRO } from '../components/stepper.js';
+import { criarStepper } from '../components/stepper.js';
 
 const STORAGE_KEY_PERFIL = 'conecta_talent_perfil_candidato_v1';
+const ENDPOINT_PERFIL_CANDIDATO = '/api/candidatos/perfil';
 
 const LISTA_IDIOMAS = [
-    'Português',
-    'Inglês',
-    'Espanhol',
-    'Francês',
-    'Alemão',
-    'Italiano',
-    'Japonês',
-    'Mandarim',
-    'Coreano',
-    'Russo',
-    'Árabe',
-    'Holandês',
-    'Sueco',
-    'Norueguês',
-    'Dinamarquês',
-    'Polonês',
-    'Turco',
-    'Grego',
-    'Hebraico',
-    'Hindi',
-    'Bengali',
-    'Tailandês',
-    'Vietnamita',
-    'Indonésio',
-    'Malaio',
-    'Húngaro',
-    'Tcheco',
-    'Romeno',
-    'Finlandês',
-    'Ucraniano',
-    'Libras'
+    'Português', 'Inglês', 'Espanhol', 'Francês', 'Alemão', 'Italiano',
+    'Japonês', 'Mandarim', 'Coreano', 'Russo', 'Árabe', 'Holandês',
+    'Sueco', 'Norueguês', 'Dinamarquês', 'Polonês', 'Turco', 'Grego',
+    'Hebraico', 'Hindi', 'Bengali', 'Tailandês', 'Vietnamita', 'Indonésio',
+    'Malaio', 'Húngaro', 'Tcheco', 'Romeno', 'Finlandês', 'Ucraniano', 'Libras'
+];
+
+const OPCOES_GRAU_ACADEMICO = [
+    'Ensino Fundamental', 'Ensino Médio', 'Técnico', 'Tecnólogo',
+    'Bacharelado', 'Licenciatura', 'Pós-graduação / Especialização',
+    'MBA', 'Mestrado', 'Doutorado'
 ];
 
 let timerAutosave = null;
+let alertaErroAtivoEl = null;
 
 function criarEstadoInicial() {
     return {
@@ -58,13 +41,8 @@ function criarEstadoInicial() {
         idiomas: [],
         habilidades: [],
         diversidade: {
-            raca: '',
-            genero: '',
-            pcd: '',
-            faixaEtaria: '',
-            orientacao: '',
-            pronomes: '',
-            acessibilidade: ''
+            raca: '', genero: '', pcd: '', faixaEtaria: '',
+            orientacao: '', pronomes: '', acessibilidade: ''
         }
     };
 }
@@ -76,9 +54,7 @@ function carregarEstadoSalvo() {
 
     try {
         const bruto = localStorage.getItem(STORAGE_KEY_PERFIL);
-        if (bruto) {
-            parsedStorage = JSON.parse(bruto) || {};
-        }
+        if (bruto) parsedStorage = JSON.parse(bruto) || {};
     } catch (_) {
         // Ignora falhas de storage em ambientes restritos
     }
@@ -127,22 +103,527 @@ function persistirEstadoPerfil(state) {
     }
 }
 
+function obterNomeSidebarCandidato(state) {
+    const direto = String(
+        state?.dadosPessoais?.nome
+        || state?.perfil?.nome
+        || state?.nome
+        || window.perfilCandidatoState?.dadosPessoais?.nome
+        || ''
+    ).trim();
+    if (direto) return direto;
+
+    try {
+        const bruto = localStorage.getItem(STORAGE_KEY_PERFIL);
+        if (bruto) {
+            const parsed = JSON.parse(bruto) || {};
+            const salvo = String(
+                parsed?.dadosPessoais?.nome
+                || parsed?.perfil?.nome
+                || parsed?.nome
+                || ''
+            ).trim();
+            if (salvo) return salvo;
+        }
+    } catch (_) {
+        // Ignora falhas de storage
+    }
+
+    return 'Candidato';
+}
+
+export function carregarPerfilCandidatoSalvo() {
+    return carregarEstadoSalvo();
+}
+
+export function validarCadastroManualCandidato(perfil) {
+    const dados = perfil || carregarEstadoSalvo() || {};
+    const dp = dados.dadosPessoais || {};
+    const obrigatorios = [
+        ['nome', 'Nome completo'], ['nascimento', 'Data de nascimento'],
+        ['cpf', 'CPF'], ['celular', 'Celular'], ['cep', 'CEP'],
+        ['logradouro', 'Logradouro'], ['numero', 'Número'], ['bairro', 'Bairro'],
+        ['cidade', 'Cidade'], ['estado', 'Estado']
+    ];
+
+    const faltantes = obrigatorios
+        .filter(([campo]) => !String(dp[campo] || dados[campo] || '').trim())
+        .map(([, rotulo]) => rotulo);
+
+    return {
+        perfil: dados,
+        completo: faltantes.length === 0,
+        percentualPreenchimento: Math.round(((obrigatorios.length - faltantes.length) / obrigatorios.length) * 100),
+        primeiraEtapaPendente: 1,
+        pendenciasPorEtapa: faltantes.length
+            ? [{ etapa: 1, titulo: 'Dados pessoais e endereço', campos: faltantes }]
+            : []
+    };
+}
+
+function formatarDataParaBR(valor) {
+    if (!valor) return '';
+    const s = String(valor).trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    return '';
+}
+
+function formatarDataParaISO(valor) {
+    if (!valor) return '';
+    const s = String(valor).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    return '';
+}
+
+function obterValorDataInput(formEl, id) {
+    const el = formEl?.querySelector(`#${id}`);
+    if (!el) return '';
+    const raw = String(el.value || '').trim();
+    if (!raw) return '';
+    return formatarDataParaBR(raw) || raw;
+}
+
+function formatarTelefoneServidor(telObj) {
+    if (!telObj) return '';
+    const t = telObj.telefone || telObj;
+    const ddd = String(t.ddd || '').replace(/\D/g, '');
+    const num = String(t.numero || '').replace(/\D/g, '');
+    if (!ddd || !num) return '';
+    if (num.length === 9) return `(${ddd}) ${num.slice(0, 5)}-${num.slice(5)}`;
+    if (num.length === 8) return `(${ddd}) ${num.slice(0, 4)}-${num.slice(4)}`;
+    return `(${ddd}) ${num}`;
+}
+
+function decomporTelefone(telefoneFormatado, tipoTelefone) {
+    const digitos = String(telefoneFormatado || '').replace(/\D/g, '');
+    if (digitos.length < 10) return null;
+    return {
+        tipo_telefone: tipoTelefone,
+        ddd: digitos.slice(0, 2),
+        numero: digitos.slice(2)
+    };
+}
+
+function normalizarStatusFormacaoBackend(situacao, cursando) {
+    if (cursando) return 'Em andamento';
+    const s = String(situacao || '').trim().toLowerCase();
+    if (s === 'concluído' || s === 'concluido') return 'Concluído';
+    if (s === 'trancado') return 'Trancado';
+    return 'Em andamento';
+}
+
+function montarPayloadPerfilServidor(state) {
+    const dp = state.dadosPessoais || {};
+    const div = state.diversidade || {};
+
+    const telefones = [
+        decomporTelefone(dp.celular, 'Celular'),
+        decomporTelefone(dp.telefone, 'Fixo')
+    ].filter(Boolean);
+
+    const formacoesPayload = (state.formacoes || [])
+        .map((f) => {
+            const raw = f?.raw || {};
+            const inicioIso = formatarDataParaISO(raw.inicio || f?.data_inicio);
+            const cursando = Boolean(raw.cursando ?? (raw.situacao === 'Cursando'));
+            const fimIso = cursando ? null : (formatarDataParaISO(raw.fim || f?.data_fim) || null);
+            const statusFormacao = normalizarStatusFormacaoBackend(raw.situacao || f?.status_formacao, cursando);
+
+            return {
+                curso: String(raw.curso || f?.curso || '').trim(),
+                nivel: String(raw.grau || f?.nivel || 'Graduação').trim(),
+                instituicao: String(raw.instituicao || f?.instituicao || '').trim(),
+                status_formacao: statusFormacao,
+                data_inicio: inicioIso,
+                data_fim: fimIso,
+                descricao_formacao: raw.obs ?? f?.descricao_formacao ?? ''
+            };
+        })
+        .filter(f => f.curso && f.instituicao && f.data_inicio);
+
+    const experienciasPayload = (state.experiencias || [])
+        .map((e) => {
+            const raw = e?.raw || {};
+            const inicioIso = formatarDataParaISO(raw.inicio || e?.data_inicio);
+            const atual = Boolean(raw.atual ?? e?.emprego_atual);
+            const fimIso = atual ? null : (formatarDataParaISO(raw.fim || e?.data_fim) || null);
+
+            return {
+                cargo: String(raw.cargo || e?.cargo || '').trim(),
+                empresa: String(raw.empresa || e?.empresa || '').trim(),
+                localizacao: String(raw.localizacao || e?.localizacao || '').trim(),
+                tipo_contrato: raw.contrato || e?.tipo_contrato || null,
+                data_inicio: inicioIso,
+                data_fim: fimIso,
+                emprego_atual: atual,
+                descricao_experiencia: raw.obs ?? e?.descricao_experiencia ?? null
+            };
+        })
+        .filter(e => e.cargo && e.empresa && e.data_inicio);
+
+    const cursosPayload = (state.cursos || [])
+        .map((c) => {
+            const raw = c?.raw || {};
+            const inicioIso = formatarDataParaISO(raw.inicio || c?.data_inicio) || null;
+            const cursando = Boolean(raw.cursando);
+            const fimIso = cursando ? null : (formatarDataParaISO(raw.fim || c?.data_fim) || null);
+
+            return {
+                nome_certificado: String(raw.nome || c?.nome_certificado || '').trim(),
+                instituicao: String(raw.instituicao || c?.instituicao || '').trim(),
+                tipo: raw.tipo || c?.tipo || null,
+                data_inicio: inicioIso,
+                data_fim: fimIso
+            };
+        })
+        .filter(c => c.nome_certificado && c.instituicao);
+
+    const idiomasPayload = (state.idiomas || [])
+        .map((i) => {
+            const raw = i?.raw || {};
+            return {
+                nome: String(raw.idioma || i?.nome || '').trim(),
+                proficiencia: String(raw.nivel || i?.proficiencia || '').trim()
+            };
+        })
+        .filter(i => i.nome && i.proficiencia);
+
+    const habilidadesPayload = (state.habilidades || [])
+        .map((h) => {
+            if (typeof h === 'string') return { nome_habilidade: h.trim() };
+            const raw = h?.raw || {};
+            return {
+                nome_habilidade: String(raw.nome || h?.nome_habilidade || h?.titulo || '').trim()
+            };
+        })
+        .filter(h => h.nome_habilidade);
+
+    const diversidadePayload = {
+        raca_cor: div.raca || div.raca_cor || null,
+        identidade_genero: div.genero || div.identidade_genero || null,
+        pcd: div.pcd || null,
+        faixa_etaria: div.faixaEtaria || div.faixa_etaria || null,
+        orientacao_sexual: div.orientacao || div.orientacao_sexual || null,
+        pronomes: div.pronomes || null,
+        acessibilidade: (div.acessibilidade || '').trim() || null
+    };
+
+    return {
+        email: dp.email || '',
+        dadosPessoais: {
+            ...dp,
+            nascimentoIso: formatarDataParaISO(dp.nascimento) || null
+        },
+        endereco: {
+            cep: String(dp.cep || '').replace(/\D/g, ''),
+            logradouro: dp.logradouro || '',
+            numero: dp.numero || '',
+            complemento: dp.complemento || '',
+            bairro: dp.bairro || '',
+            cidade: dp.cidade || '',
+            estado: dp.estado || ''
+        },
+        perfil: {
+            nome: dp.nome || '',
+            data_nascimento: formatarDataParaISO(dp.nascimento) || null,
+            genero: dp.genero || '',
+            estado_civil: dp.estadoCivil || '',
+            cpf: String(dp.cpf || '').replace(/\D/g, ''),
+            rg: dp.rg || '',
+            linkedin: dp.linkedin || '',
+            url_portfolio: dp.portfolio || '',
+            foto_url: dp.fotoUrl || '',
+            telefones,
+            diversidade: diversidadePayload
+        },
+        diversidade: diversidadePayload,
+        formacoes: formacoesPayload,
+        experiencias: experienciasPayload,
+        cursos: cursosPayload,
+        certificados: cursosPayload,
+        idiomas: idiomasPayload,
+        habilidades: habilidadesPayload
+    };
+}
+
+function mapearFormacoesServidor(lista = []) {
+    return lista
+        .filter(f => f && (f.curso || f.instituicao))
+        .map((f) => {
+            const ini = formatarDataParaBR(f.data_inicio);
+            const fim = formatarDataParaBR(f.data_fim);
+            const cursando = f.status_formacao === 'Em andamento' && !f.data_fim;
+            const sitUi = f.status_formacao === 'Em andamento' ? 'Cursando' : (f.status_formacao || '');
+            return {
+                titulo: `${f.curso || ''}${f.nivel ? ` (${f.nivel})` : ''}`,
+                subtitulo: `${f.instituicao || ''}${sitUi ? ` • ${sitUi}` : ''}${f.descricao_formacao ? ` — ${f.descricao_formacao}` : ''}`,
+                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`,
+                raw: {
+                    instituicao: f.instituicao || '',
+                    curso: f.curso || '',
+                    grau: f.nivel || '',
+                    situacao: sitUi,
+                    inicio: ini,
+                    fim,
+                    cursando,
+                    obs: f.descricao_formacao || ''
+                }
+            };
+        });
+}
+
+function mapearExperienciasServidor(lista = []) {
+    return lista
+        .filter(e => e && (e.cargo || e.empresa))
+        .map((e) => {
+            const ini = formatarDataParaBR(e.data_inicio);
+            const fim = formatarDataParaBR(e.data_fim);
+            const atual = Boolean(e.emprego_atual);
+            return {
+                titulo: `${e.cargo || ''}${e.tipo_contrato ? ` (${e.tipo_contrato})` : ''}`,
+                subtitulo: `${e.empresa || ''}${e.localizacao ? ` • ${e.localizacao}` : ''}${e.descricao_experiencia ? ` — ${e.descricao_experiencia}` : ''}`,
+                periodo: `${ini} - ${atual ? 'Trabalho atual' : (fim || 'Não informada')}`,
+                raw: {
+                    cargo: e.cargo || '',
+                    empresa: e.empresa || '',
+                    localizacao: e.localizacao || '',
+                    contrato: e.tipo_contrato || '',
+                    inicio: ini,
+                    fim,
+                    atual,
+                    obs: e.descricao_experiencia || ''
+                }
+            };
+        });
+}
+
+function mapearCertificadosServidor(lista = []) {
+    return lista
+        .filter(c => c && (c.nome_certificado || c.instituicao))
+        .map((c) => {
+            const ini = formatarDataParaBR(c.data_inicio);
+            const fim = formatarDataParaBR(c.data_fim);
+            const cursando = Boolean(c.data_inicio && !c.data_fim);
+            return {
+                titulo: `${c.nome_certificado || ''}${c.tipo ? ` (${c.tipo})` : ''}`,
+                subtitulo: `${c.instituicao || ''}`,
+                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`,
+                raw: {
+                    nome: c.nome_certificado || '',
+                    instituicao: c.instituicao || '',
+                    tipo: c.tipo || '',
+                    inicio: ini,
+                    fim,
+                    cursando,
+                    obs: ''
+                }
+            };
+        });
+}
+
+function mapearIdiomasServidor(lista = []) {
+    return lista
+        .filter(i => i && (i.nome || i.proficiencia))
+        .map((i) => {
+            const nome = i.nome || '';
+            const prof = i.proficiencia || '';
+            const bandeiraImg = obterBandeiraIdioma(nome);
+            return {
+                titulo: `<div class="item-idioma-conteudo">${bandeiraImg}<span>${nome}</span></div>`,
+                subtitulo: `Nível: ${prof}`,
+                raw: { idioma: nome, nivel: prof }
+            };
+        });
+}
+
+function mapearHabilidadesServidor(lista = []) {
+    return lista
+        .map((h) => (typeof h === 'string' ? h : (h?.nome_habilidade || h?.nome || h?.titulo || '')).trim())
+        .filter(Boolean)
+        .map((nome) => ({ titulo: nome, raw: { nome } }));
+}
+
+function mesclarPerfilDoServidor(state, resposta) {
+    const perfil = resposta?.perfil || resposta || {};
+    const end = resposta?.endereco || perfil?.endereco || {};
+    const emailServidor = resposta?.email || perfil?.email || '';
+
+    const telefones = Array.isArray(perfil.telefones) ? perfil.telefones : [];
+    const cel = telefones.find(t => String(t.tipo_telefone || '').toLowerCase().includes('cel'));
+    const fixo = telefones.find(t => !String(t.tipo_telefone || '').toLowerCase().includes('cel'));
+
+    const dp = state.dadosPessoais;
+    state.dadosPessoais = {
+        ...dp,
+        nome: dp.nome || perfil.nome || '',
+        nascimento: dp.nascimento || formatarDataParaBR(perfil.data_nascimento) || '',
+        genero: dp.genero || perfil.genero || '',
+        estadoCivil: dp.estadoCivil || perfil.estado_civil || '',
+        cpf: dp.cpf || perfil.cpf || '',
+        rg: dp.rg || perfil.rg || '',
+        email: emailServidor || dp.email || '',
+        celular: dp.celular || formatarTelefoneServidor(cel) || '',
+        telefone: dp.telefone || formatarTelefoneServidor(fixo) || '',
+        linkedin: dp.linkedin || perfil.linkedin || '',
+        portfolio: dp.portfolio || perfil.url_portfolio || '',
+        fotoUrl: dp.fotoUrl || perfil.foto_url || '',
+        cep: dp.cep || end.cep || '',
+        logradouro: dp.logradouro || end.logradouro || '',
+        numero: dp.numero || end.numero || '',
+        complemento: dp.complemento || end.complemento || '',
+        bairro: dp.bairro || end.bairro || '',
+        cidade: dp.cidade || end.cidade || '',
+        estado: dp.estado || end.estado || ''
+    };
+
+    if (perfil.diversidade) {
+        const div = perfil.diversidade;
+        state.diversidade = {
+            raca: div.raca_cor || state.diversidade.raca || '',
+            genero: div.identidade_genero || state.diversidade.genero || '',
+            pcd: div.pcd || state.diversidade.pcd || '',
+            faixaEtaria: div.faixa_etaria || state.diversidade.faixaEtaria || '',
+            orientacao: div.orientacao_sexual || state.diversidade.orientacao || '',
+            pronomes: div.pronomes || state.diversidade.pronomes || '',
+            acessibilidade: div.acessibilidade || state.diversidade.acessibilidade || ''
+        };
+    }
+
+    const formacoesSrv = perfil.formacoes ?? resposta?.formacoes;
+    if (Array.isArray(formacoesSrv)) {
+        const mapeadas = mapearFormacoesServidor(formacoesSrv);
+        if (mapeadas.length || !state.formacoes.length) state.formacoes = mapeadas;
+    }
+
+    const experienciasSrv = perfil.experiencias ?? resposta?.experiencias;
+    if (Array.isArray(experienciasSrv)) {
+        const mapeadas = mapearExperienciasServidor(experienciasSrv);
+        if (mapeadas.length || !state.experiencias.length) state.experiencias = mapeadas;
+    }
+
+    const certificadosSrv = perfil.certificados ?? resposta?.certificados ?? resposta?.cursos;
+    if (Array.isArray(certificadosSrv)) {
+        const mapeadas = mapearCertificadosServidor(certificadosSrv);
+        if (mapeadas.length || !state.cursos.length) state.cursos = mapeadas;
+    }
+
+    const idiomasSrv = perfil.idiomas ?? resposta?.idiomas;
+    if (Array.isArray(idiomasSrv)) {
+        const mapeadas = mapearIdiomasServidor(idiomasSrv);
+        if (mapeadas.length || !state.idiomas.length) state.idiomas = mapeadas;
+    }
+
+    const habilidadesSrv = perfil.habilidades ?? resposta?.habilidades;
+    if (Array.isArray(habilidadesSrv)) {
+        const mapeadas = mapearHabilidadesServidor(habilidadesSrv);
+        if (mapeadas.length || !state.habilidades.length) state.habilidades = mapeadas;
+    }
+
+    persistirEstadoPerfil(state);
+}
+
+async function salvarPerfilNoServidor(state) {
+    if (typeof api !== 'function') throw new Error('Cliente da API indisponível.');
+    const payload = montarPayloadPerfilServidor(state);
+
+    try {
+        return await api(ENDPOINT_PERFIL_CANDIDATO, {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+        });
+    } catch (err) {
+        const status = err?.status || err?.response?.status;
+        if (status === 404 || status === 405) {
+            return await api(ENDPOINT_PERFIL_CANDIDATO, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+        }
+        throw err;
+    }
+}
+
+async function sincronizarPerfilDoServidor(state, onAtualizado) {
+    try {
+        if (typeof api !== 'function') return;
+        const resposta = await api(ENDPOINT_PERFIL_CANDIDATO, { method: 'GET' });
+        if (resposta) {
+            mesclarPerfilDoServidor(state, resposta);
+            if (typeof onAtualizado === 'function') onAtualizado();
+        }
+    } catch (_) {
+        // Mantém rascunho local se o backend não estiver disponível
+    }
+}
+
+function obterBandeiraIdioma(nomeIdioma) {
+    const norm = String(nomeIdioma || '').toLowerCase().trim();
+    let codigoPais = '';
+
+    if (norm.includes('português') || norm.includes('portugues')) codigoPais = 'br';
+    else if (norm.includes('inglês') || norm.includes('ingles') || norm.includes('english')) codigoPais = 'us';
+    else if (norm.includes('espanhol') || norm.includes('spanish')) codigoPais = 'es';
+    else if (norm.includes('francês') || norm.includes('frances') || norm.includes('french')) codigoPais = 'fr';
+    else if (norm.includes('alemão') || norm.includes('alemao') || norm.includes('german')) codigoPais = 'de';
+    else if (norm.includes('italiano') || norm.includes('italian')) codigoPais = 'it';
+    else if (norm.includes('japonês') || norm.includes('japones') || norm.includes('japanese')) codigoPais = 'jp';
+    else if (norm.includes('mandarim') || norm.includes('chinês') || norm.includes('chines')) codigoPais = 'cn';
+    else if (norm.includes('coreano') || norm.includes('korean')) codigoPais = 'kr';
+    else if (norm.includes('russo') || norm.includes('russian')) codigoPais = 'ru';
+    else if (norm.includes('árabe') || norm.includes('arabe') || norm.includes('arabic')) codigoPais = 'sa';
+    else if (norm.includes('holandês') || norm.includes('holandes') || norm.includes('dutch')) codigoPais = 'nl';
+    else if (norm.includes('sueco') || norm.includes('swedish')) codigoPais = 'se';
+    else if (norm.includes('norueguês') || norm.includes('noruegues')) codigoPais = 'no';
+    else if (norm.includes('dinamarquês') || norm.includes('dinamarques')) codigoPais = 'dk';
+    else if (norm.includes('polonês') || norm.includes('polones')) codigoPais = 'pl';
+    else if (norm.includes('turco') || norm.includes('turkish')) codigoPais = 'tr';
+    else if (norm.includes('grego') || norm.includes('greek')) codigoPais = 'gr';
+    else if (norm.includes('hebraico') || norm.includes('hebrew')) codigoPais = 'il';
+    else if (norm.includes('hindi')) codigoPais = 'in';
+    else if (norm.includes('bengali')) codigoPais = 'bd';
+    else if (norm.includes('tailandês') || norm.includes('tailandes')) codigoPais = 'th';
+    else if (norm.includes('vietnamita')) codigoPais = 'vn';
+    else if (norm.includes('indonésio') || norm.includes('indonesio')) codigoPais = 'id';
+    else if (norm.includes('malaio')) codigoPais = 'my';
+    else if (norm.includes('húngaro') || norm.includes('hungaro')) codigoPais = 'hu';
+    else if (norm.includes('tcheco')) codigoPais = 'cz';
+    else if (norm.includes('romeno')) codigoPais = 'ro';
+    else if (norm.includes('finlandês') || norm.includes('finlandes')) codigoPais = 'fi';
+    else if (norm.includes('ucraniano')) codigoPais = 'ua';
+
+    return codigoPais
+        ? `<img src="https://flagcdn.com/w80/${codigoPais}.png" alt="${nomeIdioma}" class="bandeira-idioma-img">`
+        : `<span class="bandeira-idioma-fallback">🌐</span>`;
+}
+
 export function renderMeusDados() {
     try {
         const state = carregarEstadoSalvo();
-
-        if (!state.diversidade) {
-            state.diversidade = criarEstadoInicial().diversidade;
-        }
+        if (!state.diversidade) state.diversidade = criarEstadoInicial().diversidade;
 
         const containerPagina = document.createElement('div');
         containerPagina.className = 'pagina-layout-dashboard';
 
-        const sidebar = criarSidebar('candidato', state.dadosPessoais.nome || 'Candidato');
-        containerPagina.appendChild(sidebar);
+        let sidebarEl = criarSidebar('candidato', obterNomeSidebarCandidato(state));
+        containerPagina.appendChild(sidebarEl);
 
         const conteudoPrincipal = document.createElement('main');
         conteudoPrincipal.className = 'conteudo-principal';
+
+        function atualizarSidebarCandidato() {
+            const nomeAtual = obterNomeSidebarCandidato(state);
+            const novoSidebar = criarSidebar('candidato', nomeAtual);
+            if (sidebarEl?.isConnected) {
+                sidebarEl.replaceWith(novoSidebar);
+            } else {
+                containerPagina.prepend(novoSidebar);
+            }
+            sidebarEl = novoSidebar;
+        }
 
         const mascaras = {
             cpf: (v) => v.replace(/\D/g, '').slice(0, 11)
@@ -156,31 +637,27 @@ export function renderMeusDados() {
             cep: (v) => v.replace(/\D/g, '').slice(0, 8)
                 .replace(/(\d{5})(\d)/, '$1-$2'),
             celular: mascararTelefone,
-            telefone: mascararTelefone,
-            data: (v) => v.replace(/\D/g, '').slice(0, 8)
-                .replace(/(\d{2})(\d)/, '$1/$2')
-                .replace(/(\d{2})(\d)/, '$1/$2')
+            telefone: mascararTelefone
         };
 
         function aplicarValorCampo(formEl, id, valor) {
             if (!formEl || valor === undefined || valor === null) return;
             const el = formEl.querySelector(`#${id}`);
             if (!el) return;
-
             const texto = String(valor);
             if (el.tagName === 'SELECT') {
                 if (texto) {
-                    const existeOpcao = Array.from(el.options).some(
-                        opt => opt.value === texto || opt.textContent.trim() === texto
-                    );
-                    if (!existeOpcao) {
-                        const novaOp = document.createElement('option');
-                        novaOp.value = texto;
-                        novaOp.textContent = texto;
-                        el.appendChild(novaOp);
+                    const existe = Array.from(el.options).some(o => o.value === texto || o.textContent.trim() === texto);
+                    if (!existe) {
+                        const op = document.createElement('option');
+                        op.value = texto;
+                        op.textContent = texto;
+                        el.appendChild(op);
                     }
                     el.value = texto;
                 }
+            } else if (el.type === 'date') {
+                el.value = formatarDataParaISO(texto);
             } else {
                 el.value = texto;
             }
@@ -189,7 +666,6 @@ export function renderMeusDados() {
         function hidratarCamposEtapa1(formEl) {
             if (!formEl || state.etapaAtual !== 1) return;
             const dp = state.dadosPessoais || {};
-
             aplicarValorCampo(formEl, 'input-nome', dp.nome);
             aplicarValorCampo(formEl, 'input-nascimento', dp.nascimento);
             aplicarValorCampo(formEl, 'select-genero', dp.genero);
@@ -210,702 +686,261 @@ export function renderMeusDados() {
             aplicarValorCampo(formEl, 'select-estado', dp.estado);
         }
 
-        function abrirSeletorCalendario(inputData) {
-            if (!inputData || inputData.disabled) return;
-
-            document.querySelectorAll('.picker-ancorado-campo').forEach(el => el.remove());
-
-            const grupo = inputData.closest('.grupo-campo') || inputData.parentElement;
-            const rect = (inputData.closest('.input-wrapper') || inputData).getBoundingClientRect();
-
-            const picker = document.createElement('input');
-            picker.type = 'date';
-            picker.className = 'input-data-oculto picker-ancorado-campo';
-            picker.style.position = 'fixed';
-            picker.style.top = `${Math.round(rect.bottom + 4)}px`;
-            picker.style.left = `${Math.round(rect.left)}px`;
-            picker.style.width = `${Math.max(Math.round(rect.width), 170)}px`;
-            picker.style.height = '32px';
-            picker.style.opacity = '0';
-            picker.style.pointerEvents = 'none';
-            picker.style.zIndex = '9999';
-
-            const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(inputData.value.trim());
-            if (match) {
-                const [, dia, mes, ano] = match;
-                picker.value = `${ano}-${mes}-${dia}`;
-            }
-
-            if (grupo) {
-                grupo.style.position = 'relative';
-            }
-            document.body.appendChild(picker);
-
-            const limparPicker = () => {
-                if (picker.parentNode) picker.remove();
-            };
-
-            picker.addEventListener('change', (ev) => {
-                if (ev.target.value) {
-                    const [ano, mes, dia] = ev.target.value.split('-');
-                    inputData.value = `${dia}/${mes}/${ano}`;
-                    inputData.dispatchEvent(new Event('input', { bubbles: true }));
-                    inputData.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-                limparPicker();
-            });
-
-            picker.addEventListener('blur', limparPicker);
-
-            try {
-                if (typeof picker.showPicker === 'function') {
-                    picker.showPicker();
-                } else {
-                    picker.style.opacity = '1';
-                    picker.style.pointerEvents = 'auto';
-                    picker.focus();
-                    picker.click();
-                }
-            } catch (_) {
-                limparPicker();
-            }
-        }
-
         function configurarCamposData(formEl) {
-            const idsDatas = [
-                'input-nascimento', 'f-inicio', 'f-fim',
-                'exp-inicio', 'exp-fim', 'c-inicio', 'c-fim'
-            ];
-
-            idsDatas.forEach(id => {
+            ['input-nascimento', 'f-inicio', 'f-fim', 'exp-inicio', 'exp-fim', 'c-inicio', 'c-fim'].forEach(id => {
                 const grupo = formEl.querySelector(`#${id}`)?.closest('.grupo-campo');
                 if (!grupo) return;
-
-                const todosInputs = grupo.querySelectorAll('input');
-                todosInputs.forEach((inp, idx) => {
-                    if (idx > 0) inp.remove();
-                });
-
+                grupo.querySelectorAll('input').forEach((inp, idx) => { if (idx > 0) inp.remove(); });
                 const inputData = grupo.querySelector('input');
                 if (!inputData) return;
-
-                inputData.type = 'text';
-                inputData.placeholder = 'dd/mm/aaaa';
-                inputData.maxLength = 10;
-                inputData.inputMode = 'numeric';
-                if (id === 'input-nascimento') {
-                    inputData.autocomplete = 'bday';
-                }
-
-                if (/^\d{4}-\d{2}-\d{2}$/.test(inputData.value)) {
-                    const [a, m, d] = inputData.value.split('-');
-                    inputData.value = `${d}/${m}/${a}`;
-                }
-
-                inputData.addEventListener('input', (e) => {
-                    e.target.value = mascaras.data(e.target.value);
-                });
-
-                inputData.addEventListener('keydown', (e) => {
-                    if ((e.altKey && e.key === 'ArrowDown') || e.key === 'F4') {
-                        e.preventDefault();
-                        abrirSeletorCalendario(inputData);
-                    }
-                });
-
-                const wrapper = inputData.closest('.input-wrapper');
-                if (wrapper) {
-                    const iconesDir = wrapper.querySelectorAll('.icone-dir');
-                    iconesDir.forEach((ic, idx) => {
-                        if (idx > 0) ic.remove();
-                    });
-
-                    const iconeDir = wrapper.querySelector('.icone-dir');
-                    if (iconeDir) {
-                        iconeDir.classList.add('icone-calendario-clicavel');
-                        iconeDir.setAttribute('role', 'button');
-                        iconeDir.setAttribute('tabindex', '-1');
-                        iconeDir.title = 'Selecionar no calendário';
-                        iconeDir.addEventListener('click', (e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            abrirSeletorCalendario(inputData);
-                        });
-                    }
-                }
+                const valIso = formatarDataParaISO(inputData.value);
+                inputData.type = 'date';
+                inputData.removeAttribute('maxLength');
+                inputData.removeAttribute('inputMode');
+                inputData.classList.add('input-data-criar-vaga');
+                inputData.style.width = '100%';
+                inputData.style.boxSizing = 'border-box';
+                if (valIso) inputData.value = valIso;
+                if (id === 'input-nascimento') inputData.autocomplete = 'bday';
+                inputData.closest('.input-wrapper')?.querySelectorAll('.icone-dir').forEach(ic => ic.remove());
             });
         }
 
         function montarSecaoDiversidade(formEl) {
             if (!formEl || formEl.querySelector('#container-diversidade-campos')) return;
-
             const div = state.diversidade;
             const check = (campo, valor) => div[campo] === valor ? 'checked' : '';
-
-            const renderOpcoes = (nomeRadio, campoEstado, opcoes, colunaExtra = '') => opcoes.map(op => {
-                const marcado = div[campoEstado] === op;
-                return `
-                    <label class="div-pill-opcao ${marcado ? 'selecionada' : ''} ${colunaExtra}">
-                        <input type="radio" name="${nomeRadio}" value="${op}" ${check(campoEstado, op)}>
-                        <span>${op}</span>
-                    </label>
-                `;
-            }).join('');
+            const renderOpcoes = (nomeRadio, campoEstado, opcoes) => opcoes.map(op => `
+                <label class="div-pill-opcao ${div[campoEstado] === op ? 'selecionada' : ''}">
+                    <input type="radio" name="${nomeRadio}" value="${op}" ${check(campoEstado, op)}>
+                    <span>${op}</span>
+                </label>
+            `).join('');
 
             const containerDiv = document.createElement('div');
             containerDiv.id = 'container-diversidade-campos';
             containerDiv.className = 'div-secao-container';
             containerDiv.innerHTML = `
                 <style>
-                    .div-secao-container {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 18px;
-                        margin-top: 8px;
-                        margin-bottom: 24px;
-                    }
-                    .div-aviso-sigilo {
-                        background: #f8fafc;
-                        border: 1px solid #e2e8f0;
-                        border-left: 4px solid #1d4ed8;
-                        border-radius: 10px;
-                        padding: 12px 16px;
-                        font-size: 13.5px;
-                        color: #475569;
-                        line-height: 1.45;
-                    }
-                    .div-grid-3 {
-                        display: grid;
-                        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-                        gap: 16px;
-                    }
-                    .div-grid-2 {
-                        display: grid;
-                        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-                        gap: 16px;
-                    }
-                    .div-card {
-                        background: #ffffff;
-                        border: 1px solid #e2e8f0;
-                        border-radius: 14px;
-                        padding: 18px;
-                        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-                        display: flex;
-                        flex-direction: column;
-                        gap: 14px;
-                    }
-                    .div-card-titulo {
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: #0f172a;
-                        line-height: 1.4;
-                    }
-                    .div-opcoes-grid {
-                        display: grid;
-                        grid-template-columns: repeat(2, minmax(0, 1fr));
-                        gap: 10px;
-                    }
-                    .div-opcoes-wrap {
-                        display: flex;
-                        flex-wrap: wrap;
-                        gap: 10px;
-                    }
-                    .div-pill-opcao {
-                        position: relative;
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 9px;
-                        padding: 10px 13px;
-                        border: 1px solid #cbd5e1;
-                        border-radius: 10px;
-                        background: #ffffff;
-                        color: #334155;
-                        font-size: 13px;
-                        font-weight: 500;
-                        cursor: pointer;
-                        transition: all 0.16s ease;
-                        user-select: none;
-                        min-height: 42px;
-                    }
-                    .div-pill-opcao.full-span {
-                        grid-column: 1 / -1;
-                    }
-                    .div-pill-opcao:hover {
-                        border-color: #93c5fd;
-                        background: #f8fafc;
-                    }
-                    .div-pill-opcao.selecionada {
-                        border-color: #1d4ed8;
-                        background: #eff6ff;
-                        color: #1e3a8a;
-                        font-weight: 600;
-                        box-shadow: 0 0 0 1px rgba(29, 78, 216, 0.15);
-                    }
-                    .div-pill-opcao input[type="radio"] {
-                        accent-color: #1d4ed8;
-                        width: 15px;
-                        height: 15px;
-                        margin: 0;
-                        flex-shrink: 0;
-                        cursor: pointer;
-                    }
-                    .div-pill-opcao span {
-                        line-height: 1.25;
-                    }
-                    .div-input-acessibilidade {
-                        width: 100%;
-                        padding: 11px 14px;
-                        border: 1px solid #cbd5e1;
-                        border-radius: 10px;
-                        font-size: 13.5px;
-                        color: #0f172a;
-                        background: #ffffff;
-                        outline: none;
-                        transition: border-color 0.16s ease, box-shadow 0.16s ease;
-                        box-sizing: border-box;
-                    }
-                    .div-input-acessibilidade:focus {
-                        border-color: #1d4ed8;
-                        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
-                    }
+                    .div-secao-container { display:flex; flex-direction:column; gap:18px; margin-top:8px; margin-bottom:24px; }
+                    .div-aviso-sigilo { background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #1d4ed8; border-radius:10px; padding:12px 16px; font-size:13.5px; color:#475569; }
+                    .div-grid-3 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
+                    .div-grid-2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:16px; }
+                    .div-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:14px; }
+                    .div-card-titulo { font-size:14px; font-weight:600; color:#0f172a; }
+                    .div-opcoes-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+                    .div-opcoes-wrap { display:flex; flex-wrap:wrap; gap:10px; }
+                    .div-pill-opcao { display:inline-flex; align-items:center; gap:9px; padding:10px 13px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; color:#334155; font-size:13px; cursor:pointer; }
+                    .div-pill-opcao.selecionada { border-color:#1d4ed8; background:#eff6ff; color:#1e3a8a; font-weight:600; }
+                    .div-input-acessibilidade { width:100%; padding:11px 14px; border:1px solid #cbd5e1; border-radius:10px; font-size:13.5px; box-sizing:border-box; }
                 </style>
-
-                <div class="div-aviso-sigilo">
-                    <strong>Inclusão e confidencialidade:</strong> estas informações ajudam a promover processos seletivos mais justos e acessíveis. Você pode escolher <em>“Prefiro não informar”</em> em qualquer pergunta.
-                </div>
-
+                <div class="div-aviso-sigilo"><strong>Inclusão e confidencialidade:</strong> você pode escolher <em>“Prefiro não informar”</em> em qualquer pergunta.</div>
                 <div class="div-grid-3">
-                    <div class="div-card">
-                        <div class="div-card-titulo">1. Como você se declara? (Raça / Cor)</div>
-                        <div class="div-opcoes-grid">
-                            ${renderOpcoes('div-raca', 'raca', ['Branca', 'Preta', 'Parda', 'Amarela', 'Indígena', 'Prefiro não informar'])}
-                        </div>
-                    </div>
-
-                    <div class="div-card">
-                        <div class="div-card-titulo">2. Qual é a sua identidade de gênero?</div>
-                        <div class="div-opcoes-grid">
-                            ${renderOpcoes('div-genero', 'genero', ['Mulher cis', 'Homem cis', 'Mulher trans', 'Homem trans', 'Não binário', 'Prefiro não informar'])}
-                        </div>
-                    </div>
-
-                    <div class="div-card">
-                        <div class="div-card-titulo">3. Você é uma pessoa com deficiência (PCD)?</div>
-                        <div class="div-opcoes-wrap">
-                            ${renderOpcoes('div-pcd', 'pcd', ['Sim', 'Não', 'Prefiro não informar'])}
-                        </div>
-                    </div>
+                    <div class="div-card"><div class="div-card-titulo">1. Raça / Cor</div><div class="div-opcoes-grid">${renderOpcoes('div-raca', 'raca', ['Branca', 'Preta', 'Parda', 'Amarela', 'Indígena', 'Prefiro não informar'])}</div></div>
+                    <div class="div-card"><div class="div-card-titulo">2. Identidade de gênero</div><div class="div-opcoes-grid">${renderOpcoes('div-genero', 'genero', ['Mulher cis', 'Homem cis', 'Mulher trans', 'Homem trans', 'Não binário', 'Prefiro não informar'])}</div></div>
+                    <div class="div-card"><div class="div-card-titulo">3. PCD</div><div class="div-opcoes-wrap">${renderOpcoes('div-pcd', 'pcd', ['Sim', 'Não', 'Prefiro não informar'])}</div></div>
                 </div>
-
                 <div class="div-grid-2">
-                    <div class="div-card">
-                        <div class="div-card-titulo">4. Qual é a sua faixa etária?</div>
-                        <div class="div-opcoes-wrap">
-                            ${renderOpcoes('div-idade', 'faixaEtaria', ['Menos de 18 anos', '18 a 24 anos', '25 a 34 anos', '35 a 44 anos', '45 a 54 anos', '55 anos ou mais'])}
-                        </div>
-                    </div>
-
-                    <div class="div-card">
-                        <div class="div-card-titulo">5. Qual é a sua orientação sexual?</div>
-                        <div class="div-opcoes-wrap">
-                            ${renderOpcoes('div-orientacao', 'orientacao', ['Heterossexual', 'Homossexual', 'Bissexual', 'Assexual', 'Outro', 'Prefiro não informar'])}
-                        </div>
-                    </div>
+                    <div class="div-card"><div class="div-card-titulo">4. Faixa etária</div><div class="div-opcoes-wrap">${renderOpcoes('div-idade', 'faixaEtaria', ['Menos de 18 anos', '18 a 24 anos', '25 a 34 anos', '35 a 44 anos', '45 a 54 anos', '55 anos ou mais'])}</div></div>
+                    <div class="div-card"><div class="div-card-titulo">5. Orientação sexual</div><div class="div-opcoes-wrap">${renderOpcoes('div-orientacao', 'orientacao', ['Heterossexual', 'Homossexual', 'Bissexual', 'Assexual', 'Outro', 'Prefiro não informar'])}</div></div>
                 </div>
-
                 <div class="div-grid-2">
-                    <div class="div-card">
-                        <div class="div-card-titulo">6. Quais pronomes você prefere?</div>
-                        <div class="div-opcoes-wrap">
-                            ${renderOpcoes('div-pronomes', 'pronomes', ['Ela / Dela', 'Ele / Dele', 'Elu / Delu', 'Qualquer pronome', 'Prefiro não informar'])}
-                        </div>
-                    </div>
-
-                    <div class="div-card">
-                        <div class="div-card-titulo">7. Precisa de alguma adaptação ou recurso de acessibilidade? (Opcional)</div>
-                        <input
-                            type="text"
-                            id="div-acessibilidade"
-                            class="div-input-acessibilidade"
-                            placeholder="Ex: intérprete de Libras, leitor de tela, ergonomia específica..."
-                            value="${div.acessibilidade || ''}"
-                        >
-                    </div>
+                    <div class="div-card"><div class="div-card-titulo">6. Pronomes</div><div class="div-opcoes-wrap">${renderOpcoes('div-pronomes', 'pronomes', ['Ela / Dela', 'Ele / Dele', 'Elu / Delu', 'Qualquer pronome', 'Prefiro não informar'])}</div></div>
+                    <div class="div-card"><div class="div-card-titulo">7. Acessibilidade (Opcional)</div><input type="text" id="div-acessibilidade" class="div-input-acessibilidade" value="${div.acessibilidade || ''}"></div>
                 </div>
             `;
 
-            const rodapePrincipal = formEl.querySelector('.acoes-formulario');
-            const secaoBloco = formEl.querySelector('.secao-form-bloco');
-
-            if (secaoBloco) {
-                secaoBloco.appendChild(containerDiv);
-            } else if (rodapePrincipal) {
-                formEl.insertBefore(containerDiv, rodapePrincipal);
-            } else {
-                formEl.appendChild(containerDiv);
-            }
+            const rodape = formEl.querySelector('.acoes-formulario');
+            const bloco = formEl.querySelector('.secao-form-bloco');
+            if (bloco) bloco.appendChild(containerDiv);
+            else if (rodape) formEl.insertBefore(containerDiv, rodape);
+            else formEl.appendChild(containerDiv);
 
             containerDiv.querySelectorAll('input[type="radio"]').forEach(radio => {
                 radio.addEventListener('change', () => {
-                    const mesmoGrupo = containerDiv.querySelectorAll(`input[name="${radio.name}"]`);
-                    mesmoGrupo.forEach(item => {
-                        const pill = item.closest('.div-pill-opcao');
-                        if (pill) {
-                            pill.classList.toggle('selecionada', item.checked);
-                        }
+                    containerDiv.querySelectorAll(`input[name="${radio.name}"]`).forEach(item => {
+                        item.closest('.div-pill-opcao')?.classList.toggle('selecionada', item.checked);
                     });
                     salvarDadosDaEtapaAtual(formEl);
                 });
             });
-
-            const inputAcess = containerDiv.querySelector('#div-acessibilidade');
-            if (inputAcess) {
-                inputAcess.addEventListener('input', () => salvarDadosDaEtapaAtual(formEl));
-            }
+            containerDiv.querySelector('#div-acessibilidade')?.addEventListener('input', () => salvarDadosDaEtapaAtual(formEl));
         }
 
-        function validarCamposObrigatorios(formEl, idsObrigatorios, mensagemErro) {
+        let alertaErroEl = null;
+        let formularioAtualEl = null;
+        let usuarioInteragiu = false;
+        let salvandoNoServidor = false;
+
+        function exibirErro(mensagem) {
+            const alvo = alertaErroEl || alertaErroAtivoEl;
+            if (!alvo) {
+                console.warn(mensagem);
+                return;
+            }
+            const span = alvo.querySelector('#texto-alerta-erro');
+            if (span) span.textContent = mensagem;
+            alvo.style.display = 'flex';
+            alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function validarCamposObrigatorios(formEl, ids, msg) {
             let valido = true;
-
-            idsObrigatorios.forEach(id => {
+            ids.forEach(id => {
                 const el = formEl.querySelector(`#${id}`);
-                const grupo = el ? el.closest('.grupo-campo') : null;
-                if (grupo) grupo.classList.remove('erro-campo');
-
-                if (el && !el.value.trim()) {
+                const grupo = el?.closest('.grupo-campo');
+                grupo?.classList.remove('erro-campo');
+                if (el && !String(el.value || '').trim()) {
                     valido = false;
-                    if (grupo) grupo.classList.add('erro-campo');
+                    grupo?.classList.add('erro-campo');
                 }
             });
-
             if (!valido) {
-                exibirErro(mensagemErro);
-            } else if (alertaErroEl) {
-                alertaErroEl.style.display = 'none';
+                exibirErro(msg);
+            } else {
+                const alertaAtual = alertaErroEl || alertaErroAtivoEl;
+                if (alertaAtual) alertaAtual.style.display = 'none';
             }
-
             return valido;
         }
 
-        function configurarLimpezaErroAoDigitar(formEl, idsCampos) {
-            idsCampos.forEach(id => {
+        function configurarLimpezaErroAoDigitar(formEl, ids) {
+            ids.forEach(id => {
                 const el = formEl.querySelector(`#${id}`);
                 if (!el) return;
-
                 const limpar = () => {
-                    const grupo = el.closest('.grupo-campo');
-                    if (grupo && el.value.trim()) {
-                        grupo.classList.remove('erro-campo');
-                    }
+                    if (String(el.value || '').trim()) el.closest('.grupo-campo')?.classList.remove('erro-campo');
                 };
-
                 el.addEventListener('input', limpar);
                 el.addEventListener('change', limpar);
             });
         }
 
         function configurarEstadoAtualOuCursando(formEl, { checkboxId, inputFimId, placeholderAtivo, textoAtual, selectSituacaoId, valorSituacaoAtual }) {
-            const checkbox = formEl.querySelector(`#${checkboxId}`);
-            const inputFim = formEl.querySelector(`#${inputFimId}`);
-            const selectSituacao = selectSituacaoId ? formEl.querySelector(`#${selectSituacaoId}`) : null;
-
-            if (!checkbox || !inputFim) return;
-
+            const chk = formEl.querySelector(`#${checkboxId}`);
+            const fim = formEl.querySelector(`#${inputFimId}`);
+            const sit = selectSituacaoId ? formEl.querySelector(`#${selectSituacaoId}`) : null;
+            if (!chk || !fim) return;
             const atualizar = () => {
-                const ativo = checkbox.checked;
-                const grupoFim = inputFim.closest('.grupo-campo');
-                const wrapperFim = inputFim.closest('.input-wrapper');
-                const iconeFim = wrapperFim ? wrapperFim.querySelector('.icone-dir') : null;
-
-                inputFim.disabled = ativo;
-
-                if (ativo) {
-                    inputFim.value = '';
-                    inputFim.placeholder = textoAtual;
-                    if (grupoFim) grupoFim.classList.remove('erro-campo');
-                    if (iconeFim) iconeFim.classList.add('icone-desabilitado');
-                    if (selectSituacao && valorSituacaoAtual && (!selectSituacao.value || selectSituacao.value === 'Concluído')) {
-                        selectSituacao.value = valorSituacaoAtual;
-                        const grupoSit = selectSituacao.closest('.grupo-campo');
-                        if (grupoSit) grupoSit.classList.remove('erro-campo');
+                fim.disabled = chk.checked;
+                if (chk.checked) {
+                    fim.value = '';
+                    fim.title = textoAtual;
+                    fim.closest('.grupo-campo')?.classList.remove('erro-campo');
+                    if (sit && valorSituacaoAtual && (!sit.value || sit.value === 'Concluído')) {
+                        sit.value = valorSituacaoAtual;
+                        sit.closest('.grupo-campo')?.classList.remove('erro-campo');
                     }
                 } else {
-                    inputFim.placeholder = placeholderAtivo;
-                    if (iconeFim) iconeFim.classList.remove('icone-desabilitado');
+                    fim.title = placeholderAtivo;
                 }
             };
-
-            checkbox.addEventListener('change', atualizar);
+            chk.addEventListener('change', atualizar);
             atualizar();
         }
 
         function adicionarFormacaoDoFormulario(formEl) {
-            const obrigatoriosFormacao = [
-                'f-instituicao',
-                'f-curso',
-                'f-grau',
-                'f-situacao',
-                'f-inicio'
-            ];
-
-            if (!validarCamposObrigatorios(
-                formEl,
-                obrigatoriosFormacao,
-                'Existem campos obrigatórios não preenchidos. Verifique os itens destacados em vermelho.'
-            )) {
-                return;
-            }
-
-            const instEl = formEl.querySelector('#f-instituicao');
-            const cursoEl = formEl.querySelector('#f-curso');
-            const grauEl = formEl.querySelector('#f-grau');
-            const sitEl = formEl.querySelector('#f-situacao');
-            const iniEl = formEl.querySelector('#f-inicio');
-            const fimEl = formEl.querySelector('#f-fim');
-            const cursandoEl = formEl.querySelector('#f-cursando');
-            const obsEl = formEl.querySelector('#f-obs');
-
-            const inst = instEl ? instEl.value.trim() : '';
-            const curso = cursoEl ? cursoEl.value.trim() : '';
-            const grau = grauEl ? grauEl.value.trim() : '';
-            const sit = sitEl ? sitEl.value : '';
-            const ini = iniEl ? iniEl.value.trim() : '';
-            const fim = fimEl ? fimEl.value.trim() : '';
-            const cursando = cursandoEl ? cursandoEl.checked : false;
-            const obs = obsEl ? obsEl.value.trim() : '';
+            if (!validarCamposObrigatorios(formEl, ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio'], 'Preencha os campos obrigatórios da formação.')) return;
+            const inst = formEl.querySelector('#f-instituicao')?.value.trim() || '';
+            const curso = formEl.querySelector('#f-curso')?.value.trim() || '';
+            const grau = formEl.querySelector('#f-grau')?.value.trim() || '';
+            const sit = formEl.querySelector('#f-situacao')?.value || '';
+            const ini = obterValorDataInput(formEl, 'f-inicio');
+            const fim = obterValorDataInput(formEl, 'f-fim');
+            const cursando = Boolean(formEl.querySelector('#f-cursando')?.checked);
+            const obs = formEl.querySelector('#f-obs')?.value.trim() || '';
 
             state.formacoes.push({
                 titulo: `${curso}${grau ? ` (${grau})` : ''}`,
                 subtitulo: `${inst} • ${sit}${obs ? ` — ${obs}` : ''}`,
-                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`
+                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`,
+                raw: { instituicao: inst, curso, grau, situacao: sit, inicio: ini, fim, cursando, obs }
             });
             persistirEstadoPerfil(state);
-
-            if (instEl) instEl.value = '';
-            if (cursoEl) cursoEl.value = '';
-            if (grauEl) grauEl.value = '';
-            if (sitEl) sitEl.value = '';
-            if (iniEl) iniEl.value = '';
-            if (fimEl) fimEl.value = '';
-            if (cursandoEl) cursandoEl.checked = false;
-            if (obsEl) obsEl.value = '';
-
             renderizarTelaAtual();
         }
 
         function adicionarExperienciaDoFormulario(formEl) {
-            const obrigatoriosExp = [
-                'exp-cargo',
-                'exp-empresa',
-                'exp-contrato',
-                'exp-inicio'
-            ];
-
-            if (!validarCamposObrigatorios(
-                formEl,
-                obrigatoriosExp,
-                'Preencha os campos da experiência antes de adicionar ou deixe-os em branco se for seu primeiro emprego.'
-            )) {
-                return;
-            }
-
-            const cargoEl = formEl.querySelector('#exp-cargo');
-            const empresaEl = formEl.querySelector('#exp-empresa');
-            const locEl = formEl.querySelector('#exp-localizacao');
-            const contratoEl = formEl.querySelector('#exp-contrato');
-            const iniEl = formEl.querySelector('#exp-inicio');
-            const fimEl = formEl.querySelector('#exp-fim');
-            const atualEl = formEl.querySelector('#exp-atual');
-            const obsEl = formEl.querySelector('#exp-obs');
-
-            const cargo = cargoEl ? cargoEl.value.trim() : '';
-            const empresa = empresaEl ? empresaEl.value.trim() : '';
-            const loc = locEl ? locEl.value.trim() : '';
-            const contrato = contratoEl ? contratoEl.value : '';
-            const ini = iniEl ? iniEl.value.trim() : '';
-            const fim = fimEl ? fimEl.value.trim() : '';
-            const atual = atualEl ? atualEl.checked : false;
-            const obs = obsEl ? obsEl.value.trim() : '';
+            if (!validarCamposObrigatorios(formEl, ['exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio'], 'Preencha os campos da experiência antes de adicionar.')) return;
+            const cargo = formEl.querySelector('#exp-cargo')?.value.trim() || '';
+            const empresa = formEl.querySelector('#exp-empresa')?.value.trim() || '';
+            const loc = formEl.querySelector('#exp-localizacao')?.value.trim() || '';
+            const contrato = formEl.querySelector('#exp-contrato')?.value || '';
+            const ini = obterValorDataInput(formEl, 'exp-inicio');
+            const fim = obterValorDataInput(formEl, 'exp-fim');
+            const atual = Boolean(formEl.querySelector('#exp-atual')?.checked);
+            const obs = formEl.querySelector('#exp-obs')?.value.trim() || '';
 
             state.experiencias.push({
                 titulo: `${cargo}${contrato ? ` (${contrato})` : ''}`,
                 subtitulo: `${empresa}${loc ? ` • ${loc}` : ''}${obs ? ` — ${obs}` : ''}`,
-                periodo: `${ini} - ${atual ? 'Trabalho atual' : (fim || 'Não informada')}`
+                periodo: `${ini} - ${atual ? 'Trabalho atual' : (fim || 'Não informada')}`,
+                raw: { cargo, empresa, localizacao: loc, contrato, inicio: ini, fim, atual, obs }
             });
             persistirEstadoPerfil(state);
-
-            if (cargoEl) cargoEl.value = '';
-            if (empresaEl) empresaEl.value = '';
-            if (locEl) locEl.value = '';
-            if (contratoEl) contratoEl.value = '';
-            if (iniEl) iniEl.value = '';
-            if (fimEl) fimEl.value = '';
-            if (atualEl) atualEl.checked = false;
-            if (obsEl) obsEl.value = '';
-
             renderizarTelaAtual();
         }
 
         function adicionarCursoDoFormulario(formEl) {
-            const obrigatoriosCurso = [
-                'c-nome',
-                'c-instituicao',
-                'c-tipo',
-                'c-inicio'
-            ];
-
-            if (!validarCamposObrigatorios(
-                formEl,
-                obrigatoriosCurso,
-                'Preencha os campos do curso/certificado antes de adicionar ou deixe-os em branco.'
-            )) {
-                return;
-            }
-
-            const nomeEl = formEl.querySelector('#c-nome');
-            const instEl = formEl.querySelector('#c-instituicao');
-            const tipoEl = formEl.querySelector('#c-tipo');
-            const iniEl = formEl.querySelector('#c-inicio');
-            const fimEl = formEl.querySelector('#c-fim');
-            const cursandoEl = formEl.querySelector('#c-cursando');
-            const obsEl = formEl.querySelector('#c-obs');
-
-            const nome = nomeEl ? nomeEl.value.trim() : '';
-            const inst = instEl ? instEl.value.trim() : '';
-            const tipo = tipoEl ? tipoEl.value : '';
-            const ini = iniEl ? iniEl.value.trim() : '';
-            const fim = fimEl ? fimEl.value.trim() : '';
-            const cursando = cursandoEl ? cursandoEl.checked : false;
-            const obs = obsEl ? obsEl.value.trim() : '';
+            if (!validarCamposObrigatorios(formEl, ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio'], 'Preencha os campos do curso/certificado antes de adicionar.')) return;
+            const nome = formEl.querySelector('#c-nome')?.value.trim() || '';
+            const inst = formEl.querySelector('#c-instituicao')?.value.trim() || '';
+            const tipo = formEl.querySelector('#c-tipo')?.value || '';
+            const ini = obterValorDataInput(formEl, 'c-inicio');
+            const fim = obterValorDataInput(formEl, 'c-fim');
+            const cursando = Boolean(formEl.querySelector('#c-cursando')?.checked);
+            const obs = formEl.querySelector('#c-obs')?.value.trim() || '';
 
             state.cursos.push({
                 titulo: `${nome}${tipo ? ` (${tipo})` : ''}`,
                 subtitulo: `${inst}${obs ? ` — ${obs}` : ''}`,
-                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`
+                periodo: `${ini} - ${cursando ? 'Cursando atualmente' : (fim || 'Não informada')}`,
+                raw: { nome, instituicao: inst, tipo, inicio: ini, fim, cursando, obs }
             });
             persistirEstadoPerfil(state);
-
-            if (nomeEl) nomeEl.value = '';
-            if (instEl) instEl.value = '';
-            if (tipoEl) tipoEl.value = '';
-            if (iniEl) iniEl.value = '';
-            if (fimEl) fimEl.value = '';
-            if (cursandoEl) cursandoEl.checked = false;
-            if (obsEl) obsEl.value = '';
-
             renderizarTelaAtual();
         }
 
-        const obterBandeiraIdioma = (nomeIdioma) => {
-            const norm = nomeIdioma.toLowerCase().trim();
-            let codigoPais = '';
-
-            if (norm.includes('português') || norm.includes('portugues')) codigoPais = 'br';
-            else if (norm.includes('inglês') || norm.includes('ingles') || norm.includes('english')) codigoPais = 'us';
-            else if (norm.includes('espanhol') || norm.includes('spanish')) codigoPais = 'es';
-            else if (norm.includes('francês') || norm.includes('frances') || norm.includes('french')) codigoPais = 'fr';
-            else if (norm.includes('alemão') || norm.includes('alemao') || norm.includes('german')) codigoPais = 'de';
-            else if (norm.includes('italiano') || norm.includes('italian')) codigoPais = 'it';
-            else if (norm.includes('japonês') || norm.includes('japones') || norm.includes('japanese')) codigoPais = 'jp';
-            else if (norm.includes('mandarim') || norm.includes('chinês') || norm.includes('chines')) codigoPais = 'cn';
-            else if (norm.includes('coreano') || norm.includes('korean')) codigoPais = 'kr';
-            else if (norm.includes('russo') || norm.includes('russian')) codigoPais = 'ru';
-            else if (norm.includes('árabe') || norm.includes('arabe') || norm.includes('arabic')) codigoPais = 'sa';
-            else if (norm.includes('holandês') || norm.includes('holandes') || norm.includes('dutch')) codigoPais = 'nl';
-            else if (norm.includes('sueco') || norm.includes('swedish')) codigoPais = 'se';
-            else if (norm.includes('norueguês') || norm.includes('noruegues')) codigoPais = 'no';
-            else if (norm.includes('dinamarquês') || norm.includes('dinamarques')) codigoPais = 'dk';
-            else if (norm.includes('polonês') || norm.includes('polones')) codigoPais = 'pl';
-            else if (norm.includes('turco') || norm.includes('turkish')) codigoPais = 'tr';
-            else if (norm.includes('grego') || norm.includes('greek')) codigoPais = 'gr';
-            else if (norm.includes('hebraico') || norm.includes('hebrew')) codigoPais = 'il';
-            else if (norm.includes('hindi')) codigoPais = 'in';
-            else if (norm.includes('bengali')) codigoPais = 'bd';
-            else if (norm.includes('tailandês') || norm.includes('tailandes')) codigoPais = 'th';
-            else if (norm.includes('vietnamita')) codigoPais = 'vn';
-            else if (norm.includes('indonésio') || norm.includes('indonesio')) codigoPais = 'id';
-            else if (norm.includes('malaio')) codigoPais = 'my';
-            else if (norm.includes('húngaro') || norm.includes('hungaro')) codigoPais = 'hu';
-            else if (norm.includes('tcheco')) codigoPais = 'cz';
-            else if (norm.includes('romeno')) codigoPais = 'ro';
-            else if (norm.includes('finlandês') || norm.includes('finlandes')) codigoPais = 'fi';
-            else if (norm.includes('ucraniano')) codigoPais = 'ua';
-
-            if (codigoPais) {
-                return `<img src="https://flagcdn.com/w80/${codigoPais}.png" alt="${nomeIdioma}" class="bandeira-idioma-img">`;
-            }
-
-            return `<span class="bandeira-idioma-fallback">🌐</span>`;
-        };
-
         function adicionarIdiomaDoFormulario(formEl) {
-            if (!validarCamposObrigatorios(
-                formEl,
-                ['i-idioma', 'i-nivel'],
-                'Selecione o idioma e o nível de proficiência antes de adicionar.'
-            )) {
+            if (!validarCamposObrigatorios(formEl, ['i-idioma', 'i-nivel'], 'Selecione o idioma e o nível antes de adicionar.')) return;
+            const idioma = String(formEl.querySelector('#i-idioma')?.value || '').trim();
+            const nivel = String(formEl.querySelector('#i-nivel')?.value || '').trim();
+
+            const jaExiste = (state.idiomas || []).some((item) => {
+                const raw = item?.raw || {};
+                const nomeExistente = String(raw.idioma || item?.nome || '').trim().toLowerCase();
+                return nomeExistente && nomeExistente === idioma.toLowerCase();
+            });
+
+            if (jaExiste) {
+                exibirErro('Este idioma já foi adicionado à lista.');
                 return;
             }
 
-            const idiomaEl = formEl.querySelector('#i-idioma');
-            const nivelEl = formEl.querySelector('#i-nivel');
-            const idioma = idiomaEl ? idiomaEl.value.trim() : '';
-            const nivel = nivelEl ? nivelEl.value : '';
-
             const bandeiraImg = obterBandeiraIdioma(idioma);
+
             state.idiomas.push({
                 titulo: `<div class="item-idioma-conteudo">${bandeiraImg}<span>${idioma}</span></div>`,
-                subtitulo: `Nível: ${nivel}`
+                subtitulo: `Nível: ${nivel}`,
+                raw: { idioma, nivel }
             });
             persistirEstadoPerfil(state);
-
-            if (idiomaEl) idiomaEl.value = '';
-            if (nivelEl) nivelEl.value = '';
-
             renderizarTelaAtual();
         }
 
         function adicionarHabilidadeDoFormulario(formEl) {
-            if (!validarCamposObrigatorios(
-                formEl,
-                ['h-habilidade'],
-                'Digite uma habilidade antes de adicionar.'
-            )) {
-                return;
-            }
-
-            const habEl = formEl.querySelector('#h-habilidade');
-            const hab = habEl ? habEl.value.trim() : '';
-
-            state.habilidades.push({
-                titulo: hab
-            });
+            if (!validarCamposObrigatorios(formEl, ['h-habilidade'], 'Digite uma habilidade antes de adicionar.')) return;
+            const hab = formEl.querySelector('#h-habilidade')?.value.trim() || '';
+            state.habilidades.push({ titulo: hab, raw: { nome: hab } });
             persistirEstadoPerfil(state);
-
-            if (habEl) habEl.value = '';
-
             renderizarTelaAtual();
         }
 
-        function montarControlesListaDinamica(formEl, {
-            idPrefix,
-            textoBotaoAdicionar,
-            tituloLista,
-            textoVazio,
-            itens,
-            camposLimpar,
-            checkboxAtualId,
-            onAdicionar,
-            onRemover
-        }) {
+        function montarControlesListaDinamica(formEl, { idPrefix, textoBotaoAdicionar, tituloLista, textoVazio, itens, camposLimpar, checkboxAtualId, onAdicionar, onRemover }) {
             const secaoAlvo = formEl.querySelector('.secao-form-bloco') || formEl;
             const rodapePrincipal = formEl.querySelector('.acoes-formulario');
 
-            const jaTemBotaoAdicionar = Array.from(formEl.querySelectorAll('button')).some(
-                btn => btn.textContent && btn.textContent.toLowerCase().includes(textoBotaoAdicionar.toLowerCase())
-            );
-
-            if (!jaTemBotaoAdicionar) {
+            if (!Array.from(formEl.querySelectorAll('button')).some(btn => btn.textContent?.toLowerCase().includes(textoBotaoAdicionar.toLowerCase()))) {
                 const barraAcoes = document.createElement('div');
                 barraAcoes.className = 'acoes-formacao-lista';
 
@@ -925,27 +960,20 @@ export function renderMeusDados() {
                     camposLimpar.forEach(id => {
                         const el = formEl.querySelector(`#${id}`);
                         if (el) el.value = '';
-                        const grupo = el ? el.closest('.grupo-campo') : null;
-                        if (grupo) grupo.classList.remove('erro-campo');
+                        el?.closest('.grupo-campo')?.classList.remove('erro-campo');
                     });
                     if (checkboxAtualId) {
                         const chk = formEl.querySelector(`#${checkboxAtualId}`);
-                        if (chk) {
-                            chk.checked = false;
-                            chk.dispatchEvent(new Event('change'));
-                        }
+                        if (chk) { chk.checked = false; chk.dispatchEvent(new Event('change')); }
                     }
-                    if (alertaErroEl) alertaErroEl.style.display = 'none';
+                    const alertaAtual = alertaErroEl || alertaErroAtivoEl;
+                    if (alertaAtual) alertaAtual.style.display = 'none';
                 });
 
                 barraAcoes.appendChild(btnAdd);
                 barraAcoes.appendChild(btnLimpar);
-
-                if (rodapePrincipal) {
-                    formEl.insertBefore(barraAcoes, rodapePrincipal);
-                } else {
-                    secaoAlvo.appendChild(barraAcoes);
-                }
+                if (rodapePrincipal) formEl.insertBefore(barraAcoes, rodapePrincipal);
+                else secaoAlvo.appendChild(barraAcoes);
             }
 
             const listaId = `lista-itens-${idPrefix}`;
@@ -959,7 +987,7 @@ export function renderMeusDados() {
                 tituloEl.textContent = `${tituloLista} (${itens.length})`;
                 containerLista.appendChild(tituloEl);
 
-                if (itens.length === 0) {
+                if (!itens.length) {
                     const vazio = document.createElement('p');
                     vazio.className = 'lista-itens-vazio';
                     vazio.textContent = textoVazio;
@@ -968,49 +996,38 @@ export function renderMeusDados() {
                     itens.forEach((item, idx) => {
                         const card = document.createElement('div');
                         card.className = 'card-item-adicionado';
-
-                        const info = document.createElement('div');
-                        info.innerHTML = `
-                            <div class="item-adicionado-titulo">${item.titulo}</div>
-                            ${item.subtitulo ? `<div class="item-adicionado-subtitulo">${item.subtitulo}</div>` : ''}
-                            ${item.periodo ? `<div class="item-adicionado-periodo">${item.periodo}</div>` : ''}
+                        card.innerHTML = `
+                            <div>
+                                <div class="item-adicionado-titulo">${item.titulo}</div>
+                                ${item.subtitulo ? `<div class="item-adicionado-subtitulo">${item.subtitulo}</div>` : ''}
+                                ${item.periodo ? `<div class="item-adicionado-periodo">${item.periodo}</div>` : ''}
+                            </div>
                         `;
-
                         const btnRemover = document.createElement('button');
                         btnRemover.type = 'button';
                         btnRemover.className = 'btn-remover-item';
                         btnRemover.textContent = 'Remover';
                         btnRemover.addEventListener('click', () => onRemover(idx));
-
-                        card.appendChild(info);
                         card.appendChild(btnRemover);
                         containerLista.appendChild(card);
                     });
                 }
 
-                if (rodapePrincipal) {
-                    formEl.insertBefore(containerLista, rodapePrincipal);
-                } else {
-                    secaoAlvo.appendChild(containerLista);
-                }
+                if (rodapePrincipal) formEl.insertBefore(containerLista, rodapePrincipal);
+                else secaoAlvo.appendChild(containerLista);
             }
         }
 
         function aplicarMascarasNaTela(formEl) {
-            const mapa = [
+            [
                 { id: 'input-cpf', fn: mascaras.cpf },
                 { id: 'input-rg', fn: mascaras.rg },
                 { id: 'input-cep', fn: mascaras.cep },
                 { id: 'input-celular', fn: mascaras.celular },
                 { id: 'input-telefone', fn: mascaras.telefone }
-            ];
-            mapa.forEach(({ id, fn }) => {
+            ].forEach(({ id, fn }) => {
                 const el = formEl.querySelector(`#${id}`);
-                if (el) {
-                    el.addEventListener('input', (e) => {
-                        e.target.value = fn(e.target.value);
-                    });
-                }
+                if (el) el.addEventListener('input', (e) => { e.target.value = fn(e.target.value); });
             });
             configurarCamposData(formEl);
         }
@@ -1018,523 +1035,247 @@ export function renderMeusDados() {
         function configurarViaCep(formEl) {
             const inputCep = formEl.querySelector('#input-cep');
             if (!inputCep) return;
-
             inputCep.addEventListener('input', async (e) => {
                 const cepLimpo = e.target.value.replace(/\D/g, '');
-                if (cepLimpo.length === 8) {
-                    const inputLog = formEl.querySelector('#input-logradouro');
-                    const inputNum = formEl.querySelector('#input-numero');
-                    const selBairro = formEl.querySelector('#select-bairro');
-                    const selCidade = formEl.querySelector('#select-cidade');
-                    const selEstado = formEl.querySelector('#select-estado');
-
-                    if (inputLog) inputLog.value = 'Buscando endereço...';
-
-                    try {
-                        const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
-                        const dados = await resp.json();
-
-                        if (!dados.erro) {
-                            if (inputLog) inputLog.value = dados.logradouro || '';
-                            if (dados.bairro && selBairro) {
-                                selBairro.innerHTML = `<option value="${dados.bairro}" selected>${dados.bairro}</option>`;
-                            }
-                            if (dados.localidade && selCidade) {
-                                selCidade.innerHTML = `<option value="${dados.localidade}" selected>${dados.localidade}</option>`;
-                            }
-                            if (dados.uf && selEstado) {
-                                selEstado.value = dados.uf;
-                            }
-                            salvarDadosDaEtapaAtual(formEl);
-                            if (inputNum) inputNum.focus();
-                        } else {
-                            if (inputLog) inputLog.value = '';
-                            exibirErro('CEP não encontrado.');
-                        }
-                    } catch (err) {
+                if (cepLimpo.length !== 8) return;
+                const inputLog = formEl.querySelector('#input-logradouro');
+                const inputNum = formEl.querySelector('#input-numero');
+                const selBairro = formEl.querySelector('#select-bairro');
+                const selCidade = formEl.querySelector('#select-cidade');
+                const selEstado = formEl.querySelector('#select-estado');
+                if (inputLog) inputLog.value = 'Buscando endereço...';
+                try {
+                    const dados = await (await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`)).json();
+                    if (!dados.erro) {
+                        if (inputLog) inputLog.value = dados.logradouro || '';
+                        if (dados.bairro && selBairro) selBairro.innerHTML = `<option value="${dados.bairro}" selected>${dados.bairro}</option>`;
+                        if (dados.localidade && selCidade) selCidade.innerHTML = `<option value="${dados.localidade}" selected>${dados.localidade}</option>`;
+                        if (dados.uf && selEstado) selEstado.value = dados.uf;
+                        salvarDadosDaEtapaAtual(formEl);
+                        inputNum?.focus();
+                    } else {
                         if (inputLog) inputLog.value = '';
-                        exibirErro('Erro ao consultar o CEP. Verifique sua conexão.');
+                        exibirErro('CEP não encontrado.');
                     }
+                } catch (_) {
+                    if (inputLog) inputLog.value = '';
+                    exibirErro('Erro ao consultar o CEP.');
                 }
             });
         }
 
         function salvarDadosDaEtapaAtual(formEl) {
             if (!formEl) return;
-            const val = (id) => {
-                const el = formEl.querySelector(`#${id}`);
-                return el ? el.value.trim() : '';
-            };
-
+            const val = (id) => formEl.querySelector(`#${id}`)?.value.trim() || '';
             if (state.etapaAtual === 1) {
-                state.dadosPessoais.nome = val('input-nome');
-                state.dadosPessoais.nascimento = val('input-nascimento');
-                state.dadosPessoais.genero = val('select-genero');
-                state.dadosPessoais.estadoCivil = val('select-estado-civil');
-                state.dadosPessoais.cpf = val('input-cpf');
-                state.dadosPessoais.rg = val('input-rg');
-                state.dadosPessoais.email = val('input-email');
-                state.dadosPessoais.celular = val('input-celular');
-                state.dadosPessoais.telefone = val('input-telefone');
-                state.dadosPessoais.linkedin = val('input-linkedin');
-                state.dadosPessoais.portfolio = val('input-portfolio');
-                state.dadosPessoais.cep = val('input-cep');
-                state.dadosPessoais.logradouro = val('input-logradouro');
-                state.dadosPessoais.numero = val('input-numero');
-                state.dadosPessoais.complemento = val('input-complemento');
-                state.dadosPessoais.bairro = val('select-bairro');
-                state.dadosPessoais.cidade = val('select-cidade');
-                state.dadosPessoais.estado = val('select-estado');
+                state.dadosPessoais = {
+                    ...state.dadosPessoais,
+                    nome: val('input-nome'),
+                    nascimento: obterValorDataInput(formEl, 'input-nascimento'),
+                    genero: val('select-genero'),
+                    estadoCivil: val('select-estado-civil'),
+                    cpf: val('input-cpf'),
+                    rg: val('input-rg'),
+                    email: val('input-email'),
+                    celular: val('input-celular'),
+                    telefone: val('input-telefone'),
+                    linkedin: val('input-linkedin'),
+                    portfolio: val('input-portfolio'),
+                    cep: val('input-cep'),
+                    logradouro: val('input-logradouro'),
+                    numero: val('input-numero'),
+                    complemento: val('input-complemento'),
+                    bairro: val('select-bairro'),
+                    cidade: val('select-cidade'),
+                    estado: val('select-estado')
+                };
             } else if (state.etapaAtual === 7) {
-                const raca = formEl.querySelector('input[name="div-raca"]:checked');
-                const genero = formEl.querySelector('input[name="div-genero"]:checked');
-                const pcd = formEl.querySelector('input[name="div-pcd"]:checked');
-                const idade = formEl.querySelector('input[name="div-idade"]:checked');
-                const orientacao = formEl.querySelector('input[name="div-orientacao"]:checked');
-                const pronomes = formEl.querySelector('input[name="div-pronomes"]:checked');
-                const acessibilidade = formEl.querySelector('#div-acessibilidade');
+                const raca = formEl.querySelector('input[name="div-raca"]:checked')?.value;
+                const genero = formEl.querySelector('input[name="div-genero"]:checked')?.value;
+                const pcd = formEl.querySelector('input[name="div-pcd"]:checked')?.value;
+                const idade = formEl.querySelector('input[name="div-idade"]:checked')?.value;
+                const orientacao = formEl.querySelector('input[name="div-orientacao"]:checked')?.value;
+                const pronomes = formEl.querySelector('input[name="div-pronomes"]:checked')?.value;
+                const acessibilidade = formEl.querySelector('#div-acessibilidade')?.value.trim();
 
-                if (raca) state.diversidade.raca = raca.value;
-                if (genero) state.diversidade.genero = genero.value;
-                if (pcd) state.diversidade.pcd = pcd.value;
-                if (idade) state.diversidade.faixaEtaria = idade.value;
-                if (orientacao) state.diversidade.orientacao = orientacao.value;
-                if (pronomes) state.diversidade.pronomes = pronomes.value;
-                if (acessibilidade) state.diversidade.acessibilidade = acessibilidade.value.trim();
+                state.diversidade = {
+                    raca: raca ?? state.diversidade.raca,
+                    genero: genero ?? state.diversidade.genero,
+                    pcd: pcd ?? state.diversidade.pcd,
+                    faixaEtaria: idade ?? state.diversidade.faixaEtaria,
+                    orientacao: orientacao ?? state.diversidade.orientacao,
+                    pronomes: pronomes ?? state.diversidade.pronomes,
+                    acessibilidade: acessibilidade !== undefined ? acessibilidade : state.diversidade.acessibilidade
+                };
             }
-
             persistirEstadoPerfil(state);
+            atualizarSidebarCandidato();
         }
 
         function agendarSalvamentoAutomatico(formEl, onSalvo) {
             if (timerAutosave) clearTimeout(timerAutosave);
             timerAutosave = setTimeout(() => {
                 salvarDadosDaEtapaAtual(formEl);
-                if (typeof onSalvo === 'function') {
-                    onSalvo();
-                }
+                onSalvo?.();
             }, 350);
         }
 
-        const iconeCalendario = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
         const iconeLinkedin = `<svg width="15" height="15" viewBox="0 0 24 24" fill="#0a66c2"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>`;
         const iconeLink = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
 
         function obterConfigFormularioPorEtapa(etapaId) {
+            const dp = state.dadosPessoais;
             if (etapaId === 1) {
-                const dp = state.dadosPessoais;
                 return {
                     mostrarBotaoVoltar: false,
                     textoContinuar: 'Continuar',
                     secoes: [
                         {
                             titulo: 'Dados pessoais',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
                             comFoto: true,
                             fotoUrl: dp.fotoUrl,
-                            onFotoChange: (url) => {
-                                state.dadosPessoais.fotoUrl = url;
-                                persistirEstadoPerfil(state);
-                            },
+                            onFotoChange: (url) => { state.dadosPessoais.fotoUrl = url; persistirEstadoPerfil(state); },
                             linhas: [
                                 [
-                                    { id: 'input-nome', label: 'Nome completo', placeholder: 'Digite seu nome completo', valor: dp.nome, obrigatorio: true },
-                                    { id: 'input-nascimento', label: 'Data de nascimento', placeholder: 'dd/mm/aaaa', valor: dp.nascimento, maxLength: 10, obrigatorio: true, iconeDireita: iconeCalendario },
+                                    { id: 'input-nome', label: 'Nome completo', valor: dp.nome, obrigatorio: true },
+                                    { id: 'input-nascimento', label: 'Data de nascimento', tipo: 'date', valor: formatarDataParaISO(dp.nascimento), obrigatorio: true },
                                     { id: 'select-genero', label: 'Gênero', tipo: 'select', valor: dp.genero, opcoes: ['Feminino', 'Masculino', 'Não binário', 'Prefiro não informar'], obrigatorio: true }
                                 ],
                                 [
                                     { id: 'select-estado-civil', label: 'Estado civil', tipo: 'select', valor: dp.estadoCivil, opcoes: ['Solteiro(a)', 'Casado(a)', 'Divorciado(a)', 'Viúvo(a)'], obrigatorio: true },
-                                    { id: 'input-cpf', label: 'CPF', placeholder: '000.000.000-00', valor: dp.cpf, maxLength: 14, obrigatorio: true },
-                                    { id: 'input-rg', label: 'RG', placeholder: '00.000.000-0', valor: dp.rg, maxLength: 12, obrigatorio: true }
+                                    { id: 'input-cpf', label: 'CPF', valor: dp.cpf, maxLength: 14, obrigatorio: true },
+                                    { id: 'input-rg', label: 'RG', valor: dp.rg, maxLength: 12, obrigatorio: true }
                                 ],
                                 [
-                                    { id: 'input-email', label: 'E-mail', tipo: 'email', placeholder: 'seuemail@example.com', valor: dp.email, obrigatorio: true },
-                                    { id: 'input-celular', label: 'Celular', placeholder: '(00) 00000-0000', valor: dp.celular, maxLength: 15, obrigatorio: true },
-                                    { id: 'input-telefone', label: 'Telefone (opcional)', placeholder: '(00) 0000-0000', valor: dp.telefone, maxLength: 14 }
+                                    { id: 'input-email', label: 'E-mail', tipo: 'email', valor: dp.email, obrigatorio: true },
+                                    { id: 'input-celular', label: 'Celular', valor: dp.celular, maxLength: 15, obrigatorio: true },
+                                    { id: 'input-telefone', label: 'Telefone (opcional)', valor: dp.telefone, maxLength: 14 }
                                 ],
                                 [
-                                    { id: 'input-linkedin', label: 'LinkedIn (opcional)', placeholder: 'https://www.linkedin.com/in/seu-perfil', valor: dp.linkedin, iconeEsquerda: iconeLinkedin },
-                                    { id: 'input-portfolio', label: 'Portfólio (opcional)', placeholder: 'https://seuportfolio.com', valor: dp.portfolio, iconeEsquerda: iconeLink }
+                                    { id: 'input-linkedin', label: 'LinkedIn (opcional)', valor: dp.linkedin, iconeEsquerda: iconeLinkedin },
+                                    { id: 'input-portfolio', label: 'Portfólio (opcional)', valor: dp.portfolio, iconeEsquerda: iconeLink }
                                 ]
                             ]
                         },
                         {
                             titulo: 'Endereço',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
                             linhas: [
                                 [
-                                    { id: 'input-cep', label: 'CEP', placeholder: '00000-000', valor: dp.cep, maxLength: 9, obrigatorio: true },
-                                    { id: 'input-logradouro', label: 'Logradouro', placeholder: 'Rua, Avenida, etc.', valor: dp.logradouro, obrigatorio: true },
-                                    { id: 'input-numero', label: 'Número', placeholder: 'Nº', valor: dp.numero, obrigatorio: true },
-                                    { id: 'input-complemento', label: 'Complemento', placeholder: 'Apto, Bloco, Sala, etc.', valor: dp.complemento }
+                                    { id: 'input-cep', label: 'CEP', valor: dp.cep, maxLength: 9, obrigatorio: true },
+                                    { id: 'input-logradouro', label: 'Logradouro', valor: dp.logradouro, obrigatorio: true },
+                                    { id: 'input-numero', label: 'Número', valor: dp.numero, obrigatorio: true },
+                                    { id: 'input-complemento', label: 'Complemento', valor: dp.complemento }
                                 ],
                                 [
-                                    { id: 'select-bairro', label: 'Bairro', tipo: 'select', placeholder: 'Selecione o bairro...', valor: dp.bairro, opcoes: dp.bairro ? [dp.bairro, 'Centro', 'Campolim', 'Jardim Europa'] : ['Centro', 'Campolim', 'Jardim Europa'], obrigatorio: true },
-                                    { id: 'select-cidade', label: 'Cidade', tipo: 'select', placeholder: 'Selecione a cidade...', valor: dp.cidade, opcoes: dp.cidade ? [dp.cidade, 'Sorocaba', 'Votorantim', 'São Paulo'] : ['Sorocaba', 'Votorantim', 'São Paulo'], obrigatorio: true },
-                                    { id: 'select-estado', label: 'Estado', tipo: 'select', placeholder: 'Selecione', valor: dp.estado, opcoes: ['SP', 'RJ', 'MG', 'PR', 'SC', 'RS', 'BA', 'PE', 'CE', 'DF'], obrigatorio: true }
+                                    { id: 'select-bairro', label: 'Bairro', tipo: 'select', valor: dp.bairro, opcoes: dp.bairro ? [dp.bairro, 'Centro', 'Campolim', 'Jardim Europa'] : ['Centro', 'Campolim', 'Jardim Europa'], obrigatorio: true },
+                                    { id: 'select-cidade', label: 'Cidade', tipo: 'select', valor: dp.cidade, opcoes: dp.cidade ? [dp.cidade, 'Sorocaba', 'Votorantim', 'São Paulo'] : ['Sorocaba', 'Votorantim', 'São Paulo'], obrigatorio: true },
+                                    { id: 'select-estado', label: 'Estado', tipo: 'select', valor: dp.estado, opcoes: ['SP', 'RJ', 'MG', 'PR', 'SC', 'RS', 'BA', 'PE', 'CE', 'DF'], obrigatorio: true }
                                 ]
                             ]
                         }
                     ]
                 };
             }
-
-            if (etapaId === 2) {
-                return {
-                    mostrarBotaoVoltar: true,
-                    textoContinuar: 'Continuar',
-                    secoes: [
-                        {
-                            titulo: 'Formação Acadêmica',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`,
-                            linhas: [
-                                [
-                                    { id: 'f-instituicao', label: 'Instituição de ensino', placeholder: 'Nome da instituição...', obrigatorio: true },
-                                    { id: 'f-curso', label: 'Curso', placeholder: 'Nome do curso...', obrigatorio: true }
-                                ],
-                                [
-                                    { id: 'f-grau', label: 'Grau acadêmico', placeholder: 'Ex: Bacharelado, Técnico...', obrigatorio: true },
-                                    { id: 'f-situacao', label: 'Situação', tipo: 'select', opcoes: ['Concluído', 'Cursando', 'Trancado'], obrigatorio: true },
-                                    { id: 'f-inicio', label: 'Data de início', placeholder: 'dd/mm/aaaa', maxLength: 10, obrigatorio: true, iconeDireita: iconeCalendario },
-                                    { id: 'f-fim', label: 'Data de conclusão', placeholder: 'dd/mm/aaaa', maxLength: 10, iconeDireita: iconeCalendario }
-                                ],
-                                [
-                                    { id: 'f-cursando', label: 'Cursando atualmente', tipo: 'checkbox' }
-                                ],
-                                [
-                                    { id: 'f-obs', label: 'Descrição / Observação', tipo: 'textarea', placeholder: 'Escreva aqui a descrição ou observação...' }
-                                ]
-                            ],
-                            botaoAdicionar: {
-                                texto: 'Adicionar formação',
-                                onClick: (formEl) => adicionarFormacaoDoFormulario(formEl)
-                            },
-                            listaItens: {
-                                titulo: 'Suas Formações',
-                                textoVazio: 'Nenhuma formação cadastrada.',
-                                itens: state.formacoes,
-                                onRemover: (idx) => {
-                                    state.formacoes.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
-                            }
-                        }
-                    ]
-                };
-            }
-
-            if (etapaId === 3) {
-                return {
-                    mostrarBotaoVoltar: true,
-                    textoContinuar: 'Continuar',
-                    secoes: [
-                        {
-                            titulo: 'Experiência profissional (opcional)',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
-                            linhas: [
-                                [
-                                    { id: 'exp-cargo', label: 'Cargo', placeholder: 'Nome do cargo...' },
-                                    { id: 'exp-empresa', label: 'Empresa', placeholder: 'Nome da empresa...' }
-                                ],
-                                [
-                                    { id: 'exp-contrato', label: 'Tipo de contrato', tipo: 'select', opcoes: ['CLT', 'PJ', 'Estágio', 'Temporário'] },
-                                    { id: 'exp-inicio', label: 'Data de início', placeholder: 'dd/mm/aaaa', maxLength: 10, iconeDireita: iconeCalendario },
-                                    { id: 'exp-fim', label: 'Data de conclusão', placeholder: 'dd/mm/aaaa', maxLength: 10, iconeDireita: iconeCalendario }
-                                ],
-                                [
-                                    { id: 'exp-atual', label: 'Trabalho atual', tipo: 'checkbox' }
-                                ],
-                                [
-                                    { id: 'exp-obs', label: 'Descrição / Observação', tipo: 'textarea', placeholder: 'Descreva suas responsabilidades e conquistas...' }
-                                ]
-                            ],
-                            botaoAdicionar: {
-                                texto: 'Adicionar Experiência',
-                                onClick: (formEl) => adicionarExperienciaDoFormulario(formEl)
-                            },
-                            listaItens: {
-                                titulo: 'Suas Experiências',
-                                textoVazio: 'Nenhuma experiência cadastrada. Se for seu primeiro emprego, você pode avançar sem preencher.',
-                                itens: state.experiencias,
-                                onRemover: (idx) => {
-                                    state.experiencias.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
-                            }
-                        }
-                    ]
-                };
-            }
-
-            if (etapaId === 4) {
-                return {
-                    mostrarBotaoVoltar: true,
-                    textoContinuar: 'Continuar',
-                    secoes: [
-                        {
-                            titulo: 'Cursos e Certificados (opcional)',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>`,
-                            linhas: [
-                                [
-                                    { id: 'c-nome', label: 'Nome do curso/certificação', placeholder: 'Nome do curso/certificado...' },
-                                    { id: 'c-instituicao', label: 'Instituição', placeholder: 'Nome da instituição...' }
-                                ],
-                                [
-                                    { id: 'c-tipo', label: 'Tipo', tipo: 'select', opcoes: ['Curso', 'Certificado', 'Workshop', 'Bootcamp'] },
-                                    { id: 'c-inicio', label: 'Data de início', placeholder: 'dd/mm/aaaa', maxLength: 10, iconeDireita: iconeCalendario },
-                                    { id: 'c-fim', label: 'Data de conclusão', placeholder: 'dd/mm/aaaa', maxLength: 10, iconeDireita: iconeCalendario }
-                                ],
-                                [
-                                    { id: 'c-cursando', label: 'Cursando atualmente', tipo: 'checkbox' }
-                                ],
-                                [
-                                    { id: 'c-obs', label: 'Descrição / Observação', tipo: 'textarea', placeholder: 'Escreva aqui a descrição ou observação...' }
-                                ]
-                            ],
-                            botaoAdicionar: {
-                                texto: 'Adicionar Curso/Certificação',
-                                onClick: (formEl) => adicionarCursoDoFormulario(formEl)
-                            },
-                            listaItens: {
-                                titulo: 'Seus cursos e certificados',
-                                textoVazio: 'Nenhum curso cadastrado.',
-                                itens: state.cursos,
-                                onRemover: (idx) => {
-                                    state.cursos.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
-                            }
-                        }
-                    ]
-                };
-            }
-
-            if (etapaId === 5) {
-                return {
-                    mostrarBotaoVoltar: true,
-                    textoContinuar: 'Continuar',
-                    secoes: [
-                        {
-                            titulo: 'Idiomas',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
-                            linhas: [
-                                [
-                                    {
-                                        id: 'i-idioma',
-                                        label: 'Idioma',
-                                        tipo: 'select',
-                                        placeholder: 'Selecione o idioma...',
-                                        opcoes: LISTA_IDIOMAS,
-                                        obrigatorio: true
-                                    },
-                                    {
-                                        id: 'i-nivel',
-                                        label: 'Nível de proficiência',
-                                        tipo: 'select',
-                                        placeholder: 'Selecione o nível...',
-                                        opcoes: ['Básico', 'Intermediário', 'Avançado', 'Fluente', 'Nativo'],
-                                        obrigatorio: true
-                                    }
-                                ]
-                            ],
-                            botaoAdicionar: {
-                                texto: 'Adicionar idioma',
-                                onClick: (formEl) => adicionarIdiomaDoFormulario(formEl)
-                            },
-                            listaItens: {
-                                titulo: 'Seus idiomas',
-                                textoVazio: 'Nenhum idioma cadastrado.',
-                                itens: state.idiomas,
-                                onRemover: (idx) => {
-                                    state.idiomas.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
-                            }
-                        }
-                    ]
-                };
-            }
-
-            if (etapaId === 6) {
-                return {
-                    mostrarBotaoVoltar: true,
-                    textoContinuar: 'Continuar',
-                    secoes: [
-                        {
-                            titulo: 'Habilidades (opcional)',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>`,
-                            linhas: [
-                                [
-                                    {
-                                        id: 'h-habilidade',
-                                        label: 'Habilidade',
-                                        placeholder: 'Ex: Excel, Comunicação, Trabalho em equipe, Organização...'
-                                    }
-                                ]
-                            ],
-                            botaoAdicionar: {
-                                texto: 'Adicionar habilidade',
-                                onClick: (formEl) => adicionarHabilidadeDoFormulario(formEl)
-                            },
-                            listaItens: {
-                                titulo: 'Suas habilidades',
-                                textoVazio: 'Nenhuma habilidade cadastrada.',
-                                itens: state.habilidades,
-                                onRemover: (idx) => {
-                                    state.habilidades.splice(idx, 1);
-                                    persistirEstadoPerfil(state);
-                                    renderizarTelaAtual();
-                                }
-                            }
-                        }
-                    ]
-                };
-            }
-
-            if (etapaId === 7) {
-                return {
-                    mostrarBotaoVoltar: true,
-                    textoContinuar: 'Finalizar cadastro',
-                    secoes: [
-                        {
-                            titulo: 'Diversidade',
-                            icone: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-                            linhas: []
-                        }
-                    ]
-                };
-            }
-
+            if (etapaId === 2) return { mostrarBotaoVoltar: true, textoContinuar: 'Continuar', secoes: [{ titulo: 'Formação Académica', linhas: [[{ id: 'f-instituicao', label: 'Instituição de ensino', obrigatorio: true }, { id: 'f-curso', label: 'Curso', obrigatorio: true }], [{ id: 'f-grau', label: 'Grau académico', tipo: 'select', opcoes: OPCOES_GRAU_ACADEMICO, obrigatorio: true }, { id: 'f-situacao', label: 'Situação', tipo: 'select', opcoes: ['Concluído', 'Cursando', 'Trancado'], obrigatorio: true }, { id: 'f-inicio', label: 'Data de início', tipo: 'date', obrigatorio: true }, { id: 'f-fim', label: 'Data de conclusão', tipo: 'date' }], [{ id: 'f-cursando', label: 'Cursando atualmente', tipo: 'checkbox' }], [{ id: 'f-obs', label: 'Descrição / Observação', tipo: 'textarea' }]] }] };
+            if (etapaId === 3) return { mostrarBotaoVoltar: true, textoContinuar: 'Continuar', secoes: [{ titulo: 'Experiência profissional (opcional)', linhas: [[{ id: 'exp-cargo', label: 'Cargo' }, { id: 'exp-empresa', label: 'Empresa' }], [{ id: 'exp-contrato', label: 'Tipo de contrato', tipo: 'select', opcoes: ['CLT', 'PJ', 'Estágio', 'Temporário'] }, { id: 'exp-inicio', label: 'Data de início', tipo: 'date' }, { id: 'exp-fim', label: 'Data de conclusão', tipo: 'date' }], [{ id: 'exp-atual', label: 'Trabalho atual', tipo: 'checkbox' }], [{ id: 'exp-obs', label: 'Descrição / Observação', tipo: 'textarea' }]] }] };
+            if (etapaId === 4) return { mostrarBotaoVoltar: true, textoContinuar: 'Continuar', secoes: [{ titulo: 'Cursos e Certificados (opcional)', linhas: [[{ id: 'c-nome', label: 'Nome do curso/certificação' }, { id: 'c-instituicao', label: 'Instituição' }], [{ id: 'c-tipo', label: 'Tipo', tipo: 'select', opcoes: ['Curso', 'Certificado', 'Workshop', 'Bootcamp'] }, { id: 'c-inicio', label: 'Data de início', tipo: 'date' }, { id: 'c-fim', label: 'Data de conclusão', tipo: 'date' }], [{ id: 'c-cursando', label: 'Cursando atualmente', tipo: 'checkbox' }], [{ id: 'c-obs', label: 'Descrição / Observação', tipo: 'textarea' }]] }] };
+            if (etapaId === 5) return { mostrarBotaoVoltar: true, textoContinuar: 'Continuar', secoes: [{ titulo: 'Idiomas', linhas: [[{ id: 'i-idioma', label: 'Idioma', tipo: 'select', opcoes: LISTA_IDIOMAS, obrigatorio: true }, { id: 'i-nivel', label: 'Nível de proficiência', tipo: 'select', opcoes: ['Básico', 'Intermediário', 'Avançado', 'Fluente', 'Nativo'], obrigatorio: true }]] }] };
+            if (etapaId === 6) return { mostrarBotaoVoltar: true, textoContinuar: 'Continuar', secoes: [{ titulo: 'Habilidades (opcional)', linhas: [[{ id: 'h-habilidade', label: 'Habilidade' }]] }] };
+            if (etapaId === 7) return { mostrarBotaoVoltar: true, textoContinuar: 'Finalizar cadastro', secoes: [{ titulo: 'Diversidade', linhas: [] }] };
             return null;
         }
 
-        let alertaErroEl = null;
-        let formularioAtualEl = null;
-
-        function exibirErro(mensagem) {
-            if (!alertaErroEl) return;
-            const span = alertaErroEl.querySelector('#texto-alerta-erro');
-            if (span) span.textContent = mensagem;
-            alertaErroEl.style.display = 'flex';
-            alertaErroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
         function renderizarTelaAtual() {
+            atualizarSidebarCandidato();
             conteudoPrincipal.innerHTML = '';
 
             if (state.etapaAtual > 7) {
                 state.cadastroConcluido = true;
                 persistirEstadoPerfil(state);
-
                 conteudoPrincipal.innerHTML = `
-                    <div class="card-sucesso-container">
-                        <div class="sucesso-cabecalho">
-                            <div class="sucesso-icone-check">✓</div>
-                            <h2 class="sucesso-titulo">Cadastro concluído!</h2>
-                            <p class="sucesso-subtitulo">As suas informações foram guardadas com sucesso. Agora o seu perfil está pronto para candidaturas e para ser encontrado pelos recrutadores.</p>
-                        </div>
-
-                        <div class="sucesso-banner-status">
-                            Perfil atualizado com sucesso. Pode alterar as suas informações a qualquer momento.
-                        </div>
-
-                        <div class="secao-resumo-perfil">
-                            <h3 class="resumo-titulo">Resumo do seu perfil</h3>
-                            <div class="grid-opcoes-perfil">
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Dados pessoais</h4>
-                                        <p class="card-opcao-desc">${state.dadosPessoais.nome ? `${state.dadosPessoais.nome} • ` : ''}Informações básicas e contacto</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Formação académica</h4>
-                                        <p class="card-opcao-desc">${state.formacoes.length} formação(ões) registada(s)</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Experiência profissional</h4>
-                                        <p class="card-opcao-desc">${state.experiencias.length} experiência(s) registada(s)</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Cursos e certificados</h4>
-                                        <p class="card-opcao-desc">${state.cursos.length} curso(s) registado(s)</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Idiomas</h4>
-                                        <p class="card-opcao-desc">${state.idiomas.length} idioma(s) registado(s)</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Habilidades</h4>
-                                        <p class="card-opcao-desc">${state.habilidades.length} habilidade(s) registada(s)</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Diversidade</h4>
-                                        <p class="card-opcao-desc">Informações de diversidade e inclusão</p>
-                                    </div>
-                                </div>
-                                <div class="card-opcao-item">
-                                    <span class="card-opcao-check">✓</span>
-                                    <div>
-                                        <h4 class="card-opcao-titulo">Perfil completo</h4>
-                                        <p class="card-opcao-desc">100% das etapas preenchidas</p>
-                                    </div>
-                                </div>
+                    <style>
+                        .card-sucesso-wrapper {
+                            width: 100%;
+                            min-height: calc(100vh - 80px);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            padding: 24px;
+                            box-sizing: border-box;
+                        }
+                        .card-sucesso-container {
+                            width: 100%;
+                            max-width: 520px;
+                            background: #ffffff;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 16px;
+                            padding: 36px 32px;
+                            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+                            text-align: center;
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            gap: 24px;
+                        }
+                        .sucesso-cabecalho {
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            gap: 10px;
+                        }
+                        .sucesso-icone-check {
+                            width: 52px;
+                            height: 52px;
+                            border-radius: 999px;
+                            background: #dcfce7;
+                            color: #16a34a;
+                            font-size: 24px;
+                            font-weight: 700;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+                        .sucesso-titulo {
+                            margin: 0;
+                            font-size: 24px;
+                            color: #0f172a;
+                        }
+                        .sucesso-subtitulo {
+                            margin: 0;
+                            font-size: 14.5px;
+                            color: #475569;
+                        }
+                        .sucesso-acoes {
+                            display: flex;
+                            flex-wrap: wrap;
+                            justify-content: center;
+                            gap: 12px;
+                            width: 100%;
+                        }
+                    </style>
+                    <div class="card-sucesso-wrapper">
+                        <div class="card-sucesso-container">
+                            <div class="sucesso-cabecalho">
+                                <div class="sucesso-icone-check">✓</div>
+                                <h2 class="sucesso-titulo">Cadastro concluído!</h2>
+                                <p class="sucesso-subtitulo">As suas informações foram guardadas com sucesso.</p>
                             </div>
-                        </div>
-
-                        <div class="sucesso-dica-box">
-                            <strong>Dica:</strong> Mantenha o seu perfil sempre atualizado para aumentar a relevância das oportunidades recomendadas para si.
-                        </div>
-
-                        <div class="sucesso-acoes">
-                            <button type="button" id="btn-editar-dados" class="btn-resumo-secundario">
-                                Editar meus dados
-                            </button>
-                            <button type="button" id="btn-voltar-dashboard" class="btn-resumo-primario">
-                                Voltar ao início
-                            </button>
+                            <div class="sucesso-acoes">
+                                <button type="button" id="btn-editar-dados" class="btn-resumo-secundario">Editar meus dados</button>
+                                <button type="button" id="btn-voltar-dashboard" class="btn-resumo-primario">Voltar ao início</button>
+                            </div>
                         </div>
                     </div>
                 `;
-
-                const btnEditar = conteudoPrincipal.querySelector('#btn-editar-dados');
-                if (btnEditar) {
-                    btnEditar.addEventListener('click', () => {
-                        state.etapaAtual = 1;
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    });
-                }
-
-                const btnDashboard = conteudoPrincipal.querySelector('#btn-voltar-dashboard');
-                if (btnDashboard) {
-                    btnDashboard.addEventListener('click', () => {
-                        window.location.hash = '#dashboard-candidato';
-                    });
-                }
-
+                conteudoPrincipal.querySelector('#btn-editar-dados')?.addEventListener('click', () => {
+                    usuarioInteragiu = true;
+                    state.etapaAtual = 1;
+                    persistirEstadoPerfil(state);
+                    renderizarTelaAtual();
+                });
+                conteudoPrincipal.querySelector('#btn-voltar-dashboard')?.addEventListener('click', () => {
+                    window.location.hash = '#dashboard-candidato';
+                });
                 return;
             }
 
@@ -1545,19 +1286,19 @@ export function renderMeusDados() {
 
             const pSub = document.createElement('p');
             pSub.className = 'subtitulo-pagina';
-            pSub.textContent = 'Gerencie suas informações pessoais e profissionais. O seu progresso é guardado automaticamente.';
+            pSub.textContent = 'Gerencie suas informações pessoais e profissionais.';
             conteudoPrincipal.appendChild(pSub);
 
-            const stepperElement = criarStepper({
+            conteudoPrincipal.appendChild(criarStepper({
                 etapaAtual: state.etapaAtual,
                 onChange: (idDestino) => {
+                    usuarioInteragiu = true;
                     salvarDadosDaEtapaAtual(formularioAtualEl);
                     state.etapaAtual = idDestino;
                     persistirEstadoPerfil(state);
                     renderizarTelaAtual();
                 }
-            });
-            conteudoPrincipal.appendChild(stepperElement);
+            }));
 
             const configForm = obterConfigFormularioPorEtapa(state.etapaAtual);
             formularioAtualEl = criarFormularioDinamico(configForm);
@@ -1566,14 +1307,8 @@ export function renderMeusDados() {
             alertaErroEl = document.createElement('div');
             alertaErroEl.className = 'alerta-erro-formulario';
             alertaErroEl.style.display = 'none';
-            alertaErroEl.innerHTML = `
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="13"></line>
-                    <line x1="12" y1="16" x2="12" y2="16.01"></line>
-                </svg>
-                <span id="texto-alerta-erro"></span>
-            `;
+            alertaErroEl.innerHTML = `<span id="texto-alerta-erro"></span>`;
+            alertaErroAtivoEl = alertaErroEl;
             formularioAtualEl.insertBefore(alertaErroEl, formularioAtualEl.firstChild);
 
             aplicarMascarasNaTela(formularioAtualEl);
@@ -1581,131 +1316,20 @@ export function renderMeusDados() {
 
             if (state.etapaAtual === 1) {
                 configurarViaCep(formularioAtualEl);
-                configurarLimpezaErroAoDigitar(formularioAtualEl, [
-                    'input-nome', 'input-nascimento', 'select-genero',
-                    'select-estado-civil', 'input-cpf', 'input-rg',
-                    'input-email', 'input-celular', 'input-cep',
-                    'input-logradouro', 'input-numero', 'select-bairro',
-                    'select-cidade', 'select-estado'
-                ]);
+                configurarLimpezaErroAoDigitar(formularioAtualEl, ['input-nome', 'input-nascimento', 'select-genero', 'select-estado-civil', 'input-cpf', 'input-rg', 'input-email', 'input-celular', 'input-cep', 'input-logradouro', 'input-numero', 'select-bairro', 'select-cidade', 'select-estado']);
             } else if (state.etapaAtual === 2) {
-                configurarEstadoAtualOuCursando(formularioAtualEl, {
-                    checkboxId: 'f-cursando',
-                    inputFimId: 'f-fim',
-                    placeholderAtivo: 'dd/mm/aaaa',
-                    textoAtual: 'Cursando atualmente',
-                    selectSituacaoId: 'f-situacao',
-                    valorSituacaoAtual: 'Cursando'
-                });
-                configurarLimpezaErroAoDigitar(formularioAtualEl, [
-                    'f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio'
-                ]);
-                montarControlesListaDinamica(formularioAtualEl, {
-                    idPrefix: 'formacao',
-                    textoBotaoAdicionar: 'Adicionar formação',
-                    tituloLista: 'Suas Formações',
-                    textoVazio: 'Nenhuma formação cadastrada.',
-                    itens: state.formacoes,
-                    camposLimpar: ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio', 'f-fim', 'f-obs'],
-                    checkboxAtualId: 'f-cursando',
-                    onAdicionar: adicionarFormacaoDoFormulario,
-                    onRemover: (idx) => {
-                        state.formacoes.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
-                });
+                configurarEstadoAtualOuCursando(formularioAtualEl, { checkboxId: 'f-cursando', inputFimId: 'f-fim', placeholderAtivo: 'Data de conclusão', textoAtual: 'Cursando atualmente', selectSituacaoId: 'f-situacao', valorSituacaoAtual: 'Cursando' });
+                montarControlesListaDinamica(formularioAtualEl, { idPrefix: 'formacao', textoBotaoAdicionar: 'Adicionar formação', tituloLista: 'Suas Formações', textoVazio: 'Nenhuma formação cadastrada.', itens: state.formacoes, camposLimpar: ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio', 'f-fim', 'f-obs'], checkboxAtualId: 'f-cursando', onAdicionar: adicionarFormacaoDoFormulario, onRemover: (idx) => { state.formacoes.splice(idx, 1); persistirEstadoPerfil(state); renderizarTelaAtual(); } });
             } else if (state.etapaAtual === 3) {
-                configurarEstadoAtualOuCursando(formularioAtualEl, {
-                    checkboxId: 'exp-atual',
-                    inputFimId: 'exp-fim',
-                    placeholderAtivo: 'dd/mm/aaaa',
-                    textoAtual: 'Trabalho atual'
-                });
-                configurarLimpezaErroAoDigitar(formularioAtualEl, [
-                    'exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio'
-                ]);
-                montarControlesListaDinamica(formularioAtualEl, {
-                    idPrefix: 'experiencia',
-                    textoBotaoAdicionar: 'Adicionar experiência',
-                    tituloLista: 'Suas Experiências',
-                    textoVazio: 'Nenhuma experiência cadastrada. Se for seu primeiro emprego, você pode avançar sem preencher.',
-                    itens: state.experiencias,
-                    camposLimpar: ['exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio', 'exp-fim', 'exp-obs'],
-                    checkboxAtualId: 'exp-atual',
-                    onAdicionar: adicionarExperienciaDoFormulario,
-                    onRemover: (idx) => {
-                        state.experiencias.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
-                });
+                configurarEstadoAtualOuCursando(formularioAtualEl, { checkboxId: 'exp-atual', inputFimId: 'exp-fim', placeholderAtivo: 'Data de conclusão', textoAtual: 'Trabalho atual' });
+                montarControlesListaDinamica(formularioAtualEl, { idPrefix: 'experiencia', textoBotaoAdicionar: 'Adicionar experiência', tituloLista: 'Suas Experiências', textoVazio: 'Nenhuma experiência cadastrada.', itens: state.experiencias, camposLimpar: ['exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio', 'exp-fim', 'exp-obs'], checkboxAtualId: 'exp-atual', onAdicionar: adicionarExperienciaDoFormulario, onRemover: (idx) => { state.experiencias.splice(idx, 1); persistirEstadoPerfil(state); renderizarTelaAtual(); } });
             } else if (state.etapaAtual === 4) {
-                configurarEstadoAtualOuCursando(formularioAtualEl, {
-                    checkboxId: 'c-cursando',
-                    inputFimId: 'c-fim',
-                    placeholderAtivo: 'dd/mm/aaaa',
-                    textoAtual: 'Cursando atualmente'
-                });
-                configurarLimpezaErroAoDigitar(formularioAtualEl, [
-                    'c-nome', 'c-instituicao', 'c-tipo', 'c-inicio'
-                ]);
-                montarControlesListaDinamica(formularioAtualEl, {
-                    idPrefix: 'curso',
-                    textoBotaoAdicionar: 'Adicionar curso',
-                    tituloLista: 'Seus Cursos e Certificados',
-                    textoVazio: 'Nenhum curso cadastrado.',
-                    itens: state.cursos,
-                    camposLimpar: ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio', 'c-fim', 'c-obs'],
-                    checkboxAtualId: 'c-cursando',
-                    onAdicionar: adicionarCursoDoFormulario,
-                    onRemover: (idx) => {
-                        state.cursos.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
-                });
+                configurarEstadoAtualOuCursando(formularioAtualEl, { checkboxId: 'c-cursando', inputFimId: 'c-fim', placeholderAtivo: 'Data de conclusão', textoAtual: 'Cursando atualmente' });
+                montarControlesListaDinamica(formularioAtualEl, { idPrefix: 'curso', textoBotaoAdicionar: 'Adicionar curso', tituloLista: 'Seus Cursos e Certificados', textoVazio: 'Nenhum curso cadastrado.', itens: state.cursos, camposLimpar: ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio', 'c-fim', 'c-obs'], checkboxAtualId: 'c-cursando', onAdicionar: adicionarCursoDoFormulario, onRemover: (idx) => { state.cursos.splice(idx, 1); persistirEstadoPerfil(state); renderizarTelaAtual(); } });
             } else if (state.etapaAtual === 5) {
-                configurarLimpezaErroAoDigitar(formularioAtualEl, ['i-idioma', 'i-nivel']);
-                montarControlesListaDinamica(formularioAtualEl, {
-                    idPrefix: 'idioma',
-                    textoBotaoAdicionar: 'Adicionar idioma',
-                    tituloLista: 'Seus idiomas',
-                    textoVazio: 'Nenhum idioma cadastrado.',
-                    itens: state.idiomas,
-                    camposLimpar: ['i-idioma', 'i-nivel'],
-                    onAdicionar: adicionarIdiomaDoFormulario,
-                    onRemover: (idx) => {
-                        state.idiomas.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
-                });
+                montarControlesListaDinamica(formularioAtualEl, { idPrefix: 'idioma', textoBotaoAdicionar: 'Adicionar idioma', tituloLista: 'Seus idiomas', textoVazio: 'Nenhum idioma cadastrado.', itens: state.idiomas, camposLimpar: ['i-idioma', 'i-nivel'], onAdicionar: adicionarIdiomaDoFormulario, onRemover: (idx) => { state.idiomas.splice(idx, 1); persistirEstadoPerfil(state); renderizarTelaAtual(); } });
             } else if (state.etapaAtual === 6) {
-                configurarLimpezaErroAoDigitar(formularioAtualEl, ['h-habilidade']);
-                const inputHab = formularioAtualEl.querySelector('#h-habilidade');
-                if (inputHab) {
-                    inputHab.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter') {
-                            e.preventDefault();
-                            adicionarHabilidadeDoFormulario(formularioAtualEl);
-                        }
-                    });
-                }
-                montarControlesListaDinamica(formularioAtualEl, {
-                    idPrefix: 'habilidade',
-                    textoBotaoAdicionar: 'Adicionar habilidade',
-                    tituloLista: 'Suas habilidades',
-                    textoVazio: 'Nenhuma habilidade cadastrada.',
-                    itens: state.habilidades,
-                    camposLimpar: ['h-habilidade'],
-                    onAdicionar: adicionarHabilidadeDoFormulario,
-                    onRemover: (idx) => {
-                        state.habilidades.splice(idx, 1);
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
-                });
+                montarControlesListaDinamica(formularioAtualEl, { idPrefix: 'habilidade', textoBotaoAdicionar: 'Adicionar habilidade', tituloLista: 'Suas habilidades', textoVazio: 'Nenhuma habilidade cadastrada.', itens: state.habilidades, camposLimpar: ['h-habilidade'], onAdicionar: adicionarHabilidadeDoFormulario, onRemover: (idx) => { state.habilidades.splice(idx, 1); persistirEstadoPerfil(state); renderizarTelaAtual(); } });
             } else if (state.etapaAtual === 7) {
                 montarSecaoDiversidade(formularioAtualEl);
             }
@@ -1714,172 +1338,82 @@ export function renderMeusDados() {
             statusAutosaveEl.className = 'status-autosave-rascunho';
             statusAutosaveEl.style.cssText = 'font-size:12.5px;color:#475569;margin:8px 0 12px;display:flex;align-items:center;gap:8px;';
             statusAutosaveEl.innerHTML = `<span style="color:#16a34a;">●</span><span id="texto-status-autosave">Salvamento automático ativo</span>`;
-
-            const atualizarIndicadorSalvo = () => {
-                const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                const spanTexto = statusAutosaveEl.querySelector('#texto-status-autosave');
-                if (spanTexto) {
-                    spanTexto.textContent = `Rascunho guardado automaticamente às ${hora}`;
-                }
-            };
-
             const barraAcoesForm = formularioAtualEl.querySelector('.acoes-formulario');
-            if (barraAcoesForm && !barraAcoesForm.querySelector('#btn-salvar-rascunho')) {
-                const btnSalvarRascunho = document.createElement('button');
-                btnSalvarRascunho.type = 'button';
-                btnSalvarRascunho.id = 'btn-salvar-rascunho';
-                btnSalvarRascunho.className = 'btn-resumo-secundario';
-                btnSalvarRascunho.textContent = 'Salvar agora';
-                btnSalvarRascunho.addEventListener('click', () => {
-                    salvarDadosDaEtapaAtual(formularioAtualEl);
-                    atualizarIndicadorSalvo();
-                });
-                barraAcoesForm.insertBefore(btnSalvarRascunho, barraAcoesForm.firstChild);
-            }
-
             formularioAtualEl.insertBefore(statusAutosaveEl, barraAcoesForm || formularioAtualEl.lastChild);
 
-            formularioAtualEl.addEventListener('input', () => {
-                agendarSalvamentoAutomatico(formularioAtualEl, atualizarIndicadorSalvo);
-            });
+            const atualizarIndicadorSalvo = () => {
+                const hora = new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+                const el = statusAutosaveEl.querySelector('#texto-status-autosave');
+                if (el) el.textContent = `Rascunho guardado automaticamente às ${hora}`;
+            };
 
-            formularioAtualEl.addEventListener('change', () => {
-                agendarSalvamentoAutomatico(formularioAtualEl, atualizarIndicadorSalvo);
-            });
+            formularioAtualEl.addEventListener('input', () => { usuarioInteragiu = true; agendarSalvamentoAutomatico(formularioAtualEl, atualizarIndicadorSalvo); });
+            formularioAtualEl.addEventListener('change', () => { usuarioInteragiu = true; agendarSalvamentoAutomatico(formularioAtualEl, atualizarIndicadorSalvo); });
 
-            const btnContinuar = formularioAtualEl.querySelector('#btn-continuar');
-            if (btnContinuar) {
-                btnContinuar.addEventListener('click', () => {
-                    salvarDadosDaEtapaAtual(formularioAtualEl);
+            formularioAtualEl.querySelector('#btn-continuar')?.addEventListener('click', async () => {
+                if (salvandoNoServidor) return;
+                usuarioInteragiu = true;
+                salvarDadosDaEtapaAtual(formularioAtualEl);
 
-                    if (state.etapaAtual === 1) {
-                        const idsObrigatorios = [
-                            'input-nome', 'input-nascimento', 'select-genero',
-                            'select-estado-civil', 'input-cpf', 'input-rg',
-                            'input-email', 'input-celular', 'input-cep',
-                            'input-logradouro', 'input-numero', 'select-bairro',
-                            'select-cidade', 'select-estado'
-                        ];
-                        if (!validarCamposObrigatorios(
-                            formularioAtualEl,
-                            idsObrigatorios,
-                            'Existem campos obrigatórios não preenchidos. Verifique os itens destacados em vermelho.'
-                        )) {
-                            return;
-                        }
-                    } else if (state.etapaAtual === 2) {
-                        const idsObrigatoriosFormacao = ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio'];
-                        const camposPreenchidos = idsObrigatoriosFormacao.some(id => {
-                            const el = formularioAtualEl.querySelector(`#${id}`);
-                            return el && el.value.trim();
-                        });
+                if (state.etapaAtual === 1 && !validarCamposObrigatorios(formularioAtualEl, ['input-nome', 'input-nascimento', 'select-genero', 'select-estado-civil', 'input-cpf', 'input-rg', 'input-email', 'input-celular', 'input-cep', 'input-logradouro', 'input-numero', 'select-bairro', 'select-cidade', 'select-estado'], 'Existem campos obrigatórios não preenchidos.')) return;
+                if (state.etapaAtual === 2 && state.formacoes.length === 0 && !validarCamposObrigatorios(formularioAtualEl, ['f-instituicao', 'f-curso', 'f-grau', 'f-situacao', 'f-inicio'], 'Adicione ao menos uma formação ou preencha os campos obrigatórios.')) return;
+                if (state.etapaAtual === 5 && state.idiomas.length === 0 && !validarCamposObrigatorios(formularioAtualEl, ['i-idioma', 'i-nivel'], 'Adicione ao menos um idioma ou preencha os campos obrigatórios.')) return;
 
-                        if (camposPreenchidos || state.formacoes.length === 0) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                idsObrigatoriosFormacao,
-                                'Existem campos obrigatórios não preenchidos. Verifique os itens destacados em vermelho.'
-                            )) {
-                                return;
-                            }
-                        }
-                    } else if (state.etapaAtual === 3) {
-                        const idsExp = ['exp-cargo', 'exp-empresa', 'exp-contrato', 'exp-inicio'];
-                        const algumPreenchido = idsExp.some(id => {
-                            const el = formularioAtualEl.querySelector(`#${id}`);
-                            return el && el.value.trim();
-                        });
-
-                        if (algumPreenchido) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                idsExp,
-                                'Complete os campos da experiência ou clique em "Limpar campos" para avançar sem experiência.'
-                            )) {
-                                return;
-                            }
-                        }
-                    } else if (state.etapaAtual === 4) {
-                        const idsCurso = ['c-nome', 'c-instituicao', 'c-tipo', 'c-inicio'];
-                        const algumPreenchido = idsCurso.some(id => {
-                            const el = formularioAtualEl.querySelector(`#${id}`);
-                            return el && el.value.trim();
-                        });
-
-                        if (algumPreenchido) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                idsCurso,
-                                'Complete os campos do curso ou clique em "Limpar campos" para avançar sem curso.'
-                            )) {
-                                return;
-                            }
-                        }
-                    } else if (state.etapaAtual === 5) {
-                        const idiomaVal = formularioAtualEl.querySelector('#i-idioma')?.value.trim();
-                        const nivelVal = formularioAtualEl.querySelector('#i-nivel')?.value.trim();
-                        if ((idiomaVal || nivelVal) || state.idiomas.length === 0) {
-                            if (!validarCamposObrigatorios(
-                                formularioAtualEl,
-                                ['i-idioma', 'i-nivel'],
-                                'Adicione ao menos um idioma ou preencha os campos antes de continuar.'
-                            )) {
-                                return;
-                            }
-                        }
-                    } else if (state.etapaAtual === 6) {
-                        const habVal = formularioAtualEl.querySelector('#h-habilidade')?.value.trim();
-                        if (habVal) {
-                            exibirErro('Clique em "+ Adicionar habilidade" para incluir a habilidade digitada ou limpe o campo para continuar.');
-                            return;
-                        }
-                    } else if (state.etapaAtual === 7) {
+                if (state.etapaAtual === 7) {
+                    salvandoNoServidor = true;
+                    const btn = formularioAtualEl.querySelector('#btn-continuar');
+                    const textoOriginal = btn.textContent;
+                    btn.disabled = true;
+                    btn.textContent = 'A guardar...';
+                    try {
+                        const resposta = await salvarPerfilNoServidor(state);
+                        if (resposta && typeof resposta === 'object') mesclarPerfilDoServidor(state, resposta);
                         state.cadastroConcluido = true;
+                    } catch (err) {
+                        exibirErro(`Não foi possível guardar no servidor: ${err?.message || 'Falha ao guardar os dados.'}`);
+                        return;
+                    } finally {
+                        salvandoNoServidor = false;
+                        btn.disabled = false;
+                        btn.textContent = textoOriginal;
                     }
+                }
 
-                    state.etapaAtual++;
-                    persistirEstadoPerfil(state);
-                    renderizarTelaAtual();
-                });
-            }
+                state.etapaAtual++;
+                persistirEstadoPerfil(state);
+                renderizarTelaAtual();
+            });
 
-            const btnVoltar = formularioAtualEl.querySelector('#btn-voltar');
-            if (btnVoltar) {
-                btnVoltar.addEventListener('click', () => {
-                    salvarDadosDaEtapaAtual(formularioAtualEl);
-                    if (state.etapaAtual > 1) {
-                        state.etapaAtual--;
-                        persistirEstadoPerfil(state);
-                        renderizarTelaAtual();
-                    }
-                });
-            }
+            formularioAtualEl.querySelector('#btn-voltar')?.addEventListener('click', () => {
+                usuarioInteragiu = true;
+                salvarDadosDaEtapaAtual(formularioAtualEl);
+                if (state.etapaAtual > 1) { state.etapaAtual--; persistirEstadoPerfil(state); renderizarTelaAtual(); }
+            });
 
-            const btnCancelar = formularioAtualEl.querySelector('#btn-cancelar');
-            if (btnCancelar) {
-                btnCancelar.addEventListener('click', () => {
-                    salvarDadosDaEtapaAtual(formularioAtualEl);
-                    window.location.hash = '#dashboard-candidato';
-                });
-            }
+            formularioAtualEl.querySelector('#btn-cancelar')?.addEventListener('click', () => {
+                salvarDadosDaEtapaAtual(formularioAtualEl);
+                window.location.hash = '#dashboard-candidato';
+            });
 
             conteudoPrincipal.appendChild(formularioAtualEl);
         }
 
         const salvarAoSair = () => {
-            if (formularioAtualEl) {
-                salvarDadosDaEtapaAtual(formularioAtualEl);
-            }
+            if (formularioAtualEl) salvarDadosDaEtapaAtual(formularioAtualEl);
             persistirEstadoPerfil(state);
         };
-
         window.addEventListener('beforeunload', salvarAoSair);
         window.addEventListener('pagehide', salvarAoSair);
 
         renderizarTelaAtual();
         containerPagina.appendChild(conteudoPrincipal);
-        return containerPagina;
 
+        sincronizarPerfilDoServidor(state, () => {
+            atualizarSidebarCandidato();
+            if (!usuarioInteragiu && containerPagina.isConnected && !state.cadastroConcluido) renderizarTelaAtual();
+        });
+
+        return containerPagina;
     } catch (err) {
         console.error('Erro crítico ao renderizar Meus Dados:', err);
         const erroDiv = document.createElement('div');

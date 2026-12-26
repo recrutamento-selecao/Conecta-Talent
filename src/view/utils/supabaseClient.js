@@ -1,27 +1,46 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-let supabaseInstance = null;
+const GLOBAL_KEY = '__conecta_talent_supabase_client_v1__';
+let supabasePromise = null;
 
 async function getSupabase() {
-    if (supabaseInstance) return supabaseInstance;
+    const globalRef = globalThis[GLOBAL_KEY];
+    if (globalRef?.instance) return globalRef.instance;
+    if (supabasePromise) return supabasePromise;
 
-    try {
-        const response = await fetch('/api/supabase-config');
-        const config = await response.json();
+    supabasePromise = (async () => {
+        try {
+            const response = await fetch('/api/supabase-config');
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status} ao carregar /api/supabase-config`);
+            }
 
-        if (!config.supabaseUrl || !config.supabaseKey) {
-            console.error('❌ ERRO: As variáveis do Supabase não foram carregadas do servidor!');
+            const config = await response.json();
+            if (!config?.supabaseUrl || !config?.supabaseKey) {
+                console.error('❌ ERRO: As variáveis do Supabase não foram carregadas do servidor!');
+            }
+
+            const instance = createClient(config.supabaseUrl, config.supabaseKey, {
+                auth: {
+                    flowType: 'pkce',
+                    detectSessionInUrl: false,
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            });
+
+            globalThis[GLOBAL_KEY] = { instance };
+            return instance;
+        } catch (error) {
+            supabasePromise = null;
+            console.error('Erro ao obter a configuração do Supabase:', error);
+            throw error;
         }
+    })();
 
-        supabaseInstance = createClient(config.supabaseUrl, config.supabaseKey, { auth: { flowType: "pkce", detectSessionInUrl: false } });
-        return supabaseInstance;
-    } catch (error) {
-        console.error('Erro ao obter a configuração do Supabase:', error);
-        throw error;
-    }
+    return supabasePromise;
 }
 
-// Objeto proxy completo com suporte a Auth, Sessão e MFA
 export const supabase = {
     auth: {
         async signInWithOAuth(...args) {
@@ -59,6 +78,10 @@ export const supabase = {
         async getUser(...args) {
             const client = await getSupabase();
             return client.auth.getUser(...args);
+        },
+        async onAuthStateChange(callback) {
+            const client = await getSupabase();
+            return client.auth.onAuthStateChange(callback);
         },
         mfa: {
             async enroll(...args) {

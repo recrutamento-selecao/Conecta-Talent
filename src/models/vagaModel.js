@@ -18,7 +18,7 @@ class VagaModel {
 
     static async listarPublicas(dataAtual) {
         return this.listarPaginado(() => supabaseAdmin.from('vaga')
-            .select('id_vaga,titulo_vaga,area,descricao,tipo_contrato,modalidade,carga_horaria,requisito,data_abertura,data_encerramento,quantidade_vagas,remuneracao,status_vaga,unidade(nome_fantasia,endereco(cidade,estado))')
+            .select('id_vaga,titulo_vaga,area,localizacao,descricao,tipo_contrato,modalidade,carga_horaria,requisito,responsabilidades,diferenciais,data_abertura,data_encerramento,quantidade_vagas,remuneracao,status_vaga,unidade(nome_fantasia,endereco(cidade,estado)),etapa_processo(nome_etapa,ordem_etapa)')
             .in('status_vaga', ['Ativa', 'Aberta'])
             .lte('data_abertura', dataAtual)
             .gte('data_encerramento', dataAtual));
@@ -45,17 +45,25 @@ class VagaModel {
         return this.resultado(supabaseAdmin.from('vaga').select('*,recrutador!inner(id_empresa),etapa_processo(*)')
             .eq('id_vaga', idVaga).eq('recrutador.id_empresa', idEmpresa).maybeSingle());
     }
+
     static async salvarTransacao(idVaga, ator, vaga, etapas) {
         return this.resultado(supabaseAdmin.rpc('salvar_vaga_v4', {
-            p_id: idVaga, p_empresa: ator.id_empresa, p_recrutador: ator.id_recrutador ?? null,
-            p_vaga: vaga, p_etapas: etapas
+            p_id: idVaga,
+            p_empresa: ator.id_empresa,
+            p_recrutador: ator.id_recrutador ?? null,
+            p_vaga: vaga,
+            p_etapas: etapas
         }));
     }
+
     static async excluirTransacao(idVaga, ator) {
         return this.resultado(supabaseAdmin.rpc('excluir_vaga_v4', {
-            p_id: idVaga, p_empresa: ator.id_empresa, p_recrutador: ator.id_recrutador ?? null
+            p_id: idVaga,
+            p_empresa: ator.id_empresa,
+            p_recrutador: ator.id_recrutador ?? null
         }));
     }
+
     static async criar(dados) {
         return this.resultado(supabaseAdmin.from('vaga').insert(dados).select().single());
     }
