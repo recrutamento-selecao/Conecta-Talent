@@ -11,10 +11,120 @@ import {
 } from './meus-dados-candidato.js';
 
 const STORAGE_KEY_PERFIL_CANDIDATO = 'conecta_talent_perfil_candidato_v1';
+const STORAGE_KEY_CANDIDATURAS = 'conecta_talent_minhas_candidaturas_v1';
+const STATUS_ENCERRADOS_CANDIDATURA = new Set(['desistência', 'desistencia', 'cancelada', 'cancelado', 'recusada']);
+
 const idsVagasFavoritasEmMemoria = new Set();
+const candidaturasAtivasEmMemoria = new Map(); // id_vaga -> { status, dataEnvio }
+
 const ID_ESTILO_CANDIDATO_VAGAS = 'ct-estilo-candidato-vagas-v9';
 const ID_ESTILO_MODAL_DETALHES_VAGA = 'ct-estilo-modal-detalhes-vaga-v10';
 const STORAGE_KEY_PENDENCIA_CANDIDATURA = 'ct_pendencia_cadastro_manual';
+
+function normalizarIdVaga(vagaOrId) {
+    if (vagaOrId && typeof vagaOrId === 'object') {
+        return Number(vagaOrId.id ?? vagaOrId.id_vaga ?? vagaOrId.vagaId ?? vagaOrId.idVaga ?? 0);
+    }
+    return Number(vagaOrId || 0);
+}
+
+function statusEncerrado(status = '') {
+    return STATUS_ENCERRADOS_CANDIDATURA.has(String(status).trim().toLowerCase());
+}
+
+function hidratarCandidaturasDoStorage() {
+    try {
+        const bruto = localStorage.getItem(STORAGE_KEY_CANDIDATURAS);
+        if (!bruto) return;
+        const lista = JSON.parse(bruto);
+        if (!Array.isArray(lista)) return;
+
+        for (const item of lista) {
+            const idVaga = Number(item?.id_vaga ?? item?.vagaId ?? item?.vaga?.id_vaga ?? item?.vaga?.id ?? 0);
+            const status = item?.status_candidatura ?? item?.status ?? 'Enviada';
+            if (idVaga && !statusEncerrado(status) && !candidaturasAtivasEmMemoria.has(idVaga)) {
+                candidaturasAtivasEmMemoria.set(idVaga, {
+                    status,
+                    dataEnvio: item?.dataEnvio || item?.data_candidatura || ''
+                });
+            }
+        }
+    } catch (_) {
+        // Ignora falhas de storage
+    }
+}
+
+async function carregarCandidaturasAtivasDaApi() {
+    try {
+        const resposta = await api('/api/candidatos/candidaturas');
+        const lista = Array.isArray(resposta)
+            ? resposta
+            : Array.isArray(resposta?.candidaturas)
+                ? resposta.candidaturas
+                : Array.isArray(resposta?.data)
+                    ? resposta.data
+                    : [];
+
+        definirCandidaturasEnviadas(lista);
+        window.dispatchEvent(new CustomEvent('candidaturasAtualizadas'));
+    } catch (_) {
+        // Mantém o estado já hidratado em memória/localStorage se a requisição falhar
+    }
+}
+
+hidratarCandidaturasDoStorage();
+
+export function definirCandidaturasEnviadas(registros = []) {
+    candidaturasAtivasEmMemoria.clear();
+    if (!Array.isArray(registros)) return;
+
+    for (const c of registros) {
+        const idVaga = Number(c?.id_vaga ?? c?.vaga?.id_vaga ?? c?.idVaga ?? 0);
+        const status = c?.status_candidatura ?? c?.status ?? 'Enviada';
+        if (idVaga && !statusEncerrado(status)) {
+            candidaturasAtivasEmMemoria.set(idVaga, {
+                status,
+                dataEnvio: c?.data_candidatura || c?.dataEnvio || ''
+            });
+        }
+    }
+}
+
+export function obterCandidaturaExistente(vagaOrId) {
+    const idVaga = normalizarIdVaga(vagaOrId);
+    if (!idVaga) return null;
+    return candidaturasAtivasEmMemoria.get(idVaga) || null;
+}
+
+export function isVagaCandidatada(vagaOrId) {
+    return Boolean(obterCandidaturaExistente(vagaOrId));
+}
+
+export function registrarCandidaturaEnviada(vagaOrId, info = {}) {
+    const idVaga = normalizarIdVaga(vagaOrId);
+    if (!idVaga) return;
+    candidaturasAtivasEmMemoria.set(idVaga, {
+        status: info.status || 'Enviada',
+        dataEnvio: info.dataEnvio || new Date().toLocaleDateString('pt-BR')
+    });
+    window.dispatchEvent(
+        new CustomEvent('candidaturasAtualizadas', {
+            detail: { vagaId: idVaga, ...candidaturasAtivasEmMemoria.get(idVaga) }
+        })
+    );
+}
+
+function montarMensagemJaCandidatado(vaga, info) {
+    const titulo = vaga?.titulo || 'esta vaga';
+    const detalhes = [
+        info?.status ? `Status: ${info.status}` : '',
+        info?.dataEnvio ? `Enviada em: ${info.dataEnvio}` : ''
+    ].filter(Boolean).join(' · ');
+
+    return detalhes
+        ? `Você já se candidatou para "${titulo}" (${detalhes}). Acompanhe o andamento em Minhas candidaturas.`
+        : `Você já se candidatou para "${titulo}". Acompanhe o andamento em Minhas candidaturas.`;
+}
 
 function aplicarEstiloPadronizado() {
     let style = document.getElementById(ID_ESTILO_CANDIDATO_VAGAS);
@@ -265,6 +375,14 @@ function aplicarEstiloPadronizado() {
             cursor: pointer;
         }
 
+        .pagina-layout-dashboard.pagina-candidato-vagas-wrapper .ct-coluna-lista .ct-btn-ja-candidatado {
+            background: #dcfce7 !important;
+            border-color: #86efac !important;
+            color: #166534 !important;
+            cursor: not-allowed !important;
+            opacity: 0.96;
+        }
+
         @media (max-width: 960px) {
             .pagina-layout-dashboard.pagina-candidato-vagas-wrapper .conteudo-principal {
                 padding: 20px 16px 24px !important;
@@ -502,101 +620,6 @@ function aplicarEstiloModalDetalhesVaga() {
             font-weight: 700;
         }
 
-        .ct-modal-vaga-opcoes {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .ct-modal-vaga-opcao {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            width: 100%;
-            text-align: left;
-            padding: 15px 16px;
-            border-radius: 12px;
-            border: 1.5px solid #cbd5e1;
-            background: #ffffff;
-            color: #0f172a;
-            cursor: pointer;
-            transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
-        }
-
-        .ct-modal-vaga-opcao:hover:not(:disabled) {
-            border-color: #1d4ed8;
-            background: #f8fafc;
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-        }
-
-        .ct-modal-vaga-opcao:active:not(:disabled) {
-            transform: scale(0.99);
-        }
-
-        .ct-modal-vaga-opcao:disabled {
-            opacity: 0.65;
-            cursor: wait;
-        }
-
-        .ct-modal-vaga-opcao--primaria {
-            border-color: #1d4ed8;
-            background: #1d4ed8;
-            color: #ffffff;
-            box-shadow: 0 6px 16px rgba(29, 78, 216, 0.2);
-        }
-
-        .ct-modal-vaga-opcao--primaria:hover:not(:disabled) {
-            border-color: #1e40af;
-            background: #1e40af;
-            box-shadow: 0 8px 20px rgba(29, 78, 216, 0.26);
-        }
-
-        .ct-modal-vaga-opcao-icone {
-            flex: 0 0 40px;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-        }
-
-        .ct-modal-vaga-opcao--primaria .ct-modal-vaga-opcao-icone {
-            background: rgba(255, 255, 255, 0.18);
-            color: #ffffff;
-        }
-
-        .ct-modal-vaga-opcao--secundaria .ct-modal-vaga-opcao-icone {
-            background: #eff6ff;
-            border: 1px solid #dbeafe;
-            color: #1d4ed8;
-        }
-
-        .ct-modal-vaga-opcao-texto {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            min-width: 0;
-        }
-
-        .ct-modal-vaga-opcao-titulo {
-            display: block;
-            font-size: 14.5px;
-            font-weight: 600;
-            line-height: 1.25;
-            color: inherit;
-        }
-
-        .ct-modal-vaga-opcao-desc {
-            display: block;
-            margin-top: 1px;
-            font-size: 12.5px;
-            line-height: 1.4;
-            opacity: 0.88;
-            color: inherit;
-        }
-
         .ct-modal-vaga-campo-troca {
             margin-top: 10px;
             display: flex;
@@ -691,6 +714,16 @@ function aplicarEstiloModalDetalhesVaga() {
             line-height: 1.45;
         }
 
+        .ct-modal-vaga-alerta-info {
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #86efac;
+            background: #f0fdf4;
+            color: #166534;
+            font-size: 13.5px;
+            line-height: 1.5;
+        }
+
         .ct-modal-vaga-footer {
             display: flex;
             align-items: center;
@@ -722,6 +755,12 @@ function aplicarEstiloModalDetalhesVaga() {
         .ct-modal-vaga-btn-secundario:disabled {
             opacity: 0.65;
             cursor: wait;
+        }
+
+        .ct-modal-vaga-btn-secundario.ct-btn-ja-candidatado {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #166534;
         }
 
         .ct-modal-vaga-btn-primario {
@@ -1029,8 +1068,8 @@ export function abrirModalStatusCurriculo(vaga, curriculoOuLista, { onConfirmar,
                 ${temCurriculo ? `
                     <p class="ct-modal-vaga-texto ct-modal-vaga-texto--compacto">
                         ${permiteTrocar
-                            ? 'Encontramos currículos na sua conta. O padrão já vem selecionado, mas você pode trocar antes de enviar:'
-                            : 'Encontramos o currículo abaixo na sua conta. Deseja usá-lo para se candidatar?'}
+                            ? 'Seu cadastro está completo! Escolha qual currículo deseja enviar e informe sua disponibilidade e pretensão salarial:'
+                            : 'Seu cadastro está completo! Confira o currículo abaixo e informe sua disponibilidade e pretensão salarial:'}
                     </p>
                     ${permiteTrocar ? `
                         <div class="ct-modal-vaga-campo-troca">
@@ -1071,7 +1110,9 @@ export function abrirModalStatusCurriculo(vaga, curriculoOuLista, { onConfirmar,
                         />
                     </div>
                 ` : `
-                    <p class="ct-modal-vaga-texto ct-modal-vaga-texto--compacto">Você ainda não carregou nenhum currículo na sua conta. Envie um arquivo na aba <strong>Currículo</strong> para se candidatar por esta opção.</p>
+                    <p class="ct-modal-vaga-texto ct-modal-vaga-texto--compacto">
+                        Seu cadastro manual está 100% preenchido, mas você ainda não carregou nenhum currículo na sua conta. Envie um arquivo na aba <strong>Currículo</strong> para concluir a candidatura.
+                    </p>
                 `}
             </div>
 
@@ -1141,6 +1182,13 @@ export function abrirModalStatusCurriculo(vaga, curriculoOuLista, { onConfirmar,
             }
             if (enviando) return;
 
+            const existente = obterCandidaturaExistente(vaga);
+            if (existente) {
+                fechar();
+                mostrarMensagem(montarMensagemJaCandidatado(vaga, existente));
+                return;
+            }
+
             const dispInput = backdrop.querySelector('#ct-disponibilidade-candidatura');
             const pretInput = backdrop.querySelector('#ct-pretensao-candidatura');
             const disponibilidade = String(dispInput?.value || '').trim();
@@ -1159,7 +1207,7 @@ export function abrirModalStatusCurriculo(vaga, curriculoOuLista, { onConfirmar,
 
             const btnSecundario = backdrop.querySelector('[data-secundario]');
             const idEscolhido = Number(curriculoSelecionado?.id_curriculo ?? curriculoSelecionado?.id);
-            const idVagaNum = Number(vaga?.id ?? vaga?.id_vaga);
+            const idVagaNum = normalizarIdVaga(vaga);
 
             enviando = true;
             btnPrimario.disabled = true;
@@ -1179,8 +1227,9 @@ export function abrirModalStatusCurriculo(vaga, curriculoOuLista, { onConfirmar,
                     })
                 });
 
+                registrarCandidaturaEnviada(idVagaNum, { status: 'Enviada' });
                 fechar();
-                onConfirmar?.(vaga, 'curriculo', {
+                onConfirmar?.(vaga, 'completo', {
                     curriculo: curriculoSelecionado,
                     disponibilidade,
                     pretensao_salarial: pretensaoSalarial
@@ -1189,7 +1238,11 @@ export function abrirModalStatusCurriculo(vaga, curriculoOuLista, { onConfirmar,
                     `Candidatura enviada com sucesso para "${vaga.titulo || 'vaga'}" usando o currículo "${curriculoSelecionado?.nome_curriculo || curriculoSelecionado?.nome_arquivo || 'selecionado'}".`
                 );
             } catch (err) {
-                mostrarErroInline(err?.message || 'Não foi possível enviar sua candidatura. Tente novamente.');
+                const msg = err?.message || 'Não foi possível enviar sua candidatura. Tente novamente.';
+                if (/j[áa]\s+(se\s+)?candidat|duplicad|existente/i.test(msg)) {
+                    registrarCandidaturaEnviada(idVagaNum, { status: 'Enviada' });
+                }
+                mostrarErroInline(msg);
                 enviando = false;
                 btnPrimario.disabled = false;
                 if (btnSecundario) btnSecundario.disabled = false;
@@ -1252,7 +1305,7 @@ export function abrirModalConfirmarCadastroManual(vaga, validacaoOuCandidato, ca
 
             <div class="ct-modal-vaga-body">
                 ${completo ? `
-                    <p class="ct-modal-vaga-texto ct-modal-vaga-texto--compacto">Confira suas informações cadastrais antes de confirmar a candidatura:</p>
+                    <p class="ct-modal-vaga-texto ct-modal-vaga-texto--compacto">Confira suas informações cadastrais antes de continuar:</p>
                     <div class="ct-modal-vaga-resumo-card">
                         <ul class="ct-modal-vaga-lista" style="padding-left:16px;">
                             <li><strong>Nome:</strong> ${escaparHtml(candidato.nome)}</li>
@@ -1264,7 +1317,7 @@ export function abrirModalConfirmarCadastroManual(vaga, validacaoOuCandidato, ca
                     </div>
                 ` : `
                     <p class="ct-modal-vaga-texto ct-modal-vaga-texto--compacto" style="margin-bottom:10px;">
-                        Para se candidatar usando o cadastro manual, 100% das etapas de <strong>Meus dados</strong> precisam estar preenchidas. Veja o que falta:
+                        Para se candidatar a uma vaga, 100% das etapas de <strong>Meus dados</strong> precisam estar preenchidas. Veja o que falta:
                     </p>
                     <div class="ct-modal-vaga-resumo-card">
                         <ul class="ct-modal-vaga-lista" style="padding-left:16px;">
@@ -1279,7 +1332,7 @@ export function abrirModalConfirmarCadastroManual(vaga, validacaoOuCandidato, ca
                     ${completo ? 'Editar perfil' : 'Cancelar'}
                 </button>
                 <button type="button" class="ct-modal-vaga-btn-primario" data-primario>
-                    ${completo ? 'Confirmar e candidatar-se' : 'Completar perfil'}
+                    ${completo ? 'Continuar' : 'Completar perfil'}
                 </button>
             </div>
         </div>
@@ -1322,114 +1375,67 @@ export function abrirModalConfirmarCadastroManual(vaga, validacaoOuCandidato, ca
     document.body.appendChild(backdrop);
 }
 
-export function abrirModalEscolhaCandidatura(vaga, { onConfirmar } = {}) {
+export async function iniciarFluxoCandidatura(vaga, { onConfirmar } = {}) {
+    const existente = obterCandidaturaExistente(vaga);
+    if (existente) {
+        mostrarMensagem(montarMensagemJaCandidatado(vaga, existente));
+        return;
+    }
+
     aplicarEstiloModalDetalhesVaga();
 
-    document.querySelector('.ct-modal-escolha-backdrop')?.remove();
-
-    const backdrop = document.createElement('div');
-    backdrop.className = 'ct-modal-vaga-backdrop ct-modal-escolha-backdrop';
-    backdrop.setAttribute('role', 'dialog');
-    backdrop.setAttribute('aria-modal', 'true');
-
-    backdrop.innerHTML = `
-        <div class="ct-modal-vaga-dialog ct-modal-vaga-dialog--escolha">
-            <div class="ct-modal-vaga-header">
-                <div>
-                    <h2 class="ct-modal-vaga-titulo">Como deseja se candidatar?</h2>
-                    <p class="ct-modal-vaga-empresa">${escaparHtml(vaga.titulo || 'Vaga')}${vaga.empresa ? ` · ${escaparHtml(vaga.empresa)}` : ''}</p>
-                </div>
-                <button type="button" class="ct-modal-vaga-fechar" aria-label="Fechar escolha">&times;</button>
-            </div>
-
-            <div class="ct-modal-vaga-body">
-                <div class="ct-modal-vaga-opcoes">
-                    <button type="button" class="ct-modal-vaga-opcao ct-modal-vaga-opcao--primaria" data-tipo-candidatura="curriculo">
-                        <span class="ct-modal-vaga-opcao-icone" aria-hidden="true">📄</span>
-                        <span class="ct-modal-vaga-opcao-texto">
-                            <span class="ct-modal-vaga-opcao-titulo">Usar meu currículo</span>
-                            <span class="ct-modal-vaga-opcao-desc">Envia a candidatura utilizando um currículo cadastrado na sua conta.</span>
-                        </span>
-                    </button>
-
-                    <button type="button" class="ct-modal-vaga-opcao ct-modal-vaga-opcao--secundaria" data-tipo-candidatura="cadastro_manual">
-                        <span class="ct-modal-vaga-opcao-icone" aria-hidden="true">✍️</span>
-                        <span class="ct-modal-vaga-opcao-texto">
-                            <span class="ct-modal-vaga-opcao-titulo">Usar meu cadastro manual</span>
-                            <span class="ct-modal-vaga-opcao-desc">Verifica se 100% dos seus dados em Meus dados estão preenchidos antes de enviar.</span>
-                        </span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="ct-modal-vaga-footer">
-                <button type="button" class="ct-modal-vaga-btn-secundario" data-fechar>Cancelar</button>
-            </div>
-        </div>
-    `;
-
-    const fechar = () => {
-        document.removeEventListener('keydown', onKeyDown);
-        backdrop.remove();
+    const finalizar = (vagaSel, tipo, extras = {}) => {
+        registrarCandidaturaEnviada(vagaSel, { status: 'Enviada' });
+        if (typeof onConfirmar === 'function') {
+            onConfirmar(vagaSel, tipo, extras);
+        } else {
+            window.dispatchEvent(
+                new CustomEvent('candidatarVagaSolicitado', {
+                    detail: { vagaId: vagaSel.id, vaga: vagaSel, tipoCandidatura: tipo, ...extras }
+                })
+            );
+        }
     };
 
-    const onKeyDown = (ev) => {
-        if (ev.key === 'Escape') fechar();
-    };
+    try {
+        const perfilApi = await buscarPerfilCandidato();
+        const perfilMesclado = mesclarPerfilCandidato(perfilApi);
+        const validacao = validarCadastroManualCandidato(perfilMesclado);
 
-    backdrop.addEventListener('click', async (ev) => {
-        if (ev.target === backdrop || ev.target.closest('[data-fechar], .ct-modal-vaga-fechar')) {
-            fechar();
+        if (!validacao?.completo) {
+            abrirModalConfirmarCadastroManual(vaga, validacao, [], {
+                onIrParaPerfil: (pendencia) => irParaMeusDadosCandidato(pendencia)
+            });
             return;
         }
-        const opcao = ev.target.closest('[data-tipo-candidatura]');
-        if (!opcao) return;
 
-        const tipoCandidatura = opcao.dataset.tipoCandidatura;
-        const botoes = backdrop.querySelectorAll('[data-tipo-candidatura]');
-        botoes.forEach(b => { b.disabled = true; });
-
-        const finalizar = (vagaSel, tipo, extras = {}) => {
-            if (typeof onConfirmar === 'function') {
-                onConfirmar(vagaSel, tipo, extras);
-            } else {
-                window.dispatchEvent(
-                    new CustomEvent('candidatarVagaSolicitado', {
-                        detail: { vagaId: vagaSel.id, vaga: vagaSel, tipoCandidatura: tipo, ...extras }
-                    })
-                );
-            }
-        };
-
-        try {
-            if (tipoCandidatura === 'curriculo') {
-                const curriculos = await buscarCurriculosCandidato();
-                fechar();
-                abrirModalStatusCurriculo(vaga, curriculos, { onConfirmar: finalizar });
-            } else {
-                const perfilApi = await buscarPerfilCandidato();
-                const perfilMesclado = mesclarPerfilCandidato(perfilApi);
-                const validacao = validarCadastroManualCandidato(perfilMesclado);
-                fechar();
-                abrirModalConfirmarCadastroManual(vaga, validacao, [], {
-                    onConfirmar: finalizar,
-                    onIrParaPerfil: (pendencia) => irParaMeusDadosCandidato(pendencia)
+        const curriculos = await buscarCurriculosCandidato();
+        abrirModalStatusCurriculo(vaga, curriculos, {
+            onConfirmar: (vagaSel, _tipo, extras = {}) => {
+                finalizar(vagaSel, 'completo', {
+                    ...extras,
+                    candidato: validacao?.perfil?.dadosPessoais || {},
+                    validacao
                 });
-            }
-        } catch (err) {
-            botoes.forEach(b => { b.disabled = false; });
-            mostrarMensagem(err?.message || 'Não foi possível validar seus dados. Tente novamente.');
-        }
-    });
+            },
+            onIrParaCurriculo: () => navegarParaRota('curriculo-candidato', '#curriculo-candidato')
+        });
+    } catch (err) {
+        mostrarMensagem(err?.message || 'Não foi possível validar seus dados. Tente novamente.');
+    }
+}
 
-    document.addEventListener('keydown', onKeyDown);
-    document.body.appendChild(backdrop);
+export function abrirModalEscolhaCandidatura(vaga, opcoes = {}) {
+    return iniciarFluxoCandidatura(vaga, opcoes);
 }
 
 export function abrirModalDetalhesVaga(vaga, { onCandidatar } = {}) {
     aplicarEstiloModalDetalhesVaga();
 
     document.querySelector('.ct-modal-vaga-backdrop:not(.ct-modal-escolha-backdrop):not(.ct-modal-validacao-backdrop)')?.remove();
+
+    const candidaturaExistente = obterCandidaturaExistente(vaga);
+    const jaCandidatado = Boolean(candidaturaExistente);
 
     const textoBase = [vaga.descricao, vaga.requisito].filter(Boolean).join('\n');
 
@@ -1488,6 +1494,12 @@ export function abrirModalDetalhesVaga(vaga, { onCandidatar } = {}) {
             </div>
 
             <div class="ct-modal-vaga-body">
+                ${jaCandidatado ? `
+                    <div class="ct-modal-vaga-alerta-info" style="margin-bottom:14px;">
+                        ✓ <strong>Você já se candidatou a esta vaga.</strong>
+                    </div>
+                ` : ''}
+
                 ${pills.length ? `
                     <div class="ct-modal-vaga-meta">
                         ${pills.map(p => `
@@ -1543,7 +1555,10 @@ export function abrirModalDetalhesVaga(vaga, { onCandidatar } = {}) {
 
             <div class="ct-modal-vaga-footer">
                 <button type="button" class="ct-modal-vaga-btn-secundario" data-fechar>Fechar</button>
-                <button type="button" class="ct-modal-vaga-btn-primario" data-candidatar>Candidatar-se</button>
+                ${jaCandidatado
+                    ? `<button type="button" class="ct-modal-vaga-btn-secundario ct-btn-ja-candidatado" data-ver-candidaturas>Ver minhas candidaturas</button>`
+                    : `<button type="button" class="ct-modal-vaga-btn-primario" data-candidatar>Candidatar-se</button>`
+                }
             </div>
         </div>
     `;
@@ -1562,9 +1577,14 @@ export function abrirModalDetalhesVaga(vaga, { onCandidatar } = {}) {
             fechar();
             return;
         }
+        if (ev.target.closest('[data-ver-candidaturas]')) {
+            fechar();
+            navegarParaRota('minhas-candidaturas', '#minhas-candidaturas');
+            return;
+        }
         if (ev.target.closest('[data-candidatar]')) {
             fechar();
-            abrirModalEscolhaCandidatura(vaga, {
+            iniciarFluxoCandidatura(vaga, {
                 onConfirmar: (vagaSelecionada, tipoCandidatura, extras = {}) => {
                     if (typeof onCandidatar === 'function') {
                         onCandidatar(vagaSelecionada, tipoCandidatura, extras);
@@ -1746,6 +1766,23 @@ export function renderCandidatoVagas(registros = []) {
     const containerListaVagasWrapper = document.createElement('div');
     containerListaVagasWrapper.className = 'ct-coluna-lista';
 
+    const resolverIdCard = (card, indice) => {
+        const btn = card.querySelector('[data-vaga-id], [data-id]');
+        const id = Number(
+            btn?.dataset?.vagaId ||
+            btn?.dataset?.id ||
+            card.dataset?.vagaId ||
+            card.dataset?.id ||
+            0
+        );
+        if (id) return id;
+        const textoCard = (card.textContent || '').toLowerCase();
+        const encontrada = vagasFiltradasAtuais.find((v) =>
+            v.titulo && textoCard.includes(v.titulo.toLowerCase())
+        );
+        return encontrada ? Number(encontrada.id) : Number(vagasFiltradasAtuais[indice]?.id || 0);
+    };
+
     const sincronizarVisualFavoritos = () => {
         containerListaVagasWrapper
             .querySelectorAll('[data-vaga-id], [data-id], .card-vaga, .vaga-card, article, li')
@@ -1753,21 +1790,7 @@ export function renderCandidatoVagas(registros = []) {
                 const btnFav = card.querySelector('.btn-favoritar, .btn-favoritar-vaga, [data-acao="favoritar"]');
                 if (!btnFav) return;
 
-                let id = Number(
-                    btnFav.dataset.vagaId ||
-                    btnFav.dataset.id ||
-                    card.dataset.vagaId ||
-                    card.dataset.id
-                );
-
-                if (!id) {
-                    const textoCard = (card.textContent || '').toLowerCase();
-                    const encontrada = vagasFiltradasAtuais.find((v) =>
-                        v.titulo && textoCard.includes(v.titulo.toLowerCase())
-                    );
-                    id = encontrada ? Number(encontrada.id) : Number(vagasFiltradasAtuais[indice]?.id || 0);
-                }
-
+                const id = resolverIdCard(card, indice);
                 if (!id) return;
 
                 const ativa = isVagaFavoritada(id);
@@ -1776,6 +1799,37 @@ export function renderCandidatoVagas(registros = []) {
                 btnFav.classList.toggle('salvo', ativa);
                 btnFav.setAttribute('aria-pressed', String(ativa));
                 btnFav.title = ativa ? 'Remover dos favoritos' : 'Favoritar vaga';
+            });
+    };
+
+    const sincronizarVisualCandidaturas = () => {
+        containerListaVagasWrapper
+            .querySelectorAll('[data-vaga-id], [data-id], .card-vaga, .vaga-card, article, li')
+            .forEach((card, indice) => {
+                const btnCand = card.querySelector('.btn-candidatar, .btn-primario');
+                if (!btnCand) return;
+
+                const id = resolverIdCard(card, indice);
+                if (!id) return;
+
+                const info = obterCandidaturaExistente(id);
+                if (info) {
+                    const rotuloStatus = info.status ? ` · ${info.status}` : '';
+                    btnCand.textContent = `✓ Já candidatado${rotuloStatus}`;
+                    btnCand.classList.add('ct-btn-ja-candidatado');
+                    btnCand.dataset.jaCandidatado = 'true';
+                    btnCand.dataset.vagaId = String(id);
+                    btnCand.setAttribute('aria-disabled', 'true');
+                    btnCand.title = 'Você já se candidatou a esta vaga.';
+                } else {
+                    if (btnCand.dataset.jaCandidatado === 'true') {
+                        btnCand.textContent = 'Candidatar-se';
+                    }
+                    btnCand.classList.remove('ct-btn-ja-candidatado');
+                    delete btnCand.dataset.jaCandidatado;
+                    btnCand.removeAttribute('aria-disabled');
+                    btnCand.removeAttribute('title');
+                }
             });
     };
 
@@ -1799,15 +1853,31 @@ export function renderCandidatoVagas(registros = []) {
         containerListaVagasWrapper.innerHTML = '';
         containerListaVagasWrapper.appendChild(criarListaVagas(vagasFiltradasAtuais));
         sincronizarVisualFavoritos();
+        sincronizarVisualCandidaturas();
     };
 
     containerListaVagasWrapper.addEventListener('click', e => {
+        const btnCand = e.target.closest('.btn-candidatar, .btn-primario');
+        if (btnCand) {
+            const idVaga = Number(btnCand.dataset.vagaId || btnCand.closest('[data-vaga-id]')?.dataset?.vagaId || 0);
+            const existente = obterCandidaturaExistente(idVaga);
+            if (existente || btnCand.dataset.jaCandidatado === 'true') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const vaga = vagasBanco.find(x => Number(x.id) === idVaga) || { id: idVaga, titulo: 'esta vaga' };
+                mostrarMensagem(montarMensagemJaCandidatado(vaga, existente || { status: 'Enviada' }));
+                return;
+            }
+        }
+
         const b = e.target.closest('.btn-detalhes');
         if (b) {
             const v = vagasBanco.find(x => x.id === Number(b.dataset.vagaId));
             if (v) {
                 abrirModalDetalhesVaga(v, {
                     onCandidatar: (vagaSelecionada, tipoCandidatura, extras = {}) => {
+                        registrarCandidaturaEnviada(vagaSelecionada, { status: 'Enviada' });
+                        sincronizarVisualCandidaturas();
                         window.dispatchEvent(
                             new CustomEvent('candidatarVagaSolicitado', {
                                 detail: { vagaId: vagaSelecionada.id, vaga: vagaSelecionada, tipoCandidatura, ...extras }
@@ -1817,7 +1887,10 @@ export function renderCandidatoVagas(registros = []) {
                 });
             }
         }
-    });
+    }, true);
+
+    const aoAtualizarCandidaturas = () => sincronizarVisualCandidaturas();
+    window.addEventListener('candidaturasAtualizadas', aoAtualizarCandidaturas);
 
     containerListaVagasWrapper.addEventListener('favoritarVagaSolicitado', async e => {
         e.stopPropagation();
@@ -1856,6 +1929,7 @@ export function renderCandidatoVagas(registros = []) {
 
     setTimeout(() => {
         atualizarVagasExibidas();
+        carregarCandidaturasAtivasDaApi();
     }, 0);
 
     return containerPrincipal;
