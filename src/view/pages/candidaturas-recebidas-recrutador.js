@@ -62,7 +62,7 @@ function aplicarEstiloCandidaturasRecebidas() {
       display: flex;
       align-items: center;
       height: 38px;
-      padding: 0 12px 0 34px;
+      padding: 0 12px 0 36px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -78,9 +78,19 @@ function aplicarEstiloCandidaturasRecebidas() {
     .candidaturas-recebidas-page .cand-busca-icone {
       position: absolute;
       left: 11px;
-      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
       color: #64748b;
       pointer-events: none;
+    }
+
+    .candidaturas-recebidas-page .cand-busca-icone svg {
+      width: 15px;
+      height: 15px;
+      display: block;
     }
 
     .candidaturas-recebidas-page .cand-input-busca {
@@ -881,8 +891,7 @@ function calcularLocalMatch(item) {
   if (!cidadeVaga && !modVaga) {
     return {
       score: cidadeCand ? 50 : 25,
-      semDadosVaga: true,
-      detalhe: 'Sem local/modalidade da vaga'
+      semDadosVaga: true
     };
   }
 
@@ -1178,7 +1187,12 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
 
     <section class="cand-filtros-card" aria-label="Filtros de candidaturas">
       <div class="cand-busca-box">
-        <span class="cand-busca-icone" aria-hidden="true">🔍</span>
+        <span class="cand-busca-icone" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
         <input
           type="search"
           id="filtroBuscaCandidatura"

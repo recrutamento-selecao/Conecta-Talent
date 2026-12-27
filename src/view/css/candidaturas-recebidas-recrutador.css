@@ -1,28 +1,42 @@
+/* Layout base alinhado ao Minhas vagas */
+.pagina-layout-dashboard .conteudo-principal.candidaturas-recebidas-page,
 .candidaturas-recebidas-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+  padding: 32px 40px;
+  background: #f8fafc;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #1e293b;
 }
 
+/* Cabeçalho sem caixa branca */
 .cand-cabecalho {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  margin-bottom: 2px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .cand-titulo {
   margin: 0;
   font-size: 28px;
+  line-height: 1.2;
   font-weight: 700;
   color: #0f172a;
   letter-spacing: -0.02em;
 }
 
 .cand-subtitulo {
-  margin: 4px 0 0 0;
+  margin: 6px 0 0 0;
   font-size: 14px;
+  line-height: 1.45;
   color: #64748b;
 }
 
@@ -31,65 +45,103 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 16px 20px;
+  padding: 14px 16px;
   display: grid;
-  grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(145px, 1fr)) auto;
-  gap: 12px;
+  grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(135px, 1fr)) auto;
+  gap: 10px;
   align-items: center;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 }
 
 .cand-busca-box {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
   min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cand-busca-box:focus-within {
+  border-color: #94a3b8;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
 }
 
 .cand-busca-icone {
-  position: absolute;
-  left: 12px;
-  font-size: 13px;
-  color: #94a3b8;
+  position: static;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  line-height: 1;
+  color: #64748b;
   pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.cand-input-busca {
-  width: 100%;
-  height: 38px;
-  padding: 0 12px 0 34px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 13px;
+.cand-input-busca,
+.cand-input-busca:focus,
+.cand-input-busca:active,
+.cand-input-busca:-webkit-autofill {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-size: 13.5px;
+  line-height: 1.3;
   color: #0f172a;
-  background: #ffffff;
+  background: transparent;
+  box-shadow: none;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #0f172a;
   outline: none;
 }
 
-.cand-input-busca:focus,
-.cand-select:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+.cand-input-busca::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 1;
 }
 
 .cand-select {
   height: 38px;
-  padding: 0 12px;
+  padding: 0 28px 0 12px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 13px;
-  color: #1e293b;
-  background: #ffffff;
+  font-weight: 500;
+  color: #0f172a;
+  background-color: #ffffff;
   cursor: pointer;
   outline: none;
   min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.cand-select:focus {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
 .cand-btn-limpar {
   height: 38px;
-  padding: 0 12px;
-  border: none;
-  background: transparent;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
   color: #334155;
   font-size: 13px;
   font-weight: 600;
@@ -108,7 +160,7 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
   overflow: hidden;
 }
 
@@ -125,17 +177,19 @@
 }
 
 .cand-tabela th {
-  padding: 14px 16px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #475569;
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
   border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
+  background: #f8fafc;
   white-space: nowrap;
 }
 
 .cand-tabela td {
-  padding: 16px;
+  padding: 14px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
   color: #334155;
@@ -153,21 +207,23 @@
 .cand-pessoa {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .cand-avatar {
-  width: 36px;
-  height: 36px;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   background: #eff6ff;
+  border: 1px solid #bfdbfe;
   color: #1d4ed8;
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
 .cand-pessoa-info,
@@ -177,6 +233,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .cand-nome,
@@ -190,12 +247,12 @@
 .cand-vaga-area,
 .cand-local-mod,
 .cand-data-envio {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #64748b;
 }
 
 .cand-local-cidade {
-  color: #1e293b;
+  color: #0f172a;
   font-weight: 500;
 }
 
@@ -208,16 +265,18 @@
 
 .cand-skill-chip {
   background: #eff6ff;
+  border: 1px solid #bfdbfe;
   color: #1d4ed8;
   font-size: 11px;
   font-weight: 600;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 6px;
   white-space: nowrap;
 }
 
 .cand-skill-chip.mais {
   background: #f1f5f9;
+  border-color: #e2e8f0;
   color: #475569;
 }
 
@@ -226,24 +285,27 @@
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .badge-nova {
   background: #eff6ff;
+  border: 1px solid #bfdbfe;
   color: #1d4ed8;
 }
 
 .badge-analise {
-  background: #fef9c3;
-  color: #854d0e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
 }
 
 .badge-positivo {
-  background: #dcfce7;
-  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
 }
 
 .cand-estado-vazio {
@@ -257,21 +319,23 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
   flex-wrap: wrap;
 }
 
 .cand-resumo-paginacao,
 .cand-label-por-pagina {
-  font-size: 12px;
+  font-size: 12.5px;
   color: #64748b;
 }
 
 .cand-controles-paginacao {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .cand-select-pagina {
@@ -279,7 +343,7 @@
   padding: 0 8px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #0f172a;
   background: #ffffff;
 }
@@ -292,10 +356,11 @@
 
 .cand-btn-pag,
 .cand-pag-atual {
-  width: 30px;
+  min-width: 30px;
   height: 30px;
+  padding: 0 8px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -303,9 +368,9 @@
 }
 
 .cand-btn-pag {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   background: #ffffff;
-  color: #64748b;
+  color: #334155;
   cursor: pointer;
 }
 
@@ -315,7 +380,8 @@
 }
 
 .cand-pag-atual {
-  background: #1e3a8a;
+  background: #1d4ed8;
+  border: 1px solid #1d4ed8;
   color: #ffffff;
 }
 
@@ -326,6 +392,13 @@
 
   .cand-busca-box {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 960px) {
+  .pagina-layout-dashboard .conteudo-principal.candidaturas-recebidas-page,
+  .candidaturas-recebidas-page {
+    padding: 20px 16px 28px;
   }
 }
 

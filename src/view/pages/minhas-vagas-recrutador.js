@@ -3,6 +3,602 @@ import { api } from "../utils/api.js";
 import { criarSidebar } from "../components/sidebar.js";
 import { criarTabela } from "../components/table.js";
 
+const ID_ESTILO_MINHAS_VAGAS = "ct-estilo-minhas-vagas-recrutador-v9";
+
+function aplicarEstiloMinhasVagas() {
+  let style = document.getElementById(ID_ESTILO_MINHAS_VAGAS);
+  if (!style) {
+    style = document.createElement("style");
+    style.id = ID_ESTILO_MINHAS_VAGAS;
+    document.head.appendChild(style);
+  }
+
+  style.textContent = `
+    .pagina-layout-dashboard .conteudo-principal.mvr-pagina {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      padding: 32px 40px;
+      background: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #1e293b;
+    }
+
+    .mvr-pagina .mvr-container {
+      position: relative;
+      width: 100%;
+      max-width: none;
+    }
+
+    .mvr-pagina .cabecalho-secao-acao {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      padding-right: 160px;
+      margin-bottom: 20px;
+    }
+
+    .mvr-pagina .titulo-pagina {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .mvr-pagina .subtitulo-pagina {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .mvr-pagina .mvr-btn-criar {
+      position: absolute !important;
+      top: 32px !important;
+      right: 40px !important;
+      left: auto !important;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 16px;
+      margin: 0 !important;
+      flex-shrink: 0;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      z-index: 5;
+      transition: background-color 0.15s ease;
+    }
+
+    .mvr-pagina .mvr-btn-criar:hover {
+      background: #1e40af;
+    }
+
+    .mvr-pagina .bt-barra-filtros-inline {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(135px, 1fr)) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .mvr-pagina .bt-campo-busca-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mvr-pagina .bt-campo-busca-wrap:focus-within {
+      border-color: #94a3b8;
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
+    }
+
+    .mvr-pagina .bt-select-inline:focus {
+      border-color: #1d4ed8;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .mvr-pagina .bt-campo-busca-wrap .bt-icone-lupa {
+      position: static !important;
+      flex: 0 0 16px !important;
+      width: 16px !important;
+      height: 16px !important;
+      min-width: 16px !important;
+      margin-right: 2px !important;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .mvr-pagina .bt-campo-busca-wrap .bt-input-busca-inline,
+    .mvr-pagina .bt-campo-busca-wrap .bt-input-busca-inline:focus,
+    .mvr-pagina .bt-campo-busca-wrap .bt-input-busca-inline:active,
+    .mvr-pagina .bt-campo-busca-wrap .bt-input-busca-inline:autofill,
+    .mvr-pagina .bt-campo-busca-wrap .bt-input-busca-inline:-webkit-autofill {
+      position: static !important;
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      height: 100%;
+      padding: 0 0 0 2px !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      outline: none !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+      -webkit-text-fill-color: #0f172a !important;
+      font-size: 13.5px;
+      line-height: 1.3;
+      color: #0f172a;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .mvr-pagina .bt-campo-busca-wrap .bt-input-busca-inline::placeholder {
+      color: #94a3b8 !important;
+      -webkit-text-fill-color: #94a3b8 !important;
+      opacity: 1;
+    }
+
+    .mvr-pagina .bt-select-inline {
+      min-width: 0;
+      height: 38px;
+      padding: 0 28px 0 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background-color: #ffffff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    .mvr-pagina .bt-btn-limpar-inline {
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .mvr-pagina .bt-btn-limpar-inline:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .mvr-pagina .bt-layout-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .mvr-pagina .bt-layout-split.bt-painel-aberto {
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 385px);
+    }
+
+    .mvr-pagina .bt-coluna-tabela {
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    .mvr-pagina .bt-coluna-tabela .tabela-container,
+    .mvr-pagina .bt-coluna-tabela .tabela-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+
+    .mvr-pagina .bt-coluna-tabela table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .mvr-pagina .bt-coluna-tabela thead th {
+      padding: 12px 12px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mvr-pagina .bt-coluna-tabela tbody td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+      color: #334155;
+      overflow: hidden;
+    }
+
+    .mvr-pagina .bt-coluna-tabela tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .mvr-pagina .bt-coluna-tabela tbody tr.bt-linha-ativa {
+      background: #eff6ff;
+    }
+
+    .mvr-pagina .bt-celula-candidato {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mvr-pagina .bt-celula-candidato > div {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mvr-pagina .bt-avatar-tabela {
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .mvr-pagina .bt-tabela-nome,
+    .mvr-pagina .bt-tabela-principal {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mvr-pagina .bt-tabela-sub {
+      display: block;
+      font-size: 11.5px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mvr-pagina .bt-badge-disponivel {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .mvr-pagina .bt-badge-disponivel.pausada {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    .mvr-pagina .bt-badge-disponivel.agendada {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .mvr-pagina .bt-badge-disponivel.encerrada {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .mvr-pagina .mvr-barra-paginacao {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+
+    .mvr-pagina .bt-paginacao {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mvr-pagina .bt-select-por-pagina {
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12.5px;
+    }
+
+    .mvr-pagina .bt-btn-pag {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mvr-pagina .bt-btn-pag.ativa {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .mvr-pagina .bt-btn-pag:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .mvr-pagina .bt-painel-detalhe {
+      position: sticky;
+      top: 24px;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    .mvr-pagina .mvr-acoes-painel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .mvr-pagina .mvr-btn-acao {
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mvr-pagina .mvr-btn-acao:hover {
+      background: #f1f5f9;
+    }
+
+    .mvr-pagina .mvr-btn-acao--primario {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .mvr-pagina .mvr-btn-acao--primario:hover {
+      background: #1e40af;
+    }
+
+    .mvr-pagina .mvr-btn-acao--perigo {
+      background: #fff5f5;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    .mvr-pagina .mvr-btn-acao--perigo:hover {
+      background: #fee2e2;
+    }
+
+    .mvr-pagina .bt-figma-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .mvr-pagina .bt-figma-nome {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .mvr-pagina .bt-figma-cargo-topo {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+
+    .mvr-pagina .bt-btn-fechar-painel {
+      width: 32px;
+      height: 32px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #64748b;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .mvr-pagina .bt-btn-fechar-painel:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .mvr-pagina .bt-figma-chips-linha {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 18px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .mvr-pagina .bt-figma-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .mvr-pagina .bt-figma-corpo {
+      padding: 16px 18px;
+    }
+
+    .mvr-pagina .bt-figma-bloco h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+
+    .mvr-pagina .bt-figma-texto {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .mvr-pagina .bt-figma-divisor {
+      border: none;
+      border-top: 1px solid #f1f5f9;
+      margin: 14px 0;
+    }
+
+    .mvr-pagina .bt-figma-formacao-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mvr-pagina .bt-figma-box-formacao {
+      padding: 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .mvr-pagina .bt-figma-box-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .mvr-pagina .bt-figma-box-valor {
+      display: block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: #0f172a;
+    }
+
+    @media (max-width: 1200px) {
+      .mvr-pagina .bt-layout-split.bt-painel-aberto {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .mvr-pagina .bt-painel-detalhe {
+        position: static;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .pagina-layout-dashboard .conteudo-principal.mvr-pagina {
+        padding: 20px 16px 28px;
+      }
+
+      .mvr-pagina .cabecalho-secao-acao {
+        flex-direction: column;
+        align-items: flex-start;
+        padding-right: 0;
+      }
+
+      .mvr-pagina .mvr-btn-criar {
+        position: static !important;
+        margin-top: 12px !important;
+      }
+
+      .mvr-pagina .bt-barra-filtros-inline {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+}
+
 function escaparHtml(texto = "") {
   return String(texto)
     .replace(/&/g, "&amp;")
@@ -149,7 +745,17 @@ function extrairValoresUnicos(lista, seletor) {
   return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
+function classeBadgeStatusVaga(status = "") {
+  const s = String(status).toLowerCase();
+  if (s.includes("paus")) return "bt-badge-disponivel pausada";
+  if (s.includes("agend")) return "bt-badge-disponivel agendada";
+  if (s.includes("conclu") || s.includes("encerr")) return "bt-badge-disponivel encerrada";
+  return "bt-badge-disponivel";
+}
+
 export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", perfil = "recrutador") {
+  aplicarEstiloMinhasVagas();
+
   const usuarioSessao = obterUsuarioSessao();
   const metaUsuario = usuarioSessao?.user_metadata || {};
   const nomeSidebar =
@@ -175,8 +781,12 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
   containerPagina.appendChild(sidebar);
 
   const conteudoPrincipal = document.createElement("main");
-  conteudoPrincipal.className = "conteudo-principal";
+  conteudoPrincipal.className = "conteudo-principal mvr-pagina";
   containerPagina.appendChild(conteudoPrincipal);
+
+  const containerInterno = document.createElement("div");
+  containerInterno.className = "mvr-container";
+  conteudoPrincipal.appendChild(containerInterno);
 
   let vagasRecrutador = [];
   let carregandoVagas = true;
@@ -198,10 +808,21 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
   cabecalho.innerHTML = `
     <div>
       <h1 class="titulo-pagina">Minhas vagas</h1>
-      <p class="subtitulo-pagina">Acompanhe todas as vagas cadastradas por você e veja seus detalhes.</p>
+      <p class="subtitulo-pagina">Acompanhe todas as vagas cadastradas por você e veja os respectivos detalhes.</p>
     </div>
   `;
-  conteudoPrincipal.appendChild(cabecalho);
+  containerInterno.appendChild(cabecalho);
+
+  const btnCriarVaga = document.createElement("button");
+  btnCriarVaga.type = "button";
+  btnCriarVaga.id = "mvr-btn-criar-vaga";
+  btnCriarVaga.className = "mvr-btn-criar";
+  btnCriarVaga.textContent = "+ Criar vaga";
+  btnCriarVaga.addEventListener("click", () => {
+    sessionStorage.removeItem("vagaEdicaoV4");
+    window.location.hash = "#criar-vaga";
+  });
+  conteudoPrincipal.appendChild(btnCriarVaga);
 
   const barraFiltros = document.createElement("section");
   barraFiltros.className = "bt-barra-filtros-inline";
@@ -215,7 +836,8 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
         type="text"
         id="mvr-busca-inline"
         class="bt-input-busca-inline"
-        placeholder="Buscar por título da vaga, empresa, local ou área..."
+        autocomplete="off"
+        placeholder="Pesquisar por título, área ou localidade..."
       />
     </div>
 
@@ -235,7 +857,7 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
       ↺ Limpar
     </button>
   `;
-  conteudoPrincipal.appendChild(barraFiltros);
+  containerInterno.appendChild(barraFiltros);
 
   const inputBusca = barraFiltros.querySelector("#mvr-busca-inline");
   const selectStatus = barraFiltros.querySelector("#mvr-select-status");
@@ -302,7 +924,7 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
   painelDetalhe.className = "bt-painel-detalhe";
 
   gradePrincipal.append(colunaTabela, painelDetalhe);
-  conteudoPrincipal.appendChild(gradePrincipal);
+  containerInterno.appendChild(gradePrincipal);
 
   function sincronizarVisibilidadePainel(vaga) {
     if (!vaga) {
@@ -453,19 +1075,67 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
       </div>
     `;
 
-    const acoes = document.createElement('div');
-    acoes.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;padding:12px';
+    const acoes = document.createElement("div");
+    acoes.className = "mvr-acoes-painel";
+
     const executar = async (metodo, dados) => {
-        try { await api(`/api/vagas/${vaga.id}`, {method: metodo, ...(dados ? {body:JSON.stringify(dados)} : {})}); await carregarVagas(); }
-        catch (erro) { mostrarMensagem(erro.message); }
+      try {
+        await api(`/api/vagas/${vaga.id}`, {
+          method: metodo,
+          ...(dados ? { body: JSON.stringify(dados) } : {})
+        });
+        await carregarVagas();
+      } catch (erro) {
+        mostrarMensagem(erro.message);
+      }
     };
-    const botao = (texto, acao) => { const b=document.createElement('button'); b.type='button'; b.className='botao-secundario'; b.textContent=texto; b.onclick=acao; acoes.append(b); };
-    botao('Editar', () => { sessionStorage.setItem('vagaEdicaoV4', String(vaga.id)); window.location.hash='#criar-vaga'; });
-    botao(vaga.status === 'Pausada' ? 'Reativar' : 'Pausar', () => executar('PUT', {status_vaga:vaga.status === 'Pausada' ? 'Ativa' : 'Pausada'}));
-    botao('Duplicar', async () => { if(await confirmarAcao('Duplicar como rascunho?')) { try { await api(`/api/vagas/${vaga.id}/duplicar`,{method:'POST'}); await carregarVagas(); } catch(erro){mostrarMensagem(erro.message);} } });
-    botao('Encerrar', async () => { if(await confirmarAcao('Encerrar esta vaga?')) executar('PUT',{status_vaga:'Concluída'}); });
-    botao('Excluir', async () => { if(await confirmarAcao('Excluir esta vaga? Vagas com candidaturas serão preservadas.')) executar('DELETE'); });
-    painelDetalhe.prepend(acoes);
+
+    const botao = (texto, acao, variante = "") => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `mvr-btn-acao${variante ? ` ${variante}` : ""}`;
+      b.textContent = texto;
+      b.onclick = acao;
+      acoes.append(b);
+    };
+
+    botao(
+      "Editar",
+      () => {
+        sessionStorage.setItem("vagaEdicaoV4", String(vaga.id));
+        window.location.hash = "#criar-vaga";
+      },
+      "mvr-btn-acao--primario"
+    );
+    botao(vaga.status === "Pausada" ? "Reativar" : "Pausar", () =>
+      executar("PUT", { status_vaga: vaga.status === "Pausada" ? "Ativa" : "Pausada" })
+    );
+    botao("Duplicar", async () => {
+      if (await confirmarAcao("Duplicar como rascunho?")) {
+        try {
+          await api(`/api/vagas/${vaga.id}/duplicar`, { method: "POST" });
+          await carregarVagas();
+        } catch (erro) {
+          mostrarMensagem(erro.message);
+        }
+      }
+    });
+    botao("Encerrar", async () => {
+      if (await confirmarAcao("Encerrar esta vaga?")) executar("PUT", { status_vaga: "Concluída" });
+    });
+    botao(
+      "Excluir",
+      async () => {
+        if (await confirmarAcao("Excluir esta vaga? As vagas com candidaturas serão preservadas.")) {
+          executar("DELETE");
+        }
+      },
+      "mvr-btn-acao--perigo"
+    );
+
+    const topoPainel = painelDetalhe.querySelector(".bt-figma-topo");
+    topoPainel?.insertAdjacentElement("afterend", acoes);
+
     painelDetalhe.querySelector("#mvr-fechar-painel")?.addEventListener("click", () => {
       vagaSelecionadaId = null;
       colunaTabela.querySelectorAll("tbody tr").forEach(r => r.classList.remove("bt-linha-ativa"));
@@ -487,9 +1157,11 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
         avatar.textContent = obterIniciais(item.titulo);
 
         const info = document.createElement("div");
+        const tituloEscapado = escaparHtml(item.titulo);
+        const empresaEscapada = escaparHtml(item.empresa || "Nome da empresa");
         info.innerHTML = `
-          <strong class="bt-tabela-nome">${escaparHtml(item.titulo)}</strong>
-          <span class="bt-tabela-sub">${escaparHtml(item.empresa || "Nome da empresa")}</span>
+          <strong class="bt-tabela-nome" title="${tituloEscapado}">${tituloEscapado}</strong>
+          <span class="bt-tabela-sub" title="${empresaEscapada}">${empresaEscapada}</span>
         `;
 
         wrap.append(avatar, info);
@@ -499,7 +1171,14 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
     {
       titulo: "Área",
       chave: "area",
-      ordenavel: true
+      ordenavel: true,
+      render: val => {
+        const span = document.createElement("span");
+        span.className = "bt-tabela-principal";
+        span.title = String(val || "—");
+        span.textContent = val || "—";
+        return span;
+      }
     },
     {
       titulo: "Localização",
@@ -507,9 +1186,11 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
       ordenavel: true,
       render: (_, item) => {
         const info = document.createElement("div");
+        const localEscapado = escaparHtml(item.localizacao || "Local");
+        const modEscapada = escaparHtml(item.modalidade || "Modalidade");
         info.innerHTML = `
-          <span class="bt-tabela-principal">${escaparHtml(item.localizacao || "Local")}</span>
-          <span class="bt-tabela-sub">${escaparHtml(item.modalidade || "Modalidade")}</span>
+          <span class="bt-tabela-principal" title="${localEscapado}">${localEscapado}</span>
+          <span class="bt-tabela-sub" title="${modEscapada}">${modEscapada}</span>
         `;
         return info;
       }
@@ -517,7 +1198,13 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
     {
       titulo: "Contrato",
       chave: "contrato",
-      ordenavel: true
+      ordenavel: true,
+      render: val => {
+        const span = document.createElement("span");
+        span.className = "bt-tabela-principal";
+        span.textContent = val || "—";
+        return span;
+      }
     },
     {
       titulo: "Status",
@@ -525,7 +1212,7 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
       ordenavel: true,
       render: val => {
         const badge = document.createElement("span");
-        badge.className = "bt-badge-disponivel";
+        badge.className = classeBadgeStatusVaga(val);
         badge.textContent = val;
         return badge;
       }
@@ -540,26 +1227,38 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
 
   const barraPaginacao = document.createElement("div");
   barraPaginacao.className = "tabela-rodape mvr-barra-paginacao";
-  barraPaginacao.style.display = "flex";
-  barraPaginacao.style.alignItems = "center";
-  barraPaginacao.style.justifyContent = "space-between";
-  barraPaginacao.style.flexWrap = "wrap";
-  barraPaginacao.style.gap = "12px";
   colunaTabela.appendChild(barraPaginacao);
 
+  function aplicarLargurasColunas() {
+    const ths = colunaTabela.querySelectorAll("thead th");
+    if (ths.length < 6) return;
+    const painelEstaAberto = gradePrincipal.classList.contains("bt-painel-aberto");
+    const larguras = painelEstaAberto
+      ? ["38px", "36%", "13%", "21%", "11%", "19%"]
+      : ["42px", "38%", "13%", "20%", "11%", "18%"];
+
+    ths.forEach((th, i) => {
+      if (larguras[i]) {
+        th.style.width = larguras[i];
+      }
+    });
+  }
+
   function sincronizarInteracoesTabela(totalItens, totalPaginas, inicio, fim) {
+    aplicarLargurasColunas();
+
     const inicioTexto = totalItens === 0 ? 0 : inicio + 1;
     const fimTexto = Math.min(fim, totalItens);
 
     const textoResumo = carregandoVagas
-      ? "Carregando vagas..."
+      ? "A carregar vagas..."
       : erroCarregamento && totalItens === 0
         ? erroCarregamento
-        : `Mostrando ${inicioTexto} a ${fimTexto} de ${totalItens} vagas`;
+        : `A mostrar ${inicioTexto} a ${fimTexto} de ${totalItens} vagas`;
 
     barraPaginacao.innerHTML = `
       <span>${escaparHtml(textoResumo)}</span>
-      <div class="bt-paginacao" style="display: flex; align-items: center; gap: 8px;">
+      <div class="bt-paginacao">
         <span class="bt-pag-label">Itens por página:</span>
         <select id="mvr-select-por-pagina" class="bt-select-por-pagina" aria-label="Itens por página">
           <option value="6" ${itensPorPagina === 6 ? "selected" : ""}>6</option>
@@ -603,6 +1302,7 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
         if (e.target.closest('input[type="checkbox"], button')) return;
         vagaSelecionadaId = vaga.id;
         renderPainelDetalhe(vaga);
+        aplicarLargurasColunas();
         colunaTabela.querySelectorAll("tbody tr").forEach(r => r.classList.remove("bt-linha-ativa"));
         tr.classList.add("bt-linha-ativa");
       });
@@ -624,10 +1324,9 @@ export function renderMinhasVagasRecrutador(recrutadorLogado = "Recrutador", per
     }
 
     tabelaInstancia.atualizar(paginadasAtuais);
-    sincronizarInteracoesTabela(totalItens, totalPaginas, inicio, fim);
-
     const selecionada = paginadasAtuais.find(v => v.id === vagaSelecionadaId) || null;
     renderPainelDetalhe(selecionada);
+    sincronizarInteracoesTabela(totalItens, totalPaginas, inicio, fim);
   }
 
   async function carregarVagas() {
