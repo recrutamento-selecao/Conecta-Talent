@@ -2,7 +2,7 @@ import { criarSidebar } from '../components/sidebar.js';
 import { nomeUsuario, escapar, opcoes, carregarCandidaturas } from '../utils/painelDados.js';
 import { criarAcoesCandidatura } from '../components/acoes-candidatura.js';
 
-const ID_ESTILO_CANDIDATURAS_REC = 'ct-estilo-candidaturas-recebidas-v11-ats';
+const ID_ESTILO_CANDIDATURAS_REC = 'ct-estilo-candidaturas-recebidas-v13-ats';
 const STORAGE_KEY_ATS_CRITERIOS = 'conecta_talent_ats_criterios_v1';
 const STORAGE_KEY_ATS_TEXTOS = 'conecta_talent_ats_textos_v1';
 
@@ -554,6 +554,13 @@ function aplicarEstiloCandidaturasRecebidas() {
       color: #64748b;
     }
 
+    .ct-ats-nota-metrica {
+      margin-top: 4px;
+      font-size: 10.5px;
+      color: #64748b;
+      line-height: 1.3;
+    }
+
     .ct-ats-colunas {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -809,20 +816,6 @@ function lerTextoSalvoCandidato(item) {
   return String(mapa[chaveTextoCandidato(item)] || '');
 }
 
-function inferirKeywordsVaga(item) {
-  const titulo = String(item?.tituloVaga || '').toLowerCase();
-  if (titulo.includes('dados') || titulo.includes('bi')) {
-    return ['SQL', 'Power BI', 'Excel', 'DAX', 'Power Query', 'Python'];
-  }
-  if (titulo.includes('full stack') || titulo.includes('web')) {
-    return ['JavaScript', 'TypeScript', 'HTML', 'CSS', 'Node.js', 'SQL'];
-  }
-  if (titulo.includes('almoxarifado') || titulo.includes('logística')) {
-    return ['ERP', 'TOTVS', 'Estoque', 'Inventário', 'Excel'];
-  }
-  return ['Excel', 'Comunicação', 'Organização', 'Relatórios'];
-}
-
 function normalizarTextoATS(valor = '') {
   return String(valor)
     .normalize('NFD')
@@ -869,18 +862,36 @@ function extrairTextoBaseCandidato(item, textoExtra = '') {
 function calcularLocalMatch(item) {
   const cidadeCand = normalizarTextoATS(item?.localizacao || '');
   const cidadeVaga = normalizarTextoATS(
-    item?.localizacaoVaga || item?.cidadeVaga || item?.vaga?.localizacao || ''
+    item?.localizacaoVaga ??
+      item?.cidadeVaga ??
+      item?.local_vaga ??
+      item?.vaga?.localizacao ??
+      item?.vaga?.local ??
+      ''
   );
   const modCand = normalizarTextoATS(item?.modalidade || '');
-  const modVaga = normalizarTextoATS(item?.modalidadeVaga || item?.vaga?.modalidade || '');
+  const modVaga = normalizarTextoATS(
+    item?.modalidadeVaga ??
+      item?.modalidade_vaga ??
+      item?.vaga?.modalidade ??
+      ''
+  );
 
-  // Sem dados da vaga para comparar: considera compatível se houver localização
+  // Sem localidade nem modalidade da vaga: não assume 100% automaticamente
   if (!cidadeVaga && !modVaga) {
-    return cidadeCand ? 100 : 50;
+    return {
+      score: cidadeCand ? 50 : 25,
+      semDadosVaga: true,
+      detalhe: 'Sem local/modalidade da vaga'
+    };
   }
 
   if (modVaga.includes('remoto') || modCand.includes('remoto')) {
-    return 100;
+    return {
+      score: 100,
+      semDadosVaga: false,
+      detalhe: 'Remoto compatível'
+    };
   }
 
   const cidadeCompativel =
@@ -892,18 +903,18 @@ function calcularLocalMatch(item) {
     (modCand.includes(modVaga) || modVaga.includes(modCand));
 
   if (cidadeCompativel && (modalidadeCompativel || !modVaga)) {
-    return 100;
+    return { score: 100, semDadosVaga: false, detalhe: 'Local e modalidade OK' };
   }
   if (cidadeCompativel || modalidadeCompativel) {
-    return 85;
+    return { score: 85, semDadosVaga: false, detalhe: 'Compatibilidade parcial' };
   }
   if (cidadeCand) {
-    return 65;
+    return { score: 40, semDadosVaga: false, detalhe: 'Localidade diferente' };
   }
-  return 50;
+  return { score: 25, semDadosVaga: false, detalhe: 'Sem local do candidato' };
 }
 
-function calcularAderenciaATS(item, keywordsCustom = null, textoExtra = '') {
+function calcularAderenciaATS(item, keywordsCustom = [], textoExtra = '') {
   const PESO_SKILLS = 0.65;
   const PESO_AREA = 0.2;
   const PESO_LOCAL = 0.15;
@@ -913,53 +924,59 @@ function calcularAderenciaATS(item, keywordsCustom = null, textoExtra = '') {
   const textoNorm = normalizarTextoATS(textoCurriculo);
   const skillsNorm = habilidadesCand.map((h) => normalizarTextoATS(h));
 
-  const baseKeywords =
-    Array.isArray(keywordsCustom) && keywordsCustom.length
-      ? keywordsCustom
-      : inferirKeywordsVaga(item);
+  const baseKeywords = Array.isArray(keywordsCustom)
+    ? keywordsCustom.map((k) => String(k).trim()).filter(Boolean)
+    : [];
 
   const encontrados = [];
   const ausentes = [];
 
   for (const kw of baseKeywords) {
-    const limpa = String(kw).trim();
-    if (!limpa) continue;
     const match =
-      skillsNorm.some((h) => contemTermoATS(h, limpa)) ||
-      contemTermoATS(textoNorm, limpa);
+      skillsNorm.some((h) => contemTermoATS(h, kw)) ||
+      contemTermoATS(textoNorm, kw);
 
-    if (match) encontrados.push(limpa);
-    else ausentes.push(limpa);
+    if (match) encontrados.push(kw);
+    else ausentes.push(kw);
   }
 
-  const scoreSkills = baseKeywords.length
-    ? Math.round((encontrados.length / baseKeywords.length) * 100)
-    : 50;
+  const semCriterios = baseKeywords.length === 0;
+  const scoreSkills = semCriterios
+    ? null
+    : Math.round((encontrados.length / baseKeywords.length) * 100);
 
-  const areaMatch =
-    item?.area &&
-    normalizarTextoATS(item?.tituloVaga || '').includes(
-      normalizarTextoATS(String(item.area).split(' ')[0] || '')
-    )
-      ? 100
-      : 70;
+  const tituloVaga = normalizarTextoATS(item?.tituloVaga || item?.vaga?.titulo_vaga || '');
+  const areaCand = normalizarTextoATS(String(item?.area || '').split(' ')[0] || '');
+  const areaMatch = areaCand && tituloVaga.includes(areaCand) ? 100 : 70;
 
-  const localMatch = calcularLocalMatch(item);
+  const localInfo = calcularLocalMatch(item);
+  const localMatch = localInfo.score;
 
-  const ptsSkills = Number((scoreSkills * PESO_SKILLS).toFixed(1));
+  const ptsSkills = semCriterios ? 0 : Number((scoreSkills * PESO_SKILLS).toFixed(1));
   const ptsArea = Number((areaMatch * PESO_AREA).toFixed(1));
   const ptsLocal = Number((localMatch * PESO_LOCAL).toFixed(1));
 
-  const scoreFinal = Math.round(scoreSkills * PESO_SKILLS + areaMatch * PESO_AREA + localMatch * PESO_LOCAL);
+  const scoreFinal = semCriterios
+    ? null
+    : Math.max(
+        0,
+        Math.min(
+          100,
+          Math.round(scoreSkills * PESO_SKILLS + areaMatch * PESO_AREA + localMatch * PESO_LOCAL)
+        )
+      );
 
   return {
     keywords: baseKeywords,
+    semCriterios,
     encontrados,
     ausentes,
-    scoreFinal: Math.max(0, Math.min(100, scoreFinal)),
+    scoreFinal,
     scoreSkills,
     areaMatch,
     localMatch,
+    localSemDadosVaga: localInfo.semDadosVaga,
+    localDetalhe: localInfo.detalhe,
     ptsSkills,
     ptsArea,
     ptsLocal,
@@ -978,7 +995,7 @@ function formatarPts(valor) {
 function criarBlocoMiniATS(item, onAtualizar) {
   const chaveVaga = String(item?.tituloVaga || item?.id || 'geral');
   const salvos = lerJsonStorage(STORAGE_KEY_ATS_CRITERIOS);
-  let keywordsAtuais = salvos[chaveVaga] || inferirKeywordsVaga(item);
+  let keywordsAtuais = Array.isArray(salvos[chaveVaga]) ? salvos[chaveVaga] : [];
   const textoExtra = lerTextoSalvoCandidato(item);
 
   const box = document.createElement('section');
@@ -987,8 +1004,9 @@ function criarBlocoMiniATS(item, onAtualizar) {
 
   const render = () => {
     const res = calcularAderenciaATS(item, keywordsAtuais, textoExtra);
-    const faixa =
-      res.scoreFinal >= 75
+    const faixa = res.semCriterios
+      ? { rotulo: 'Defina as palavras-chave', cls: 'ct-ats-badge--media' }
+      : res.scoreFinal >= 75
         ? { rotulo: 'Alta aderência', cls: 'ct-ats-badge--alta' }
         : res.scoreFinal >= 45
           ? { rotulo: 'Aderência moderada', cls: 'ct-ats-badge--media' }
@@ -996,11 +1014,13 @@ function criarBlocoMiniATS(item, onAtualizar) {
 
     box.innerHTML = `
       <div class="ct-ats-topo">
-        <h3 class="ct-ats-titulo">⚡ Triagem ATS · ${res.scoreFinal}%</h3>
+        <h3 class="ct-ats-titulo">
+          ⚡ Triagem ATS · ${res.semCriterios ? '—' : `${res.scoreFinal}%`}
+        </h3>
         <span class="ct-ats-badge ${faixa.cls}">${faixa.rotulo}</span>
       </div>
       <div class="ct-ats-barra-fundo">
-        <div class="ct-ats-barra-fill" style="width:${res.scoreFinal}%"></div>
+        <div class="ct-ats-barra-fill" style="width:${res.semCriterios ? 0 : res.scoreFinal}%"></div>
       </div>
       <div class="ct-ats-metricas">
         <div class="ct-ats-metrica">
@@ -1009,8 +1029,8 @@ function criarBlocoMiniATS(item, onAtualizar) {
             <span class="ct-ats-peso-tag">Peso ${res.pesos.skills}%</span>
           </div>
           <div class="ct-ats-metrica-valor">
-            <strong>${res.scoreSkills}%</strong>
-            <span class="ct-ats-metrica-pts">${formatarPts(res.ptsSkills)}</span>
+            <strong>${res.semCriterios ? '—' : `${res.scoreSkills}%`}</strong>
+            <span class="ct-ats-metrica-pts">${res.semCriterios ? 'Aguardando critérios' : formatarPts(res.ptsSkills)}</span>
           </div>
         </div>
         <div class="ct-ats-metrica">
@@ -1032,6 +1052,7 @@ function criarBlocoMiniATS(item, onAtualizar) {
             <strong>${res.localMatch}%</strong>
             <span class="ct-ats-metrica-pts">${formatarPts(res.ptsLocal)}</span>
           </div>
+          <div class="ct-ats-nota-metrica">${escapar(res.localDetalhe)}</div>
         </div>
       </div>
       <div class="ct-ats-colunas">
@@ -1039,9 +1060,11 @@ function criarBlocoMiniATS(item, onAtualizar) {
           <p class="ct-ats-lista-titulo">Encontradas (${res.encontrados.length})</p>
           <div class="ct-ats-chips">
             ${
-              res.encontrados.length
-                ? res.encontrados.map((k) => `<span class="ct-ats-chip-ok">${escapar(k)}</span>`).join('')
-                : '<span class="ct-ats-chip-miss">Nenhuma</span>'
+              res.semCriterios
+                ? '<span class="ct-ats-chip-miss">Informe os critérios abaixo</span>'
+                : res.encontrados.length
+                  ? res.encontrados.map((k) => `<span class="ct-ats-chip-ok">${escapar(k)}</span>`).join('')
+                  : '<span class="ct-ats-chip-miss">Nenhuma</span>'
             }
           </div>
         </div>
@@ -1049,9 +1072,11 @@ function criarBlocoMiniATS(item, onAtualizar) {
           <p class="ct-ats-lista-titulo">Faltando (${res.ausentes.length})</p>
           <div class="ct-ats-chips">
             ${
-              res.ausentes.length
-                ? res.ausentes.map((k) => `<span class="ct-ats-chip-miss">${escapar(k)}</span>`).join('')
-                : '<span class="ct-ats-chip-ok">Tudo coberto</span>'
+              res.semCriterios
+                ? '<span class="ct-ats-chip-miss">—</span>'
+                : res.ausentes.length
+                  ? res.ausentes.map((k) => `<span class="ct-ats-chip-miss">${escapar(k)}</span>`).join('')
+                  : '<span class="ct-ats-chip-ok">Tudo coberto</span>'
             }
           </div>
         </div>
@@ -1061,7 +1086,7 @@ function criarBlocoMiniATS(item, onAtualizar) {
           type="text"
           data-ats-input
           value="${escapar(keywordsAtuais.join(', '))}"
-          placeholder="Critérios da vaga separados por vírgula (ex.: SQL, Power BI, DAX)"
+          placeholder="Digite as palavras-chave da vaga separadas por vírgula (ex.: SQL, Power BI, DAX)"
         />
         <button type="button" data-ats-aplicar>Recalcular</button>
       </div>
@@ -1075,8 +1100,13 @@ function criarBlocoMiniATS(item, onAtualizar) {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-      keywordsAtuais = listaKw.length ? listaKw : inferirKeywordsVaga(item);
-      salvos[chaveVaga] = keywordsAtuais;
+
+      keywordsAtuais = listaKw;
+      if (listaKw.length) {
+        salvos[chaveVaga] = listaKw;
+      } else {
+        delete salvos[chaveVaga];
+      }
       salvarJsonStorage(STORAGE_KEY_ATS_CRITERIOS, salvos);
       render();
       onAtualizar?.();
