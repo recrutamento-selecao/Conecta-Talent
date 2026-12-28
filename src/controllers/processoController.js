@@ -7,6 +7,7 @@ export default class ProcessoController {
                 const ator=await ProcessoService.identificar(req.usuario);
                 return res.json(await operacao(ator,req));
             } catch(erro) {
+                console.error('[ProcessoController]', erro);
                 return res.status(erro.status || (erro.code==='P0001'?400:500)).json({erro:erro.status||erro.code==='P0001'?erro.message:'Não foi possível concluir a operação.'});
             }
         };

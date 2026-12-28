@@ -3,6 +3,8 @@ import { criarSidebar } from "../components/sidebar.js";
 import { criarStepper } from "../components/stepper.js";
 import { criarCampo } from "../components/campos.js";
 
+const ID_ESTILO_CRIAR_VAGA = "ct-estilo-criar-vaga-v1-padronizado";
+
 const PASSOS = [
   { id: 1, titulo: "Informações básicas" },
   { id: 2, titulo: "Requisitos" },
@@ -51,6 +53,322 @@ export const vagasRecrutadorEstado = VAGAS_EXEMPLO.map(v => ({
   diferenciais: [...v.diferenciais],
   etapas: v.etapas.map(e => ({ ...e, perguntas: [...(e.perguntas || [])] }))
 }));
+
+function aplicarEstiloCriarVaga() {
+  let style = document.getElementById(ID_ESTILO_CRIAR_VAGA);
+  if (!style) {
+    style = document.createElement("style");
+    style.id = ID_ESTILO_CRIAR_VAGA;
+    document.head.appendChild(style);
+  }
+
+  style.textContent = `
+    .pagina-layout-dashboard .conteudo-principal.criar-vaga-page {
+      flex: 1;
+      min-width: 0;
+      padding: 32px 40px;
+      background: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #1e293b;
+    }
+
+    .criar-vaga-page .criar-vaga-cabecalho {
+      display: block !important;
+      margin: 0 0 20px !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      text-align: left !important;
+    }
+
+    .criar-vaga-page .titulo-pagina {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .criar-vaga-page .subtitulo-pagina {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .criar-vaga-page .stepper-cartao {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 18px 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
+    }
+
+    .criar-vaga-page .layout-vaga {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(390px, 1fr);
+      gap: 20px;
+      align-items: start;
+      width: 100%;
+    }
+
+    .criar-vaga-page .cartao-formulario,
+    .criar-vaga-page .preview-vaga {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      min-width: 0;
+    }
+
+    .criar-vaga-page .preview-vaga {
+      position: sticky;
+      top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .criar-vaga-page .preview-card-interno {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .criar-vaga-page .preview-topo-empresa {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .criar-vaga-page .preview-icone-empresa {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .criar-vaga-page .preview-titulo-vaga {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .criar-vaga-page .preview-empresa-nome {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .criar-vaga-page .preview-chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .criar-vaga-page .chip-preview {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .criar-vaga-page .preview-secao {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .criar-vaga-page .preview-rotulo-secao {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .criar-vaga-page .preview-texto-descricao,
+    .criar-vaga-page .preview-secao ul,
+    .criar-vaga-page .preview-secao ol {
+      margin: 0;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .criar-vaga-page .preview-secao ul,
+    .criar-vaga-page .preview-secao ol {
+      padding-left: 18px;
+    }
+
+    .criar-vaga-page .preview-grid-detalhes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .criar-vaga-page .preview-item-detalhe {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .criar-vaga-page .preview-detalhe-rotulo {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    .criar-vaga-page .preview-detalhe-valor {
+      font-size: 13px;
+      color: #0f172a;
+    }
+
+    .criar-vaga-page .grade-campos-dupla {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .criar-vaga-page .grupo-campo {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+
+    .criar-vaga-page .campo-rotulo {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .criar-vaga-page .obrigatorio {
+      color: #dc2626;
+    }
+
+    .criar-vaga-page input,
+    .criar-vaga-page select,
+    .criar-vaga-page textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .criar-vaga-page input,
+    .criar-vaga-page select {
+      height: 40px;
+      padding: 0 12px;
+    }
+
+    .criar-vaga-page select {
+      padding-right: 32px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    .criar-vaga-page textarea {
+      min-height: 92px;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+
+    .criar-vaga-page input:focus,
+    .criar-vaga-page select:focus,
+    .criar-vaga-page textarea:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .criar-vaga-page .acoes-formulario-vaga {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .criar-vaga-page .botao-secundario,
+    .criar-vaga-page .botao-primario {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .criar-vaga-page .botao-secundario {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+    }
+
+    .criar-vaga-page .botao-primario {
+      border: 1px solid #1d4ed8;
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    @media (max-width: 1200px) {
+      .criar-vaga-page .layout-vaga {
+        grid-template-columns: 1fr;
+      }
+
+      .criar-vaga-page .preview-vaga {
+        position: static;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .pagina-layout-dashboard .conteudo-principal.criar-vaga-page {
+        padding: 20px 16px 28px;
+      }
+
+      .criar-vaga-page .grade-campos-dupla {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+}
 
 function obterTokenSessao() {
   const direto =
@@ -168,6 +486,8 @@ function criarEstadoInicial(metaUsuario = {}) {
 }
 
 export function renderCriarVaga(vagaEdicao = null) {
+  aplicarEstiloCriarVaga();
+
   const usuarioSessao = obterUsuarioLogado();
   const metaUsuario = usuarioSessao?.user_metadata || {};
   const recrutadorLogado =
@@ -189,11 +509,11 @@ export function renderCriarVaga(vagaEdicao = null) {
   containerPagina.appendChild(sidebar);
 
   const conteudoPrincipal = document.createElement("main");
-  conteudoPrincipal.className = "conteudo-principal";
+  conteudoPrincipal.className = "conteudo-principal criar-vaga-page";
   containerPagina.appendChild(conteudoPrincipal);
 
   const cabecalhoSecao = document.createElement("div");
-  cabecalhoSecao.className = "cabecalho-secao-acao";
+  cabecalhoSecao.className = "criar-vaga-cabecalho";
   cabecalhoSecao.innerHTML = `
     <div>
       <h1 class="titulo-pagina">${vagaEdicao ? "Editar vaga" : "Criar vaga"}</h1>
@@ -204,7 +524,7 @@ export function renderCriarVaga(vagaEdicao = null) {
 
   const feedbackBox = document.createElement("div");
   feedbackBox.style.cssText =
-    "display:none;margin-bottom:1rem;padding:0.85rem 1rem;border-radius:8px;font-size:0.95rem;";
+    "display:none;margin-bottom:1rem;padding:0.85rem 1rem;border-radius:10px;font-size:0.95rem;";
   conteudoPrincipal.appendChild(feedbackBox);
 
   function rolarParaFeedback() {
@@ -268,14 +588,14 @@ export function renderCriarVaga(vagaEdicao = null) {
   let inputLocalEl = null;
 
   const stepperArea = document.createElement("section");
-  stepperArea.className = "cartao stepper-cartao";
+  stepperArea.className = "stepper-cartao";
   conteudoPrincipal.appendChild(stepperArea);
 
   const layout = document.createElement("div");
   layout.className = "layout-vaga";
 
   const cartaoFormulario = document.createElement("section");
-  cartaoFormulario.className = "cartao cartao-formulario";
+  cartaoFormulario.className = "cartao-formulario";
 
   const corpoFormulario = document.createElement("div");
   corpoFormulario.className = "corpo-formulario";
@@ -297,7 +617,7 @@ export function renderCriarVaga(vagaEdicao = null) {
   cartaoFormulario.append(corpoFormulario, rodape);
 
   const preview = document.createElement("aside");
-  preview.className = "cartao preview-vaga";
+  preview.className = "preview-vaga";
 
   layout.append(cartaoFormulario, preview);
   conteudoPrincipal.appendChild(layout);
@@ -501,15 +821,15 @@ export function renderCriarVaga(vagaEdicao = null) {
 
     const statusEfetivo = obterStatusEfetivo();
     const avisoAgendamento = estaAgendada(estado.basicos.data_abertura)
-      ? `<div class="preview-aviso-agendamento" style="margin-top:0.75rem;padding:0.6rem 0.75rem;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:0.85rem;border:1px solid #bfdbfe;">
+      ? `<div class="preview-aviso-agendamento" style="margin-top:0.25rem;padding:0.65rem 0.8rem;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:0.85rem;border:1px solid #bfdbfe;">
            Agendada: será exibida para os candidatos a partir de <strong>${escaparHtml(formatarDataBR(estado.basicos.data_abertura))}</strong>.
          </div>`
       : "";
 
     preview.innerHTML = `
       <div class="preview-cabecalho-bloco">
-        <strong class="preview-titulo-principal">Pré-visualização da vaga</strong>
-        <span class="preview-subtitulo-principal">Veja como sua vaga será exibida para os candidatos.</span>
+        <strong class="preview-titulo-principal" style="display:block;font-size:16px;color:#0f172a;">Pré-visualização da vaga</strong>
+        <span class="preview-subtitulo-principal" style="font-size:13px;color:#64748b;">Veja como sua vaga será exibida para os candidatos.</span>
       </div>
       <div class="preview-card-interno">
         <div class="preview-topo-empresa">
@@ -576,8 +896,8 @@ export function renderCriarVaga(vagaEdicao = null) {
     const div = document.createElement("div");
     div.className = "passo-container";
     div.innerHTML = `
-      <h2 class="passo-titulo">Informações básicas</h2>
-      <p class="passo-subtitulo">Defina os principais dados da vaga.</p>
+      <h2 class="passo-titulo" style="margin:0;font-size:18px;color:#0f172a;">Informações básicas</h2>
+      <p class="passo-subtitulo" style="margin:4px 0 18px;font-size:13.5px;color:#64748b;">Defina os principais dados da vaga.</p>
     `;
 
     const grid = document.createElement("div");
@@ -839,8 +1159,8 @@ export function renderCriarVaga(vagaEdicao = null) {
     const div = document.createElement("div");
     div.className = "passo-container";
     div.innerHTML = `
-      <h2 class="passo-titulo">Requisitos e competências</h2>
-      <p class="passo-subtitulo">Defina as responsabilidades, requisitos obrigatórios e diferenciais.</p>
+      <h2 class="passo-titulo" style="margin:0;font-size:18px;color:#0f172a;">Requisitos e competências</h2>
+      <p class="passo-subtitulo" style="margin:4px 0 18px;font-size:13.5px;color:#64748b;">Defina as responsabilidades, requisitos obrigatórios e diferenciais.</p>
     `;
 
     const cResponsabilidades = criarCampo({
@@ -893,8 +1213,8 @@ export function renderCriarVaga(vagaEdicao = null) {
     const div = document.createElement("div");
     div.className = "passo-container";
     div.innerHTML = `
-      <h2 class="passo-titulo">Processo seletivo</h2>
-      <p class="passo-subtitulo">Defina as etapas que os candidatos deverão seguir nesta vaga. Você pode adicionar novas etapas.</p>
+      <h2 class="passo-titulo" style="margin:0;font-size:18px;color:#0f172a;">Processo seletivo</h2>
+      <p class="passo-subtitulo" style="margin:4px 0 18px;font-size:13.5px;color:#64748b;">Defina as etapas que os candidatos deverão seguir nesta vaga. Você pode adicionar novas etapas.</p>
     `;
 
     const listaEtapas = document.createElement("ul");
@@ -1274,8 +1594,8 @@ export function renderCriarVaga(vagaEdicao = null) {
       : "";
 
     div.innerHTML = `
-      <h2 class="passo-titulo">Revisão e publicação</h2>
-      <p class="passo-subtitulo">Confira como ficou a vaga antes de publicar.</p>
+      <h2 class="passo-titulo" style="margin:0;font-size:18px;color:#0f172a;">Revisão e publicação</h2>
+      <p class="passo-subtitulo" style="margin:4px 0 18px;font-size:13.5px;color:#64748b;">Confira como ficou a vaga antes de publicar.</p>
 
       <div class="revisao-bloco">
         <div class="revisao-bloco-cabecalho">

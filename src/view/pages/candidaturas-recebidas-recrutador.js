@@ -1,8 +1,13 @@
 import { criarSidebar } from '../components/sidebar.js';
 import { nomeUsuario, escapar, opcoes, carregarCandidaturas } from '../utils/painelDados.js';
-import { criarAcoesCandidatura } from '../components/acoes-candidatura.js';
+import {
+  criarBlocoCurriculoCandidatura,
+  criarBlocoProcessoCandidatura,
+  criarBlocoAvaliacoesCandidatura,
+  criarBlocoEntrevistasCandidatura
+} from '../components/acoes-candidatura.js';
 
-const ID_ESTILO_CANDIDATURAS_REC = 'ct-estilo-candidaturas-recebidas-v13-ats';
+const ID_ESTILO_CANDIDATURAS_REC = 'ct-estilo-candidaturas-recebidas-v17-toast-etapa';
 const STORAGE_KEY_ATS_CRITERIOS = 'conecta_talent_ats_criterios_v1';
 const STORAGE_KEY_ATS_TEXTOS = 'conecta_talent_ats_textos_v1';
 
@@ -394,7 +399,7 @@ function aplicarEstiloCandidaturasRecebidas() {
 
     .ct-modal-cand-dialog {
       width: 100%;
-      max-width: 740px;
+      max-width: 820px;
       max-height: 92vh;
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -410,7 +415,7 @@ function aplicarEstiloCandidaturasRecebidas() {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 18px 24px;
+      padding: 18px 24px 12px;
       border-bottom: 1px solid #e2e8f0;
       background: #ffffff;
     }
@@ -445,6 +450,40 @@ function aplicarEstiloCandidaturasRecebidas() {
       color: #0f172a;
     }
 
+    /* Abas modulares do modal */
+    .ct-modal-abas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ct-modal-aba {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ct-modal-aba:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .ct-modal-aba.ativa {
+      background: #ffffff;
+      color: #1d4ed8;
+      border-color: #cbd5e1;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
     .ct-modal-cand-corpo {
       flex: 1;
       overflow-y: auto;
@@ -452,6 +491,123 @@ function aplicarEstiloCandidaturasRecebidas() {
       display: flex;
       flex-direction: column;
       gap: 18px;
+    }
+
+    /* Aba Dados do candidato */
+    .ct-dados-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ct-dados-status-barra {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .ct-dados-btn-recarregar {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ct-dados-btn-recarregar:hover {
+      background: #f1f5f9;
+    }
+
+    .ct-dados-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 14px 16px;
+    }
+
+    .ct-dados-card-titulo {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .ct-dados-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+
+    .ct-dados-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .ct-dados-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .ct-dados-rotulo {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .ct-dados-valor {
+      font-size: 13px;
+      color: #0f172a;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+
+    .ct-dados-lista {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: #1e293b;
+    }
+
+    .ct-dados-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ct-dados-chip {
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ct-dados-link {
+      color: #1d4ed8;
+      font-weight: 600;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    .ct-dados-link:hover {
+      text-decoration: underline;
     }
 
     /* Bloco Mini ATS */
@@ -641,12 +797,7 @@ function aplicarEstiloCandidaturasRecebidas() {
       white-space: nowrap;
     }
 
-    /* Ações originais dentro do modal */
-    .ct-acoes-originais {
-      border-top: 1px solid #e2e8f0;
-      padding-top: 18px;
-    }
-
+    /* Blocos modulares de ação */
     .ct-acoes-originais > div,
     .ct-acoes-originais > section {
       background: transparent !important;
@@ -655,17 +806,17 @@ function aplicarEstiloCandidaturasRecebidas() {
       padding: 0 !important;
     }
 
-    .ct-acoes-originais h2,
     .ct-acoes-originais h3 {
-      margin: 18px 0 8px;
-      font-size: 14px;
+      margin: 0 0 10px;
+      font-size: 15px;
       font-weight: 700;
       color: #0f172a;
     }
 
-    .ct-acoes-originais h2:first-child {
-      margin-top: 0;
-      font-size: 15px;
+    .ct-acoes-originais h4 {
+      margin: 14px 0 8px;
+      font-size: 13.5px;
+      font-weight: 700;
       color: #334155;
     }
 
@@ -731,32 +882,66 @@ function aplicarEstiloCandidaturasRecebidas() {
       background: #f1f5f9;
     }
 
-    /* Cartão de resumo da entrevista agendada */
-    .ct-acoes-originais p,
-    .ct-acoes-originais .entrevista-resumo,
-    .ct-acoes-originais [data-entrevista-resumo] {
-      margin: 14px 0 6px;
+    /* Destaque para entrevista ativa */
+    .ct-acoes-originais .ct-entrevista-ativa-card {
+      margin-top: 12px;
       padding: 12px 14px;
-      border: 1px solid #dbeafe;
-      border-left: 4px solid #1d4ed8;
+      border: 1px solid #bfdbfe !important;
+      border-left: 4px solid #1d4ed8 !important;
       border-radius: 10px;
       background: #f8fbff;
-      color: #1e293b;
-      font-size: 12.5px;
+    }
+
+    .ct-acoes-originais .ct-entrevistas-canceladas {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .ct-acoes-originais p {
+      margin: 8px 0 4px;
+      color: #334155;
+      font-size: 13px;
       line-height: 1.5;
       overflow-wrap: anywhere;
-      word-break: break-word;
     }
 
-    .ct-acoes-originais a {
-      color: #1d4ed8;
+    /* Toast de feedback */
+    .ct-toast-feedback {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      z-index: 10050;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 360px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #86efac;
+      background: #f0fdf4;
+      color: #166534;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
       font-weight: 600;
-      text-decoration: none;
-      overflow-wrap: anywhere;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
     }
 
-    .ct-acoes-originais a:hover {
-      text-decoration: underline;
+    .ct-toast-feedback.visivel {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ct-toast-feedback.erro {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
     }
 
     @media (max-width: 960px) {
@@ -769,11 +954,30 @@ function aplicarEstiloCandidaturasRecebidas() {
       }
 
       .ct-ats-metricas,
-      .ct-ats-colunas {
+      .ct-ats-colunas,
+      .ct-dados-grid {
         grid-template-columns: 1fr;
       }
     }
   `;
+}
+
+function mostrarToast(mensagem, tipo = 'sucesso') {
+  let toast = document.querySelector('.ct-toast-feedback');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.className = 'ct-toast-feedback';
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = mensagem;
+  toast.classList.toggle('erro', tipo === 'erro');
+  toast.classList.add('visivel');
+
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => {
+    toast.classList.remove('visivel');
+  }, 3200);
 }
 
 function aplicarEstiloBotoesAcoes(container) {
@@ -785,7 +989,7 @@ function aplicarEstiloBotoesAcoes(container) {
     btn.style.removeProperty('border-color');
     btn.style.removeProperty('color');
 
-    if (texto.includes('agendar')) {
+    if (texto.includes('agendar') || texto.includes('salvar situação') || texto.includes('registrar avaliação')) {
       btn.style.setProperty('background', '#1d4ed8', 'important');
       btn.style.setProperty('border-color', '#1d4ed8', 'important');
       btn.style.setProperty('color', '#ffffff', 'important');
@@ -857,6 +1061,7 @@ function extrairTextoBaseCandidato(item, textoExtra = '') {
     item?.texto_curriculo,
     item?.curriculo?.texto,
     item?.curriculo?.conteudo_texto,
+    item?.raw?.curriculo?.resumo_profissional,
     item?.resumo,
     item?.resumo_profissional,
     item?.cargoDesejado,
@@ -875,6 +1080,7 @@ function calcularLocalMatch(item) {
     item?.localizacaoVaga ??
       item?.cidadeVaga ??
       item?.local_vaga ??
+      item?.raw?.vaga?.unidade?.endereco?.cidade ??
       item?.vaga?.localizacao ??
       item?.vaga?.local ??
       ''
@@ -883,24 +1089,17 @@ function calcularLocalMatch(item) {
   const modVaga = normalizarTextoATS(
     item?.modalidadeVaga ??
       item?.modalidade_vaga ??
+      item?.raw?.vaga?.modalidade ??
       item?.vaga?.modalidade ??
       ''
   );
 
-  // Sem localidade nem modalidade da vaga: não assume 100% automaticamente
   if (!cidadeVaga && !modVaga) {
-    return {
-      score: cidadeCand ? 50 : 25,
-      semDadosVaga: true
-    };
+    return { score: cidadeCand ? 50 : 25, semDadosVaga: true, detalhe: 'Sem dados da vaga' };
   }
 
   if (modVaga.includes('remoto') || modCand.includes('remoto')) {
-    return {
-      score: 100,
-      semDadosVaga: false,
-      detalhe: 'Remoto compatível'
-    };
+    return { score: 100, semDadosVaga: false, detalhe: 'Remoto compatível' };
   }
 
   const cidadeCompativel =
@@ -954,7 +1153,7 @@ function calcularAderenciaATS(item, keywordsCustom = [], textoExtra = '') {
     ? null
     : Math.round((encontrados.length / baseKeywords.length) * 100);
 
-  const tituloVaga = normalizarTextoATS(item?.tituloVaga || item?.vaga?.titulo_vaga || '');
+  const tituloVaga = normalizarTextoATS(item?.tituloVaga || item?.raw?.vaga?.titulo_vaga || '');
   const areaCand = normalizarTextoATS(String(item?.area || '').split(' ')[0] || '');
   const areaMatch = areaCand && tituloVaga.includes(areaCand) ? 100 : 70;
 
@@ -985,7 +1184,7 @@ function calcularAderenciaATS(item, keywordsCustom = [], textoExtra = '') {
     areaMatch,
     localMatch,
     localSemDadosVaga: localInfo.semDadosVaga,
-    localDetalhe: localInfo.detalhe,
+    localDetalhe: localInfo.detalhe || '',
     ptsSkills,
     ptsArea,
     ptsLocal,
@@ -1126,40 +1325,270 @@ function criarBlocoMiniATS(item, onAtualizar) {
   return box;
 }
 
-function obterIniciais(nome = "") {
+function valorOuTraco(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
+  if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
+  return String(v);
+}
+
+function formatarDataBR(valor) {
+  if (!valor) return '';
+  const s = String(valor).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+
+function ehUrlSegura(url = '') {
+  return /^https?:\/\//i.test(String(url).trim());
+}
+
+function formatarPeriodo(inicio, fim, flagAtual = false, textoAtual = 'Atual') {
+  const ini = inicio ? formatarDataBR(inicio) : '';
+  const f = flagAtual ? textoAtual : (fim ? formatarDataBR(fim) : '');
+  return [ini, f].filter(Boolean).join(' - ');
+}
+
+function obterRotuloDataEtapa(item) {
+  const dataAtualizacao =
+    item?.dataAtualizacao ||
+    item?.data_atualizacao ||
+    item?.raw?.atualizada_em ||
+    item?.raw?.data_atualizacao ||
+    '';
+
+  if (dataAtualizacao) {
+    return `Atualizada em ${formatarDataBR(dataAtualizacao)}`;
+  }
+
+  return `Enviada em ${formatarDataBR(item?.dataCandidatura || item?.raw?.data_candidatura || '')}`;
+}
+
+function criarBlocoMeusDadosCandidato(item, onRecarregar, metaStatus = '') {
+  const wrap = document.createElement('div');
+  wrap.className = 'ct-dados-wrap';
+
+  const raw = item?.raw || {};
+  const rawCand = raw?.candidato || {};
+  const extra = item?.candidato_detalhes || item?.perfil || item?.dados_candidato || {};
+  const fonte = { ...rawCand, ...extra };
+
+  const nome = fonte.nome || fonte.nome_completo || item.candidato || '—';
+  const email = fonte.email || item.email || '—';
+  const telefone = fonte.telefone || fonte.celular || fonte.whatsapp || item.telefone || '—';
+  const cpf = fonte.cpf || item.cpf || '—';
+  const nascimento = formatarDataBR(fonte.data_nascimento || fonte.nascimento || item.dataNascimento || item.data_nascimento) || '—';
+
+  const linkedin = fonte.linkedin || item.linkedin || '';
+  const portfolio = fonte.url_portfolio || fonte.portfolio || fonte.github || fonte.site || item.portfolio || '';
+  const curriculoUrl = fonte.curriculo_url || fonte.url_curriculo || item.curriculo_url || '';
+
+  const end = fonte.endereco || {};
+  const local = [
+    typeof end === 'string'
+      ? end
+      : [
+          [end.logradouro, end.numero].filter(Boolean).join(', '),
+          end.complemento,
+          end.bairro,
+          [end.cidade, end.estado].filter(Boolean).join(' - '),
+          end.cep ? `CEP ${String(end.cep).trim()}` : ''
+        ].filter(Boolean).join(' · '),
+    !fonte.endereco ? item.localizacao : ''
+  ].filter(Boolean).join(' · ') || '—';
+
+  const disponibilidade =
+    raw.disponibilidade ||
+    (item.disponibilidade && item.disponibilidade !== 'Não informada' ? item.disponibilidade : '') ||
+    fonte.disponibilidade ||
+    'Não informada';
+
+  const pretensao = raw.pretensao_salarial ?? fonte.pretensao_salarial ?? item.pretensao_salarial ?? '—';
+  const nomeCurriculo = raw.curriculo?.nome_curriculo || '—';
+  const resumo = raw.curriculo?.resumo_profissional || fonte.resumo || fonte.resumo_profissional || item.sobre || '—';
+
+  const habilidades = Array.isArray(rawCand.habilidade) && rawCand.habilidade.length
+    ? rawCand.habilidade.map(h => h?.nome_habilidade || h?.nome || h).filter(Boolean)
+    : Array.isArray(item.habilidades) ? item.habilidades : [];
+
+  const idiomas = Array.isArray(rawCand.idioma) && rawCand.idioma.length
+    ? rawCand.idioma
+        .map(i => ({ nome: i?.nome || i?.idioma || '', nivel: i?.proficiencia || i?.nivel || '' }))
+        .filter(i => i.nome || i.nivel)
+    : [];
+
+  const experiencias = Array.isArray(rawCand.experiencia_profissional) && rawCand.experiencia_profissional.length
+    ? rawCand.experiencia_profissional
+    : Array.isArray(item.experiencias) ? item.experiencias : [];
+
+  const formacoes = Array.isArray(rawCand.formacao) && rawCand.formacao.length
+    ? rawCand.formacao
+    : [];
+
+  const cursos = Array.isArray(rawCand.certificado) && rawCand.certificado.length
+    ? rawCand.certificado
+    : [];
+
+  const barras = document.createElement('div');
+  barras.className = 'ct-dados-status-barra';
+  barras.innerHTML = `<span>${escapar(metaStatus || 'Dados carregados da candidatura')}</span>`;
+  const btnRecarregar = document.createElement('button');
+  btnRecarregar.type = 'button';
+  btnRecarregar.className = 'ct-dados-btn-recarregar';
+  btnRecarregar.textContent = '↻ Atualizar dados';
+  btnRecarregar.addEventListener('click', onRecarregar);
+  barras.appendChild(btnRecarregar);
+  wrap.appendChild(barras);
+
+  const cardPessoal = document.createElement('section');
+  cardPessoal.className = 'ct-dados-card';
+  cardPessoal.innerHTML = `
+    <h3 class="ct-dados-card-titulo">Dados pessoais e contato</h3>
+    <div class="ct-dados-grid">
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Nome</span><span class="ct-dados-valor">${escapar(valorOuTraco(nome))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">E-mail</span><span class="ct-dados-valor">${escapar(valorOuTraco(email))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Telefone</span><span class="ct-dados-valor">${escapar(valorOuTraco(telefone))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">CPF</span><span class="ct-dados-valor">${escapar(valorOuTraco(cpf))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Nascimento</span><span class="ct-dados-valor">${escapar(valorOuTraco(nascimento))}</span></div>
+      <div class="ct-dados-item full"><span class="ct-dados-rotulo">Endereço completo</span><span class="ct-dados-valor">${escapar(local)}</span></div>
+    </div>
+  `;
+  wrap.appendChild(cardPessoal);
+
+  const cardProf = document.createElement('section');
+  cardProf.className = 'ct-dados-card';
+  cardProf.innerHTML = `
+    <h3 class="ct-dados-card-titulo">Perfil profissional e candidatura</h3>
+    <div class="ct-dados-grid">
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Currículo enviado</span><span class="ct-dados-valor">${escapar(valorOuTraco(nomeCurriculo))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Modalidade da vaga</span><span class="ct-dados-valor">${escapar(valorOuTraco(raw.vaga?.modalidade || item.modalidade))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Pretensão salarial</span><span class="ct-dados-valor">${escapar(valorOuTraco(pretensao))}</span></div>
+      <div class="ct-dados-item"><span class="ct-dados-rotulo">Disponibilidade</span><span class="ct-dados-valor">${escapar(valorOuTraco(disponibilidade))}</span></div>
+      <div class="ct-dados-item full"><span class="ct-dados-rotulo">Resumo profissional</span><span class="ct-dados-valor">${escapar(valorOuTraco(resumo))}</span></div>
+    </div>
+  `;
+  wrap.appendChild(cardProf);
+
+  const cardSkills = document.createElement('section');
+  cardSkills.className = 'ct-dados-card';
+  cardSkills.innerHTML = `
+    <h3 class="ct-dados-card-titulo">Habilidades e idiomas</h3>
+    <div class="ct-dados-grid">
+      <div class="ct-dados-item full">
+        <span class="ct-dados-rotulo">Habilidades</span>
+        <div class="ct-dados-chips">
+          ${habilidades.length ? habilidades.map(h => `<span class="ct-dados-chip">${escapar(String(h))}</span>`).join('') : '<span class="ct-dados-valor">—</span>'}
+        </div>
+      </div>
+      <div class="ct-dados-item full">
+        <span class="ct-dados-rotulo">Idiomas</span>
+        ${idiomas.length
+          ? `<ul class="ct-dados-lista">${idiomas.map(i => `<li><strong>${escapar(i.nome)}</strong>${i.nivel ? ` — ${escapar(i.nivel)}` : ''}</li>`).join('')}</ul>`
+          : '<span class="ct-dados-valor">—</span>'}
+      </div>
+    </div>
+  `;
+  wrap.appendChild(cardSkills);
+
+  const cardHist = document.createElement('section');
+  cardHist.className = 'ct-dados-card';
+  cardHist.innerHTML = `
+    <h3 class="ct-dados-card-titulo">Experiências profissionais, formação e cursos</h3>
+    <div class="ct-dados-grid">
+      <div class="ct-dados-item full">
+        <span class="ct-dados-rotulo">Experiências</span>
+        ${experiencias.length
+          ? `<ul class="ct-dados-lista">${experiencias.map(e => {
+              const periodo = formatarPeriodo(e.data_inicio, e.data_fim, Boolean(e.emprego_atual), 'Trabalho atual');
+              const desc = e.descricao_experiencia || e.descricao || e.resumo || '';
+              return `<li><strong>${escapar(e.cargo || '')}</strong>${e.empresa ? ` · ${escapar(e.empresa)}` : ''}${e.tipo_contrato ? ` (${escapar(e.tipo_contrato)})` : ''}${periodo ? ` — ${escapar(periodo)}` : ''}${desc ? `<div style="margin-top:2px;color:#475569;">${escapar(desc)}</div>` : ''}</li>`;
+            }).join('')}</ul>`
+          : '<span class="ct-dados-valor">—</span>'}
+      </div>
+      <div class="ct-dados-item full">
+        <span class="ct-dados-rotulo">Formação acadêmica</span>
+        ${formacoes.length
+          ? `<ul class="ct-dados-lista">${formacoes.map(f => {
+              const periodo = formatarPeriodo(f.data_inicio, f.data_fim, String(f.status_formacao || '').toLowerCase() === 'em andamento' && !f.data_fim, 'Cursando');
+              return `<li><strong>${escapar(f.curso || '')}</strong>${f.nivel ? ` (${escapar(f.nivel)})` : ''}${f.instituicao ? ` · ${escapar(f.instituicao)}` : ''}${f.status_formacao ? ` — ${escapar(f.status_formacao)}` : ''}${periodo ? ` (${escapar(periodo)})` : ''}</li>`;
+            }).join('')}</ul>`
+          : '<span class="ct-dados-valor">—</span>'}
+      </div>
+      <div class="ct-dados-item full">
+        <span class="ct-dados-rotulo">Cursos e certificados</span>
+        ${cursos.length
+          ? `<ul class="ct-dados-lista">${cursos.map(c => {
+              const titulo = c.nome_certificado || c.nome || c.titulo || '';
+              const periodo = formatarPeriodo(c.data_inicio, c.data_fim, Boolean(c.data_inicio && !c.data_fim), 'Cursando');
+              return `<li><strong>${escapar(titulo)}</strong>${c.tipo ? ` (${escapar(c.tipo)})` : ''}${c.instituicao ? ` · ${escapar(c.instituicao)}` : ''}${periodo ? ` — ${escapar(periodo)}` : ''}</li>`;
+            }).join('')}</ul>`
+          : '<span class="ct-dados-valor">—</span>'}
+      </div>
+    </div>
+  `;
+  wrap.appendChild(cardHist);
+
+  const links = [
+    { rotulo: 'LinkedIn', url: linkedin },
+    { rotulo: 'Portfólio / GitHub', url: portfolio },
+    { rotulo: 'Currículo', url: curriculoUrl }
+  ].filter(l => ehUrlSegura(l.url));
+
+  const cardLinks = document.createElement('section');
+  cardLinks.className = 'ct-dados-card';
+  cardLinks.innerHTML = `
+    <h3 class="ct-dados-card-titulo">Links e arquivos</h3>
+    <div class="ct-dados-grid">
+      ${links.length
+        ? links.map(l => `
+          <div class="ct-dados-item">
+            <span class="ct-dados-rotulo">${escapar(l.rotulo)}</span>
+            <a class="ct-dados-link" href="${escapar(l.url)}" target="_blank" rel="noopener noreferrer">${escapar(l.url)}</a>
+          </div>
+        `).join('')
+        : '<div class="ct-dados-item full"><span class="ct-dados-valor">Nenhum link externo informado.</span></div>'}
+    </div>
+  `;
+  wrap.appendChild(cardLinks);
+
+  return wrap;
+}
+
+function obterIniciais(nome = '') {
   return nome
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((parte) => parte[0]?.toUpperCase() || "")
-    .join("");
+    .map((parte) => parte[0]?.toUpperCase() || '')
+    .join('');
 }
 
 function classeBadgeStatus(status) {
   switch (status) {
-    case "Nova":
-      return "badge-status badge-nova";
-    case "Aprovado na etapa":
-    case "Agendada":
-      return "badge-status badge-positivo";
+    case 'Nova':
+      return 'badge-status badge-nova';
+    case 'Aprovado na etapa':
+    case 'Agendada':
+      return 'badge-status badge-positivo';
     default:
-      return "badge-status";
+      return 'badge-status';
   }
 }
 
 export function renderCandidaturasRecebidasRecrutador(lista = []) {
   aplicarEstiloCandidaturasRecebidas();
 
-  const wrapper = document.createElement("div");
-  wrapper.className = "pagina-layout-dashboard";
+  const wrapper = document.createElement('div');
+  wrapper.className = 'pagina-layout-dashboard';
 
   const sidebar =
-    typeof criarSidebar === "function"
-      ? criarSidebar("recrutador", nomeUsuario())
-      : document.createElement("aside");
+    typeof criarSidebar === 'function'
+      ? criarSidebar('recrutador', nomeUsuario())
+      : document.createElement('aside');
 
-  if (typeof criarSidebar !== "function") {
-    sidebar.className = "sidebar";
+  if (typeof criarSidebar !== 'function') {
+    sidebar.className = 'sidebar';
     sidebar.innerHTML = `
       <div class="sidebar-topo">
         <span class="logo-marca">Conecta <strong>Talent</strong></span>
@@ -1174,8 +1603,8 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
     `;
   }
 
-  const main = document.createElement("main");
-  main.className = "conteudo-principal candidaturas-recebidas-page";
+  const main = document.createElement('main');
+  main.className = 'conteudo-principal candidaturas-recebidas-page';
 
   main.innerHTML = `
     <header class="cand-cabecalho">
@@ -1203,26 +1632,14 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
 
       <select id="filtroVaga" class="cand-select" aria-label="Filtrar por vaga">
         <option value="todas">Vaga: Todas</option>
-        <option value="Analista de Dados / BI Pleno">Analista de Dados / BI Pleno</option>
-        <option value="Assistente Administrativo">Assistente Administrativo</option>
-        <option value="Desenvolvedor Web Full Stack">Desenvolvedor Web Full Stack</option>
-        <option value="Coordenador de Almoxarifado">Coordenador de Almoxarifado</option>
       </select>
 
       <select id="filtroEtapa" class="cand-select" aria-label="Filtrar por etapa">
         <option value="todas">Etapa: Todas</option>
-        <option value="Inscrição">Inscrição</option>
-        <option value="Triagem">Triagem</option>
-        <option value="Avaliação técnica">Avaliação técnica</option>
-        <option value="Entrevista">Entrevista</option>
       </select>
 
       <select id="filtroStatus" class="cand-select" aria-label="Filtrar por status">
         <option value="todos">Status: Todos</option>
-        <option value="Nova">Nova</option>
-        <option value="Em análise">Em análise</option>
-        <option value="Aprovado na etapa">Aprovado na etapa</option>
-        <option value="Agendada">Agendada</option>
       </select>
 
       <button type="button" id="btnLimparFiltrosCand" class="cand-btn-limpar">
@@ -1280,6 +1697,13 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
         </div>
         <button type="button" class="ct-modal-cand-fechar" aria-label="Fechar">&times;</button>
       </div>
+      <div class="ct-modal-abas" role="tablist">
+        <button type="button" class="ct-modal-aba ativa" role="tab" data-aba="triagem">Triagem ATS</button>
+        <button type="button" class="ct-modal-aba" role="tab" data-aba="processo">Processo</button>
+        <button type="button" class="ct-modal-aba" role="tab" data-aba="avaliacao">Avaliação</button>
+        <button type="button" class="ct-modal-aba" role="tab" data-aba="entrevistas">Entrevistas</button>
+        <button type="button" class="ct-modal-aba" role="tab" data-aba="dados">Dados do Candidato</button>
+      </div>
       <div class="ct-modal-cand-corpo" data-modal-corpo></div>
     </div>
   `;
@@ -1287,29 +1711,31 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
   wrapper.append(sidebar, main, modalBackdrop);
 
   const estado = {
-    busca: "",
-    vaga: "todas",
-    etapa: "todas",
-    status: "todos",
+    busca: '',
+    vaga: 'todas',
+    etapa: 'todas',
+    status: 'todos',
     paginaAtual: 1,
     itensPorPagina: 6,
-    selecionadaId: null
+    selecionadaId: null,
+    abaAtiva: 'triagem'
   };
 
-  const inputBusca = main.querySelector("#filtroBuscaCandidatura");
-  const selectVaga = main.querySelector("#filtroVaga");
-  const selectEtapa = main.querySelector("#filtroEtapa");
-  const selectStatus = main.querySelector("#filtroStatus");
-  const btnLimpar = main.querySelector("#btnLimparFiltrosCand");
-  const selectPorPagina = main.querySelector("#itensPorPaginaCand");
-  const btnAnterior = main.querySelector("#btnPaginaAnteriorCand");
-  const btnProxima = main.querySelector("#btnProximaPaginaCand");
-  const indicadorPagina = main.querySelector("#indicadorPaginaCand");
-  const textoResumo = main.querySelector("#textoResumoPaginacao");
-  const tbody = main.querySelector("#corpoTabelaCandidaturas");
+  const inputBusca = main.querySelector('#filtroBuscaCandidatura');
+  const selectVaga = main.querySelector('#filtroVaga');
+  const selectEtapa = main.querySelector('#filtroEtapa');
+  const selectStatus = main.querySelector('#filtroStatus');
+  const btnLimpar = main.querySelector('#btnLimparFiltrosCand');
+  const selectPorPagina = main.querySelector('#itensPorPaginaCand');
+  const btnAnterior = main.querySelector('#btnPaginaAnteriorCand');
+  const btnProxima = main.querySelector('#btnProximaPaginaCand');
+  const indicadorPagina = main.querySelector('#indicadorPaginaCand');
+  const textoResumo = main.querySelector('#textoResumoPaginacao');
+  const tbody = main.querySelector('#corpoTabelaCandidaturas');
   const modalTitulo = modalBackdrop.querySelector('[data-modal-titulo]');
   const modalSub = modalBackdrop.querySelector('[data-modal-sub]');
   const modalCorpo = modalBackdrop.querySelector('[data-modal-corpo]');
+  const abasModal = Array.from(modalBackdrop.querySelectorAll('[data-aba]'));
 
   const fecharModal = () => {
     modalBackdrop.classList.remove('aberto');
@@ -1336,14 +1762,14 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
     return lista.filter((item) => {
       const correspondeBusca =
         !termo ||
-        item.candidato.toLowerCase().includes(termo) ||
-        item.cargoDesejado.toLowerCase().includes(termo) ||
-        item.tituloVaga.toLowerCase().includes(termo) ||
-        item.habilidades.some((h) => h.toLowerCase().includes(termo));
+        String(item.candidato || '').toLowerCase().includes(termo) ||
+        String(item.cargoDesejado || '').toLowerCase().includes(termo) ||
+        String(item.tituloVaga || '').toLowerCase().includes(termo) ||
+        (Array.isArray(item.habilidades) && item.habilidades.some((h) => h.toLowerCase().includes(termo)));
 
-      const correspondeVaga = estado.vaga === "todas" || item.tituloVaga === estado.vaga;
-      const correspondeEtapa = estado.etapa === "todas" || item.etapa === estado.etapa;
-      const correspondeStatus = estado.status === "todos" || item.status === estado.status;
+      const correspondeVaga = estado.vaga === 'todas' || item.tituloVaga === estado.vaga;
+      const correspondeEtapa = estado.etapa === 'todas' || item.etapa === estado.etapa;
+      const correspondeStatus = estado.status === 'todos' || item.status === estado.status;
 
       return correspondeBusca && correspondeVaga && correspondeEtapa && correspondeStatus;
     });
@@ -1373,8 +1799,9 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
     } else {
       tbody.innerHTML = paginaItens
         .map((item) => {
-          const visiveis = item.habilidades.slice(0, 3);
-          const extras = item.habilidades.length - visiveis.length;
+          const skills = Array.isArray(item.habilidades) ? item.habilidades : [];
+          const visiveis = skills.slice(0, 3);
+          const extras = skills.length - visiveis.length;
           const selecionada = Number(item.id) === Number(estado.selecionadaId);
 
           return `
@@ -1387,32 +1814,32 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
                   <span class="cand-avatar">${escapar(obterIniciais(item.candidato))}</span>
                   <div class="cand-pessoa-info">
                     <strong class="cand-nome">${escapar(item.candidato)}</strong>
-                    <span class="cand-cargo-sub">${escapar(item.cargoDesejado)}</span>
+                    <span class="cand-cargo-sub">${escapar(item.cargoDesejado || '')}</span>
                   </div>
                 </div>
               </td>
               <td>
                 <div class="cand-vaga-col">
                   <strong class="cand-vaga-titulo">${escapar(item.tituloVaga)}</strong>
-                  <span class="cand-vaga-area">${escapar(item.area)}</span>
+                  <span class="cand-vaga-area">${escapar(item.area || '')}</span>
                 </div>
               </td>
               <td>
                 <div class="cand-local-col">
-                  <span class="cand-local-cidade">${escapar(item.localizacao)}</span>
-                  <span class="cand-local-mod">${escapar(item.modalidade)}</span>
+                  <span class="cand-local-cidade">${escapar(item.localizacao || '')}</span>
+                  <span class="cand-local-mod">${escapar(item.modalidade || '')}</span>
                 </div>
               </td>
               <td>
                 <div class="cand-skills-lista">
-                  ${visiveis.map((skill) => `<span class="cand-skill-chip">${escapar(skill)}</span>`).join("")}
-                  ${extras > 0 ? `<span class="cand-skill-chip mais">+${extras}</span>` : ""}
+                  ${visiveis.map((skill) => `<span class="cand-skill-chip">${escapar(skill)}</span>`).join('')}
+                  ${extras > 0 ? `<span class="cand-skill-chip mais">+${extras}</span>` : ''}
                 </div>
               </td>
               <td>
                 <div class="cand-etapa-col">
                   <strong class="cand-etapa-nome">${escapar(item.etapa)}</strong>
-                  <span class="cand-data-envio">Enviada em ${escapar(item.dataCandidatura)}</span>
+                  <span class="cand-data-envio">${escapar(obterRotuloDataEtapa(item))}</span>
                 </div>
               </td>
               <td>
@@ -1421,7 +1848,7 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
             </tr>
           `;
         })
-        .join("");
+        .join('');
     }
 
     const exibindoInicio = totalItens === 0 ? 0 : inicio + 1;
@@ -1432,76 +1859,148 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
     btnProxima.disabled = estado.paginaAtual >= totalPaginas;
   }
 
-  function montarConteudoModal(item, id) {
-    const atsBox = criarBlocoMiniATS(item);
-    const acoesWrap = document.createElement('div');
-    acoesWrap.className = 'ct-acoes-originais';
-    acoesWrap.append(
-      criarAcoesCandidatura(item, async () => {
-        lista.splice(0, lista.length, ...await carregarCandidaturas());
-        renderizarTabela();
-        const novo = lista.find(c => c.id === id);
-        if (novo) {
-          modalCorpo.replaceChildren(...montarConteudoModal(novo, id));
-        }
-      })
-    );
-    aplicarEstiloBotoesAcoes(acoesWrap);
-    return [atsBox, acoesWrap];
+  const recarregarListaEAtualizar = async (id, mensagem = '') => {
+    lista.splice(0, lista.length, ...await carregarCandidaturas());
+    renderizarTabela();
+    const atualizado = lista.find(c => Number(c.id) === Number(id));
+    if (atualizado && modalBackdrop.classList.contains('aberto')) {
+      renderizarModalAba(atualizado, id);
+    }
+    if (mensagem) {
+      mostrarToast(mensagem);
+    }
+  };
+
+  function montarAcaoIsolada(criarBlocoFn, item, id, mensagemSucesso = '') {
+    const wrap = document.createElement('div');
+    wrap.className = 'ct-acoes-originais';
+    wrap.append(criarBlocoFn(item, () => recarregarListaEAtualizar(id, mensagemSucesso)));
+    aplicarEstiloBotoesAcoes(wrap);
+    return wrap;
   }
 
-  inputBusca.addEventListener("input", (e) => {
+  function renderizarModalAba(item, id, statusTexto = '') {
+    abasModal.forEach(btn => {
+      btn.classList.toggle('ativa', btn.dataset.aba === estado.abaAtiva);
+    });
+
+    if (estado.abaAtiva === 'dados') {
+      const blocoDados = criarBlocoMeusDadosCandidato(
+        item,
+        async () => {
+          await recarregarListaEAtualizar(id, 'Dados do candidato atualizados!');
+        },
+        statusTexto || 'Exibindo dados completos do candidato'
+      );
+      modalCorpo.replaceChildren(blocoDados);
+      return;
+    }
+
+    if (estado.abaAtiva === 'processo') {
+      modalCorpo.replaceChildren(
+        montarAcaoIsolada(
+          criarBlocoProcessoCandidatura,
+          item,
+          id,
+          'Situação e etapa atualizadas com sucesso!'
+        )
+      );
+      return;
+    }
+
+    if (estado.abaAtiva === 'avaliacao') {
+      modalCorpo.replaceChildren(
+        montarAcaoIsolada(
+          criarBlocoAvaliacoesCandidatura,
+          item,
+          id,
+          'Avaliação registrada com sucesso!'
+        )
+      );
+      return;
+    }
+
+    if (estado.abaAtiva === 'entrevistas') {
+      modalCorpo.replaceChildren(
+        montarAcaoIsolada(
+          criarBlocoEntrevistasCandidatura,
+          item,
+          id,
+          'Agenda de entrevista atualizada!'
+        )
+      );
+      return;
+    }
+
+    const atsBox = criarBlocoMiniATS(item);
+    const cvWrap = document.createElement('div');
+    cvWrap.className = 'ct-acoes-originais';
+    cvWrap.append(criarBlocoCurriculoCandidatura(item));
+    aplicarEstiloBotoesAcoes(cvWrap);
+    modalCorpo.replaceChildren(atsBox, cvWrap);
+  }
+
+  abasModal.forEach(btn => {
+    btn.addEventListener('click', () => {
+      estado.abaAtiva = btn.dataset.aba;
+      const item = lista.find(c => Number(c.id) === Number(estado.selecionadaId));
+      if (!item) return;
+      renderizarModalAba(item, item.id);
+    });
+  });
+
+  inputBusca.addEventListener('input', (e) => {
     estado.busca = e.target.value;
     estado.paginaAtual = 1;
     renderizarTabela();
   });
 
-  selectVaga.addEventListener("change", (e) => {
+  selectVaga.addEventListener('change', (e) => {
     estado.vaga = e.target.value;
     estado.paginaAtual = 1;
     renderizarTabela();
   });
 
-  selectEtapa.addEventListener("change", (e) => {
+  selectEtapa.addEventListener('change', (e) => {
     estado.etapa = e.target.value;
     estado.paginaAtual = 1;
     renderizarTabela();
   });
 
-  selectStatus.addEventListener("change", (e) => {
+  selectStatus.addEventListener('change', (e) => {
     estado.status = e.target.value;
     estado.paginaAtual = 1;
     renderizarTabela();
   });
 
-  btnLimpar.addEventListener("click", () => {
-    estado.busca = "";
-    estado.vaga = "todas";
-    estado.etapa = "todas";
-    estado.status = "todos";
+  btnLimpar.addEventListener('click', () => {
+    estado.busca = '';
+    estado.vaga = 'todas';
+    estado.etapa = 'todas';
+    estado.status = 'todos';
     estado.paginaAtual = 1;
 
-    inputBusca.value = "";
-    selectVaga.value = "todas";
-    selectEtapa.value = "todas";
-    selectStatus.value = "todos";
+    inputBusca.value = '';
+    selectVaga.value = 'todas';
+    selectEtapa.value = 'todas';
+    selectStatus.value = 'todos';
     renderizarTabela();
   });
 
-  selectPorPagina.addEventListener("change", (e) => {
+  selectPorPagina.addEventListener('change', (e) => {
     estado.itensPorPagina = Number(e.target.value) || 6;
     estado.paginaAtual = 1;
     renderizarTabela();
   });
 
-  btnAnterior.addEventListener("click", () => {
+  btnAnterior.addEventListener('click', () => {
     if (estado.paginaAtual > 1) {
       estado.paginaAtual -= 1;
       renderizarTabela();
     }
   });
 
-  btnProxima.addEventListener("click", () => {
+  btnProxima.addEventListener('click', () => {
     const totalPaginas = Math.max(
       1,
       Math.ceil(filtrarCandidaturas().length / estado.itensPorPagina)
@@ -1523,9 +2022,10 @@ export function renderCandidaturasRecebidasRecrutador(lista = []) {
     if (!item) return;
 
     estado.selecionadaId = id;
+    estado.abaAtiva = 'triagem';
     modalTitulo.textContent = `Gerenciar · ${item.candidato}`;
     modalSub.textContent = `${item.tituloVaga}${item.localizacao ? ` · ${item.localizacao}` : ''}`;
-    modalCorpo.replaceChildren(...montarConteudoModal(item, id));
+    renderizarModalAba(item, id);
     modalBackdrop.classList.add('aberto');
     renderizarTabela();
   });

@@ -2,7 +2,7 @@ import { criarSidebar } from '../components/sidebar.js';
 import { criarAcoesCandidatura } from '../components/acoes-candidatura.js';
 import { perfil, nomeUsuario, carregarCandidaturas, escapar } from '../utils/painelDados.js';
 
-const ID_ESTILO_AGENDA_CAL = 'ct-estilo-proximas-entrevistas-cal-v1';
+const ID_ESTILO_AGENDA_CAL = 'ct-estilo-proximas-entrevistas-cal-v2-padronizado';
 
 function aplicarEstiloAgendaCalendario() {
   let style = document.getElementById(ID_ESTILO_AGENDA_CAL);
@@ -22,8 +22,16 @@ function aplicarEstiloAgendaCalendario() {
       color: #1e293b;
     }
 
+    /* Reset do header para ficar igual ao candidaturas-recebidas-page */
     .agenda-entrevistas-page .agenda-cabecalho {
-      margin-bottom: 20px;
+      display: block !important;
+      margin: 0 0 20px !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      text-align: left !important;
     }
 
     .agenda-entrevistas-page .agenda-titulo {
@@ -41,13 +49,14 @@ function aplicarEstiloAgendaCalendario() {
       color: #64748b;
     }
 
+    /* Barra superior no mesmo padrão de .cand-filtros-card */
     .agenda-entrevistas-page .agenda-barra-topo {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 16px;
+      padding: 12px 14px;
       margin-bottom: 16px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -63,7 +72,7 @@ function aplicarEstiloAgendaCalendario() {
 
     .agenda-entrevistas-page .agenda-btn-nav,
     .agenda-entrevistas-page .agenda-btn-hoje {
-      height: 36px;
+      height: 38px;
       padding: 0 12px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -77,6 +86,14 @@ function aplicarEstiloAgendaCalendario() {
     .agenda-entrevistas-page .agenda-btn-nav:hover,
     .agenda-entrevistas-page .agenda-btn-hoje:hover {
       background: #f1f5f9;
+    }
+
+    .agenda-entrevistas-page .agenda-btn-nav:focus,
+    .agenda-entrevistas-page .agenda-btn-hoje:focus,
+    .agenda-entrevistas-page .agenda-select:focus {
+      border-color: #1d4ed8;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
     }
 
     .agenda-entrevistas-page .agenda-mes-label {
@@ -96,8 +113,8 @@ function aplicarEstiloAgendaCalendario() {
     }
 
     .agenda-entrevistas-page .agenda-select {
-      height: 36px;
-      padding: 0 32px 0 12px;
+      height: 38px;
+      padding: 0 30px 0 12px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       background-color: #ffffff;
@@ -113,15 +130,16 @@ function aplicarEstiloAgendaCalendario() {
     }
 
     .agenda-entrevistas-page .agenda-contador {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #64748b;
       font-weight: 500;
     }
 
+    /* Card do calendário (mantendo estrutura intacta) */
     .agenda-entrevistas-page .agenda-cal-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
+      border-radius: 12px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
       overflow: hidden;
       margin-bottom: 18px;
@@ -135,7 +153,7 @@ function aplicarEstiloAgendaCalendario() {
     }
 
     .agenda-entrevistas-page .agenda-dia-semana {
-      padding: 10px 8px;
+      padding: 12px 8px;
       text-align: center;
       font-size: 11.5px;
       font-weight: 700;
@@ -232,9 +250,9 @@ function aplicarEstiloAgendaCalendario() {
     .agenda-entrevistas-page .agenda-dia-painel {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 18px 20px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
     }
 
     .agenda-entrevistas-page .agenda-dia-cabecalho {
@@ -250,7 +268,7 @@ function aplicarEstiloAgendaCalendario() {
 
     .agenda-entrevistas-page .agenda-dia-titulo {
       margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: #0f172a;
       text-transform: capitalize;
@@ -293,7 +311,7 @@ function aplicarEstiloAgendaCalendario() {
     }
 
     .agenda-entrevistas-page .agenda-card-titulo {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #0f172a;
     }
@@ -301,9 +319,9 @@ function aplicarEstiloAgendaCalendario() {
     .agenda-entrevistas-page .agenda-badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 9px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
     }
 
@@ -322,7 +340,7 @@ function aplicarEstiloAgendaCalendario() {
     .agenda-entrevistas-page .agenda-card-meta {
       margin: 0;
       font-size: 12.5px;
-      color: #475569;
+      color: #64748b;
       overflow-wrap: anywhere;
       word-break: break-word;
     }
@@ -351,7 +369,7 @@ function aplicarEstiloAgendaCalendario() {
     .agenda-entrevistas-page .agenda-detalhe-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 20px 24px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
     }
@@ -378,11 +396,16 @@ function aplicarEstiloAgendaCalendario() {
       padding: 0 12px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      background: #ffffff;
+      background: #f8fafc;
       color: #334155;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .agenda-entrevistas-page .agenda-btn-fechar:hover {
+      background: #f1f5f9;
+      color: #0f172a;
     }
 
     .agenda-entrevistas-page .agenda-vazio {
@@ -461,7 +484,7 @@ export function renderProximasEntrevistas(lista = []) {
   cabecalho.className = 'agenda-cabecalho';
   cabecalho.innerHTML = `
     <h1 class="agenda-titulo">Agenda de entrevistas</h1>
-    <p class="agenda-subtitulo">Acompanhe as entrevistas cadastradas nas vagas sob sua responsabilidade.</p>
+    <p class="agenda-subtitulo">Acompanhe suas entrevistas agendadas</p>
   `;
   main.append(cabecalho);
 
