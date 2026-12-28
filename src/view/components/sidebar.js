@@ -1,5 +1,8 @@
 import { encerrarSessao } from '../utils/sessao.js';
-import {api} from '../utils/api.js';
+import { api } from '../utils/api.js';
+
+const ID_ESTILO_MODAL_SAIR = "ct-estilo-modal-sair-sidebar-v2";
+
 // Mapeamento das rotas por hash para cada perfil de utilizador
 const MENUS_POR_PERFIL = {
     administrador: [
@@ -148,6 +151,235 @@ const ROTULO_PERFIL = {
     recrutador: "Recrutador",
     candidato: "Candidato"
 };
+
+function aplicarEstiloModalSair() {
+    let style = document.getElementById(ID_ESTILO_MODAL_SAIR);
+    if (!style) {
+        style = document.createElement("style");
+        style.id = ID_ESTILO_MODAL_SAIR;
+        document.head.appendChild(style);
+    }
+
+    style.textContent = `
+        .ct-modal-sair-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(2px);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .ct-modal-sair-card {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 28px 26px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+            color: #0f172a;
+            text-align: center;
+            animation: ctModalSairEntrada 0.14s ease-out;
+        }
+
+        @keyframes ctModalSairEntrada {
+            from {
+                opacity: 0;
+                transform: translateY(6px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .ct-modal-sair-topo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .ct-modal-sair-icone {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .ct-modal-sair-titulo {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .ct-modal-sair-texto {
+            margin: 0 0 22px;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: #475569;
+        }
+
+        .ct-modal-sair-acoes {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .ct-modal-sair-btn {
+            min-width: 112px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .ct-modal-sair-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2);
+        }
+
+        .ct-modal-sair-btn-cancelar {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+        }
+
+        .ct-modal-sair-btn-cancelar:hover:not(:disabled) {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .ct-modal-sair-btn-confirmar {
+            border: 1px solid #dc2626;
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .ct-modal-sair-btn-confirmar:hover:not(:disabled) {
+            background: #b91c1c;
+            border-color: #b91c1c;
+        }
+
+        .ct-modal-sair-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (min-width: 992px) {
+            .ct-modal-sair-overlay.com-sidebar {
+                padding-left: calc(var(--sidebar-width, 240px) + 24px);
+            }
+        }
+    `;
+}
+
+function abrirModalConfirmacaoSaida() {
+    aplicarEstiloModalSair();
+
+    const existente = document.querySelector(".ct-modal-sair-overlay");
+    if (existente) existente.remove();
+
+    const sidebarAtual = document.querySelector(".sidebar");
+    const larguraSidebar = sidebarAtual ? sidebarAtual.getBoundingClientRect().width : 0;
+
+    const overlay = document.createElement("div");
+    overlay.className = "ct-modal-sair-overlay";
+    if (larguraSidebar > 0) {
+        overlay.classList.add("com-sidebar");
+        overlay.style.setProperty("--sidebar-width", `${Math.round(larguraSidebar)}px`);
+    }
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "ct-modal-sair-titulo");
+
+    const card = document.createElement("div");
+    card.className = "ct-modal-sair-card";
+
+    card.innerHTML = `
+        <div class="ct-modal-sair-topo">
+            <span class="ct-modal-sair-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </span>
+            <h2 id="ct-modal-sair-titulo" class="ct-modal-sair-titulo">Deseja realmente sair?</h2>
+        </div>
+        <p class="ct-modal-sair-texto">
+            Sua sessão atual será encerrada e você precisará fazer login novamente para acessar o Conecta Talent.
+        </p>
+        <div class="ct-modal-sair-acoes">
+            <button type="button" class="ct-modal-sair-btn ct-modal-sair-btn-cancelar">Cancelar</button>
+            <button type="button" class="ct-modal-sair-btn ct-modal-sair-btn-confirmar">Sair</button>
+        </div>
+    `;
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    const btnCancelar = card.querySelector(".ct-modal-sair-btn-cancelar");
+    const btnConfirmar = card.querySelector(".ct-modal-sair-btn-confirmar");
+
+    let processando = false;
+
+    const fechar = () => {
+        if (processando) return;
+        document.removeEventListener("keydown", aoPressionarTecla);
+        overlay.remove();
+    };
+
+    const aoPressionarTecla = (evento) => {
+        if (evento.key === "Escape") {
+            evento.preventDefault();
+            fechar();
+        }
+    };
+
+    document.addEventListener("keydown", aoPressionarTecla);
+
+    overlay.addEventListener("click", (evento) => {
+        if (evento.target === overlay) fechar();
+    });
+
+    btnCancelar.addEventListener("click", fechar);
+
+    btnConfirmar.addEventListener("click", async () => {
+        if (processando) return;
+        processando = true;
+        btnCancelar.disabled = true;
+        btnConfirmar.disabled = true;
+        btnConfirmar.textContent = "Saindo...";
+
+        try {
+            await encerrarSessao();
+        } finally {
+            document.removeEventListener("keydown", aoPressionarTecla);
+            overlay.remove();
+            window.location.hash = "#login";
+        }
+    });
+
+    btnCancelar.focus();
+}
 
 function limparValor(valor) {
     if (typeof valor !== "string") return "";
@@ -363,16 +595,29 @@ export function criarSidebar(tipoUsuario = null, nomeUsuario = null) {
     nav.classList.add("menu-sidebar");
 
     const itens = MENUS_POR_PERFIL[chavePerfil] || MENUS_POR_PERFIL.candidato;
-    const montar = lista => {nav.replaceChildren();lista.forEach(item=>nav.appendChild(criarItemMenu(item)));};
-    if(chavePerfil==='recrutador') {
-        montar(itens.filter(i=>['dashboard','perfil'].includes(i.id)));
-        api('/api/painel/permissoes').then(p=>{
-            const mapa={vagas:'gerenciar_vagas',talentos:'banco_talentos',candidaturas:'gerenciar_candidatos'};
-            const lista=itens.filter(i=>!mapa[i.id]||p[mapa[i.id]]).map(i=>({...i,submenu:i.submenu?.filter(x=>x.href!=='#relatorio-vagas' && (x.href!=='#proximas-entrevistas'||p.agenda))}));
-            if(p.relatorios)lista.push({id:'relatorios',icone:'assets/icons/file-analytics-branco.svg',texto:'Relatórios',href:'#relatorio-vagas'});
+    const montar = lista => {
+        nav.replaceChildren();
+        lista.forEach(item => nav.appendChild(criarItemMenu(item)));
+    };
+
+    if (chavePerfil === 'recrutador') {
+        montar(itens.filter(i => ['dashboard', 'perfil'].includes(i.id)));
+        api('/api/painel/permissoes').then(p => {
+            const mapa = { vagas: 'gerenciar_vagas', talentos: 'banco_talentos', candidaturas: 'gerenciar_candidatos' };
+            const lista = itens
+                .filter(i => !mapa[i.id] || p[mapa[i.id]])
+                .map(i => ({
+                    ...i,
+                    submenu: i.submenu?.filter(x => x.href !== '#relatorio-vagas' && (x.href !== '#proximas-entrevistas' || p.agenda))
+                }));
+            if (p.relatorios) {
+                lista.push({ id: 'relatorios', icone: 'assets/icons/file-analytics-branco.svg', texto: 'Relatórios', href: '#relatorio-vagas' });
+            }
             montar(lista);
-        }).catch(()=>{});
-    } else montar(itens);
+        }).catch(() => {});
+    } else {
+        montar(itens);
+    }
 
     areaScroll.appendChild(nav);
 
@@ -408,10 +653,9 @@ export function criarSidebar(tipoUsuario = null, nomeUsuario = null) {
     const linkSair = document.createElement("a");
     linkSair.classList.add("campo-sair");
     linkSair.href = "#login";
-    linkSair.addEventListener("click", async event => {
+    linkSair.addEventListener("click", event => {
         event.preventDefault();
-        await encerrarSessao();
-        window.location.hash = "#login";
+        abrirModalConfirmacaoSaida();
     });
 
     const iconeSair = document.createElement("img");
